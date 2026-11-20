@@ -1,0 +1,176 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { env } from '../../config/env.js';
+import { signRefreshToken, verifyRefreshToken } from '../../config/jwt.js';
+import { RefreshToken } from './refresh-token.model.js';
+import { sha256 } from '../../utils/crypto.js';
+import { AppError } from '../../utils/AppError.js';
+import { describeDevice } from '../../utils/device.js';
+import { checkSession, endSessions, startSession } from './auth-session.service.js';
+
+const COOKIE_NAME = 'estate_refresh';
+const CSRF_COOKIE_NAME = 'estate_csrf';
+
+export function getRefreshCookieName() {
+  return COOKIE_NAME;
+}
+
+export function getCsrfCookieName() {
+  return CSRF_COOKIE_NAME;
+}
+
+const sessionEnded = (reason) =>
+  new AppError('Your session has ended', { status: 401, code: 'SESSION_EXPIRED', details: { reason } });
+
+/**
+ * Sets the refresh cookie: HttpOnly (scripts cannot read it), Secure over HTTPS (forced on in production), SameSite=Lax,
+ * and scoped to the auth routes. It lives no longer than the session's fixed end (`expiresAt`), so a browser that restores
+ * it later (Chrome "continue where you left off") can only present a cookie the server will refuse once the session is over.
+ */
+export function setRefreshCookie(res, rawToken, { expiresAt }) {
+  res.cookie(COOKIE_NAME, rawToken, {
+    httpOnly: true,
+    secure: env.cookieSecure,
+    sameSite: 'lax',
+    path: '/api/v1/auth',
+    maxAge: Math.max(expiresAt.getTime() - Date.now(), 0),
+  });
+}
+
+export function clearRefreshCookie(res) {
+  res.clearCookie(COOKIE_NAME, {
+    httpOnly: true,
+    secure: env.cookieSecure,
+    sameSite: 'lax',
+    path: '/api/v1/auth',
+  });
+}
+
+/**
+ * CSRF token (double submit). A readable cookie the admin echoes in the X-CSRF-Token header on the two requests that are
+ * authenticated by the refresh cookie alone (refresh, logout). A page on another site cannot read this cookie, so it cannot
+ * send the header.
+ */
+export function setCsrfCookie(res, { expiresAt }) {
+  res.cookie(CSRF_COOKIE_NAME, randomBytes(32).toString('base64url'), {
+    httpOnly: false,
+    secure: env.cookieSecure,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: Math.max(expiresAt.getTime() - Date.now(), 0),
+  });
+}
+
+export function clearCsrfCookie(res) {
+  res.clearCookie(CSRF_COOKIE_NAME, { httpOnly: false, secure: env.cookieSecure, sameSite: 'lax', path: '/' });
+}
+
+/**
+ * Starts a new session: a brand-new session id (never taken from the request, so a planted id cannot be adopted), its
+ * registry row, and the first refresh token. The session ends at the registry's fixed `absoluteExpiresAt`.
+ */
+export async function issueRefreshToken({ user, req }) {
+  const familyId = randomUUID();
+  const session = await startSession({ user, sessionId: familyId, req });
+  const raw = signRefreshToken({
+    sub: user._id.toString(),
+    companyId: user.companyId.toString(),
+    familyId,
+    jti: randomUUID(),
+    typ: 'refresh',
+  });
+
+  await RefreshToken.create({
+    companyId: user.companyId,
+    subjectType: 'user',
+    subjectId: user._id,
+    tokenHash: sha256(raw),
+    familyId,
+    userAgent: req.get('user-agent'),
+    device: describeDevice(req.get('user-agent')),
+    sessionStartedAt: session.createdAt,
+    ip: req.ip,
+    expiresAt: session.absoluteExpiresAt,
+  });
+
+  return { raw, familyId, expiresAt: session.absoluteExpiresAt };
+}
+
+export async function rotateRefreshToken(rawToken, req) {
+  let payload;
+  try {
+    payload = verifyRefreshToken(rawToken);
+  } catch {
+    throw new AppError('Invalid refresh token', { status: 401, code: 'UNAUTHORIZED' });
+  }
+
+  const tokenHash = sha256(rawToken);
+  const known = await RefreshToken.findOne({ tokenHash });
+  if (!known) throw new AppError('Refresh token revoked', { status: 401, code: 'UNAUTHORIZED' });
+
+  // The session's own limits come first: an idle or over-age session is refused here even though its cookie is still valid
+  // (a browser restoring cookies after a restart, a tab left open overnight). Refreshing never counts as activity.
+  const verdict = await checkSession(known.familyId);
+  if (!verdict.ok) throw sessionEnded(verdict.reason);
+
+  if (known.expiresAt.getTime() < Date.now()) throw sessionEnded('absolute');
+
+  const raw = signRefreshToken({
+    sub: payload.sub,
+    companyId: payload.companyId,
+    familyId: known.familyId,
+    jti: randomUUID(),
+    typ: 'refresh',
+  });
+  const nextHash = sha256(raw);
+
+  // Claim the old token atomically: of two concurrent refreshes (or a refresh racing a revoke) only one wins.
+  const claimed = await RefreshToken.findOneAndUpdate(
+    { tokenHash, revokedAt: null },
+    { $set: { revokedAt: new Date(), revokedReason: 'rotated', replacedByHash: nextHash } },
+  );
+  if (!claimed) {
+    // Presenting an already-used token means it may have been stolen: end the whole session.
+    if (known.revokedReason === 'rotated') {
+      await endSessions({ sessionId: known.familyId, reason: 'reuse_detected' });
+      await RefreshToken.updateMany({ familyId: known.familyId, revokedAt: null }, { $set: { revokedAt: new Date(), revokedReason: 'reuse_detected' } });
+    }
+    throw new AppError('Refresh token revoked', { status: 401, code: 'UNAUTHORIZED' });
+  }
+
+  const expiresAt = verdict.session.absoluteExpiresAt; // rotation never extends the fixed session end
+  await RefreshToken.create({
+    companyId: claimed.companyId,
+    subjectType: 'user',
+    subjectId: claimed.subjectId,
+    tokenHash: nextHash,
+    familyId: claimed.familyId,
+    userAgent: req.get('user-agent'),
+    device: describeDevice(req.get('user-agent')),
+    sessionStartedAt: claimed.sessionStartedAt ?? claimed.createdAt,
+    ip: req.ip,
+    expiresAt,
+  });
+
+  return { raw, userId: claimed.subjectId, companyId: claimed.companyId, familyId: claimed.familyId, expiresAt };
+}
+
+/** Ends the session that owns this refresh cookie (logout). Returns the session id, or null when the cookie is unknown. */
+export async function revokeRefreshToken(rawToken, reason = 'logout') {
+  if (!rawToken) return null;
+  const tokenHash = sha256(rawToken);
+  const token = await RefreshToken.findOne({ tokenHash }).select('familyId').lean();
+  await RefreshToken.updateOne({ tokenHash, revokedAt: null }, { $set: { revokedAt: new Date(), revokedReason: reason } });
+  if (!token) return null;
+  await endSessions({ sessionId: token.familyId, reason });
+  return token.familyId;
+}
+
+/** Ends every session for a user (deactivation, password change or reset, admin action). */
+export async function revokeAllUserSessions(userId, reason = 'admin_revoke') {
+  await endSessions({ userId, reason });
+  // Also tokens of sessions that have no registry row yet (signed in before the registry existed).
+  await RefreshToken.updateMany(
+    { subjectType: 'user', subjectId: userId, revokedAt: null },
+    { $set: { revokedAt: new Date(), revokedReason: reason } },
+  );
+}

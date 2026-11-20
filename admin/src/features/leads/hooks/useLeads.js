@@ -1,0 +1,166 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { leadsApi } from '@/features/leads/api/leads.api';
+
+export const leadKeys = {
+  all: ['leads'],
+  list: (params) => ['leads', 'list', params],
+  detail: (id) => ['leads', 'detail', id],
+  activities: (id, params) => ['leads', 'activities', id, params],
+  duplicates: (id) => ['leads', 'duplicates', id],
+  assignments: (id) => ['leads', 'assignments', id],
+  pipeline: (params) => ['leads', 'pipeline', params],
+  tags: ['leads', 'tags'],
+  userOptions: ['leads', 'user-options'],
+};
+
+export function useLeads(params) {
+  return useQuery({
+    queryKey: leadKeys.list(params),
+    queryFn: () => leadsApi.list(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useLead(id) {
+  return useQuery({ queryKey: leadKeys.detail(id), queryFn: () => leadsApi.get(id), enabled: Boolean(id) });
+}
+
+export function useLeadActivities(id, params = { page: 1, limit: 20 }, options = {}) {
+  return useQuery({
+    queryKey: leadKeys.activities(id, params),
+    queryFn: () => leadsApi.activities(id, params),
+    enabled: Boolean(id) && options.enabled !== false,
+  });
+}
+
+export function useLeadDuplicates(id) {
+  return useQuery({ queryKey: leadKeys.duplicates(id), queryFn: () => leadsApi.duplicates(id), enabled: Boolean(id) });
+}
+
+export function useLeadAssignments(id) {
+  return useQuery({ queryKey: leadKeys.assignments(id), queryFn: () => leadsApi.assignments(id), enabled: Boolean(id) });
+}
+
+export function useLeadAttachments(id) {
+  return useQuery({ queryKey: ['leads', 'attachments', id], queryFn: () => leadsApi.attachments(id), enabled: Boolean(id) });
+}
+
+export function useTagSuggestions(enabled = true) {
+  return useQuery({ queryKey: leadKeys.tags, queryFn: leadsApi.tags, enabled, staleTime: 60_000 });
+}
+
+export function usePipelineBoard(params) {
+  return useQuery({
+    queryKey: leadKeys.pipeline(params),
+    queryFn: () => leadsApi.pipeline(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Active users for the owner picker. Only fetched when `enabled` (needs lead:assign / user access). */
+export function useUserOptions(enabled = true) {
+  return useQuery({ queryKey: leadKeys.userOptions, queryFn: leadsApi.userOptions, enabled, staleTime: 60_000 });
+}
+
+function useInvalidate() {
+  const qc = useQueryClient();
+  return () => qc.invalidateQueries({ queryKey: leadKeys.all });
+}
+
+export function useCreateLead() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: leadsApi.create, onSuccess: invalidate });
+}
+
+export function useUpdateLead() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: ({ id, body }) => leadsApi.update(id, body), onSuccess: invalidate });
+}
+
+/** Record or withdraw WhatsApp / email consent: `{ id, body: { channel, status, source, note } }`. */
+export function useUpdateLeadConsent() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: ({ id, body }) => leadsApi.updateConsent(id, body), onSuccess: invalidate });
+}
+
+/** Every stage change of a lead (who, when, from, to, how long). Refreshed after any lead change. */
+export function useLeadStageHistory(id) {
+  return useQuery({ queryKey: ['leads', 'stage-history', id], queryFn: () => leadsApi.stageHistory(id), enabled: Boolean(id) });
+}
+
+export function useChangeLeadStage() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: ({ id, body }) => leadsApi.changeStage(id, body), onSuccess: invalidate });
+}
+
+export function useArchiveLead() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: (id) => leadsApi.archive(id), onSuccess: invalidate });
+}
+
+export function useRestoreLead() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: (id) => leadsApi.restore(id), onSuccess: invalidate });
+}
+
+export function useDeleteLead() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: (id) => leadsApi.remove(id), onSuccess: invalidate });
+}
+
+/** One call for archive / restore / stage / priority over many leads: `{ action, leadIds, ... }`. */
+export function useBulkLeads() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: (body) => leadsApi.bulk(body), onSuccess: invalidate });
+}
+
+export function useUploadAttachment() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: ({ id, file }) => leadsApi.uploadAttachment(id, file), onSuccess: invalidate });
+}
+
+export function useDeleteAttachment() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, attachmentId }) => leadsApi.deleteAttachment(id, attachmentId),
+    onSuccess: invalidate,
+  });
+}
+
+export function useImportLeads() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ file, dryRun, duplicates }) => leadsApi.importLeads(file, { dryRun, duplicates }),
+    onSuccess: (res, vars) => (vars.dryRun ? undefined : invalidate()),
+  });
+}
+
+export function useAddNote() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: ({ id, body }) => leadsApi.addNote(id, body), onSuccess: invalidate });
+}
+
+export function useDeleteNote() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: ({ id, noteId }) => leadsApi.deleteNote(id, noteId), onSuccess: invalidate });
+}
+
+export function useMergeLead() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: ({ id, sourceId }) => leadsApi.merge(id, sourceId), onSuccess: invalidate });
+}
+
+export function useDismissDuplicate() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: (id) => leadsApi.dismissDuplicate(id), onSuccess: invalidate });
+}
+
+export function useAssignLead() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: ({ id, body }) => leadsApi.assign(id, body), onSuccess: invalidate });
+}
+
+export function useBulkAssign() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: (body) => leadsApi.bulkAssign(body), onSuccess: invalidate });
+}

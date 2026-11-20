@@ -1,0 +1,54 @@
+.crm-edit-role-modal {
+  max-width: min(56rem, calc(100vw - 2rem));
+}
+
+.crm-edit-role-modal .modal-body {
+  max-height: min(70vh, 40rem);
+  overflow: auto;
+}
+
+.crm-edit-role-modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-4);
+}
+
+.crm-edit-role-modal__intro {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-space-3);
+}
+
+.crm-edit-role-modal__icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-accent-bg);
+  color: var(--crm-accent-text);
+}
+
+.crm-edit-role-modal__icon svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.crm-edit-role-modal__bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-space-2);
+}
+
+.crm-edit-role-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+  width: 100%;
+}
+
+.crm-edit-role-modal .crm-matrix {
+  max-height: none;
+}

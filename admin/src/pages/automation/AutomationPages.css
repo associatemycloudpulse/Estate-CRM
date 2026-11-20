@@ -1,0 +1,51 @@
+.crm-automation-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--crm-space-1) var(--crm-space-4);
+  margin: 0;
+}
+
+.crm-automation-facts dt {
+  color: var(--bs-secondary-color);
+  font-weight: 400;
+}
+
+.crm-automation-facts dd {
+  margin: 0;
+}
+
+.crm-automation-results {
+  display: grid;
+  gap: var(--crm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-automation-results__item {
+  display: grid;
+  gap: var(--crm-space-1);
+  padding: var(--crm-space-3);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+}
+
+.crm-danger-text {
+  color: var(--bs-danger);
+}
+
+/* Rule editor: one bordered row per condition or action. */
+.crm-rule-row {
+  display: grid;
+  gap: var(--crm-space-3);
+  padding: var(--crm-space-3);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+}
+
+.crm-rule-preview {
+  display: grid;
+  gap: var(--crm-space-2);
+  margin: 0;
+  padding-left: var(--crm-space-4);
+}

@@ -1,0 +1,78 @@
+/* Shared row layout for the pipeline-stage and lost-reason editors. */
+.crm-edit-row__main {
+  flex: 1 1 auto;
+  min-width: 12rem; /* keeps the name input usable before the row wraps on narrow screens */
+}
+
+.crm-edit-row__index {
+  width: 1.5rem;
+}
+
+.crm-edit-row__color {
+  width: 2.5rem;
+  padding: 0.15rem;
+}
+
+/* Per-stage rules, opened under a stage row. */
+.crm-edit-row__rules {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin-top: var(--crm-space-2);
+  padding-top: var(--crm-space-3);
+  border-top: 1px solid var(--crm-border);
+}
+
+.crm-edit-row__rules fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.crm-edit-row__checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--crm-space-2) var(--crm-space-4);
+}
+
+.crm-edit-row__days {
+  max-width: 16rem;
+}
+
+.crm-edit-row__chevron {
+  transition: transform 120ms ease;
+}
+
+.crm-edit-row__chevron.is-open {
+  transform: rotate(180deg);
+}
+
+/* Company logo: a fixed preview box, so any logo shape fits without stretching the card. */
+.crm-logo-card {
+  align-items: center;
+  gap: var(--crm-space-4);
+}
+
+.crm-logo-card__preview {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 9rem;
+  height: 5rem;
+  padding: var(--crm-space-2);
+  border: 1px dashed var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  overflow: hidden;
+}
+
+.crm-logo-card__preview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* The fixed key of a priority / type, shown quietly before its editable name. */
+.crm-edit-row__key {
+  flex: none;
+  width: 7rem;
+  text-transform: capitalize;
+}

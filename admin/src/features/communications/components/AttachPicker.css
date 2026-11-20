@@ -1,0 +1,133 @@
+/* Attachments picker: one bordered card, a header with the hint and the upload button, then one row per file. */
+.crm-attach {
+  min-width: 0;
+  margin: 0;
+  padding: var(--crm-space-3) var(--crm-space-4);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  background: var(--bs-body-bg);
+}
+
+.crm-attach__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+}
+
+.crm-attach__title {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-3);
+  min-width: 0;
+}
+
+.crm-attach__icon {
+  flex: none;
+  font-size: 1.15rem;
+  color: var(--bs-secondary-color);
+}
+
+.crm-attach__titles {
+  display: grid;
+  min-width: 0;
+}
+
+.crm-attach__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-space-3);
+}
+
+.crm-attach__count {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--bs-tertiary-bg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.crm-attach__list {
+  display: grid;
+  gap: var(--crm-space-2);
+  margin: var(--crm-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-attach__item {
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.crm-attach__item:hover {
+  background: var(--bs-tertiary-bg);
+}
+
+.crm-attach__item.is-selected {
+  border-color: var(--bs-primary);
+  background: color-mix(in srgb, var(--bs-primary) 8%, transparent);
+}
+
+.crm-attach__check {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-3);
+  margin: 0;
+  padding: var(--crm-space-2) var(--crm-space-3);
+  min-height: 0;
+}
+
+.crm-attach__check .form-check-input {
+  float: none;
+  flex: none;
+  margin: 0;
+}
+
+.crm-attach__check .form-check-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.crm-attach__file {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-2);
+  min-width: 0;
+}
+
+.crm-attach__file-icon {
+  flex: none;
+  color: var(--bs-secondary-color);
+}
+
+.crm-attach__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crm-attach__size {
+  flex: none;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color);
+}
+
+.crm-attach__empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-space-2);
+  margin-top: var(--crm-space-3);
+  padding: var(--crm-space-4);
+  border: 1px dashed var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  color: var(--bs-secondary-color);
+}

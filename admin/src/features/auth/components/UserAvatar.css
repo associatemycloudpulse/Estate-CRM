@@ -1,0 +1,27 @@
+/* Round avatar: the photo, or initials on the accent colour. Size comes from --crm-avatar-size. */
+.crm-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--crm-avatar-size, 2rem);
+  height: var(--crm-avatar-size, 2rem);
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--crm-accent-solid);
+  color: var(--crm-accent-on-solid);
+  font-size: calc(var(--crm-avatar-size, 2rem) * 0.4);
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+
+.crm-avatar--photo {
+  background: var(--crm-surface-muted);
+}
+
+.crm-avatar__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

@@ -1,0 +1,16 @@
+/* Photo preview on the left, buttons and hint beside it (below it on a phone). */
+.crm-photo-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-space-4);
+  margin-bottom: var(--crm-space-3);
+}
+
+.crm-photo-card__actions {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: var(--crm-space-2);
+  min-width: 0;
+}

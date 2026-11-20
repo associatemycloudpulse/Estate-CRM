@@ -1,0 +1,16 @@
+.modal-content {
+  background: var(--crm-surface);
+  border-color: var(--crm-border);
+  color: var(--crm-text);
+  box-shadow: var(--crm-shadow-lg);
+}
+
+.modal-header,
+.modal-footer {
+  border-color: var(--crm-border);
+}
+
+.crm-modal__desc {
+  color: var(--crm-text-muted);
+  margin-bottom: var(--crm-space-3);
+}

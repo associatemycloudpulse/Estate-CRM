@@ -1,0 +1,38 @@
+/* Visit detail: long notes and feedback wrap instead of running off the card, and history entries never touch. */
+.crm-visit-value {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.crm-visit-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.crm-visit-history__item {
+  padding: 0.75rem 0 0.75rem 1rem;
+  border-left: 2px solid var(--crm-border, #e5e7eb);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.crm-visit-history__item + .crm-visit-history__item {
+  border-top: 0;
+}
+
+.crm-visit-history__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.crm-visit-history__detail {
+  overflow-wrap: anywhere;
+}

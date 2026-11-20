@@ -1,0 +1,57 @@
+/* Property detail: history lists and tables with room between every piece of text. */
+.crm-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.crm-history__row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-history__row:first-child {
+  padding-top: 0;
+}
+
+.crm-history__row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.crm-history__title {
+  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.crm-history__meta {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--crm-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.crm-history__date {
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-history-table th,
+.crm-history-table td {
+  padding: 0.7rem 0.85rem;
+  vertical-align: top;
+}
+
+.crm-history-table th:first-child,
+.crm-history-table td:first-child {
+  padding-left: 0;
+}
+
+.crm-history-table th:last-child,
+.crm-history-table td:last-child {
+  padding-right: 0;
+}

@@ -1,0 +1,45 @@
+.crm-tabs__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-space-1);
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-space-2);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: var(--crm-space-2) var(--crm-space-3);
+  background: transparent;
+  color: var(--crm-text-muted);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.crm-tabs__tab.is-active {
+  color: var(--crm-accent-text);
+  border-bottom-color: var(--crm-accent);
+}
+
+.crm-tabs__tab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.crm-tabs__count {
+  display: inline-flex;
+  min-width: 1.25rem;
+  justify-content: center;
+  padding: 0 0.35rem;
+  border-radius: var(--crm-radius-pill);
+  background: var(--crm-surface-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.crm-tabs__panel {
+  padding-top: var(--crm-space-4);
+}

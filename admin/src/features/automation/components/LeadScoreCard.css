@@ -1,0 +1,33 @@
+.crm-lead-score__value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.crm-lead-score__factors {
+  display: grid;
+  gap: var(--crm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-lead-score__factor {
+  display: grid;
+  gap: var(--crm-space-1);
+}
+
+.crm-lead-score__bar {
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--bs-tertiary-bg);
+  overflow: hidden;
+}
+
+.crm-lead-score__bar span {
+  display: block;
+  width: var(--crm-bar-size, 0);
+  height: 100%;
+  background: var(--bs-primary);
+  transition: width 0.4s ease;
+}

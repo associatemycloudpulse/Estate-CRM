@@ -1,0 +1,193 @@
+/* Report center: filter bar, KPI tiles, change badges and report tables. Uses the app theme variables only. */
+.rh-filters {
+  display: grid;
+  gap: var(--crm-space-3);
+  padding: var(--crm-space-3) var(--crm-space-4);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-surface);
+}
+
+.rh-filters__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--crm-space-3);
+}
+
+.rh-field {
+  min-width: 9rem;
+  flex: 1 1 9rem;
+  max-width: 14rem;
+}
+
+.rh-dates {
+  display: flex;
+  gap: var(--crm-space-2);
+}
+
+.rh-dates .rh-field {
+  min-width: 8.5rem;
+}
+
+/* Segmented control: see theme/bootstrap-theme.css. */
+
+.rh-compare {
+  margin-bottom: 0.35rem;
+  font-size: 0.8125rem;
+}
+
+.rh-export {
+  display: inline-flex;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.rh-period {
+  margin: 0 0 var(--crm-space-3);
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+.rh-body {
+  display: grid;
+  gap: var(--crm-space-4);
+  transition: opacity 120ms ease;
+}
+
+.rh-body.is-refreshing {
+  opacity: 0.6;
+}
+
+.rh-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--crm-space-3);
+}
+
+.rh-kpi.card {
+  height: 100%;
+}
+
+.rh-kpi .card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.rh-kpi__label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--crm-text-muted);
+}
+
+.rh-kpi__value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.rh-kpi__hint {
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+.rh-delta {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.rh-delta.is-good {
+  color: var(--crm-success-text, #16a34a);
+}
+
+.rh-delta.is-bad {
+  color: var(--crm-danger-text, #dc2626);
+}
+
+.rh-delta.is-flat,
+.rh-delta__vs {
+  color: var(--crm-text-muted);
+  font-weight: 500;
+}
+
+.rh-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--crm-space-4);
+  align-items: stretch;
+}
+
+.rh-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem var(--crm-space-3);
+  margin-bottom: var(--crm-space-2);
+}
+
+.rh-card__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.rh-card__note,
+.rh-note {
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+.rh-note {
+  margin: 0;
+}
+
+.rh-table th,
+.rh-table td {
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.rh-table .is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rh-na {
+  color: var(--crm-text-muted);
+  font-style: italic;
+}
+
+@media (max-width: 767.98px) {
+  .rh-export {
+    margin-left: 0;
+  }
+}
+
+.rh-kpi__value.is-text {
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.rh-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--crm-space-3);
+}
+
+.rh-actions {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.rh-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+  margin-top: var(--crm-space-2);
+}

@@ -1,0 +1,16 @@
+.crm-timeline__form {
+  margin-bottom: var(--crm-space-4);
+}
+
+.crm-timeline__item {
+  padding-left: var(--crm-space-3);
+  border-left: 2px solid var(--crm-border);
+}
+
+.crm-timeline__item.is-note {
+  border-left-color: var(--crm-accent-solid);
+}
+
+.crm-timeline__delete {
+  padding: 0;
+}

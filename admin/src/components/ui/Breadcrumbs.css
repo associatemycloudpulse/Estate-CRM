@@ -1,0 +1,36 @@
+.crm-breadcrumbs__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-breadcrumbs__item:not(:last-child)::after {
+  content: '/';
+  margin-left: var(--crm-space-1);
+  color: var(--crm-border-strong);
+}
+
+.crm-breadcrumbs__link {
+  font-weight: 500;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--crm-accent-text);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.crm-breadcrumbs__link:hover {
+  text-decoration: underline;
+}
+
+.crm-breadcrumbs__current {
+  color: var(--crm-text);
+  font-weight: 600;
+}

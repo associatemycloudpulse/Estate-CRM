@@ -1,0 +1,140 @@
+/* All cards share one height and one layout (label row, value, meta row) so a row of cards never looks uneven.
+   The tone tints the whole card, like the reference dashboard. */
+.crm-stat-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 8.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: var(--crm-space-5);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  appearance: none;
+  background: var(--crm-surface);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-lg);
+  box-shadow: none;
+  transition: border-color 0.2s ease;
+}
+
+.crm-stat-card:hover {
+  border-color: var(--crm-accent);
+}
+
+.crm-stat-card--interactive {
+  cursor: pointer;
+}
+
+.crm-stat-card--interactive:focus-visible {
+  outline: 2px solid var(--crm-accent-text);
+  outline-offset: 2px;
+}
+
+.crm-stat-card.is-active {
+  border-color: var(--crm-tone-text);
+  box-shadow: 0 0 0 1px var(--crm-tone-text);
+}
+
+.crm-stat-card__label {
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  font-weight: 600;
+  color: var(--crm-text-muted);
+}
+
+.crm-stat-card__skeleton {
+  min-height: 5.5rem;
+}
+
+.crm-stat-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-tone-bg);
+  color: var(--crm-tone-text);
+  font-size: 1rem;
+}
+
+.crm-stat-card__value {
+  font-size: 1.75rem;
+  line-height: 2.125rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--crm-text);
+  overflow-wrap: anywhere;
+}
+
+.crm-stat-card__meta {
+  min-height: 1.125rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-space-2);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-stat-card__delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.crm-stat-card__delta--good {
+  color: var(--crm-success-text);
+}
+
+.crm-stat-card__delta--bad {
+  color: var(--crm-danger-text);
+}
+
+@media (max-width: 767.98px) {
+  .crm-stat-card__value {
+    font-size: 1.5rem;
+    line-height: 1.875rem;
+  }
+}
+
+.crm-stat-card__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-3);
+}
+
+.crm-stat-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+}
+/* Home page cards: a soft wash of the card's own colour (green for won, red for overdue, blue for info...) with a tinted
+   border, so the numbers read at a glance without any heavy ink. The wash is light enough for text to stay easy to read. */
+.crm-stat-card {
+  background: color-mix(in srgb, var(--crm-tone-bg) 45%, var(--crm-surface));
+  border-color: color-mix(in srgb, var(--crm-tone-border) 55%, var(--crm-border));
+}
+
+.crm-stat-card:hover {
+  border-color: var(--crm-tone-text);
+}
+
+.crm-stat-card__icon {
+  background: color-mix(in srgb, var(--crm-tone-solid) 16%, var(--crm-surface));
+}
+
+.crm-stat-card__label {
+  color: color-mix(in srgb, var(--crm-tone-text) 70%, var(--crm-text-muted));
+}

@@ -1,0 +1,17 @@
+.crm-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-2);
+}
+
+.crm-pagination__summary {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-pagination__pages {
+  margin: 0;
+}

@@ -1,0 +1,113 @@
+/*
+  Lead list: every column keeps a readable width on a single line. When all columns are switched on the table is
+  wider than the page, so the wrapper scrolls sideways instead of squeezing headings and values on top of each other.
+*/
+.table-responsive.crm-leads-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.crm-leads-table {
+  /* Never narrower than the page: with fewer columns ticked the spare room is shared out, so the table keeps its full length.
+     It is still at least as wide as its columns, so a long column list scrolls sideways instead of squeezing. */
+  table-layout: auto;
+  width: 100%;
+  min-width: max-content;
+  margin-bottom: 0;
+}
+
+.crm-leads-table th,
+.crm-leads-table td {
+  vertical-align: middle;
+  padding-inline: 0.75rem;
+  padding-block: 0.7rem;
+  white-space: nowrap;
+}
+
+.crm-leads-table th {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: capitalize;
+  opacity: 0.85;
+}
+
+.crm-leads-table th .btn-link {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  font-size: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+}
+
+.crm-leads-table .crm-leads-cell {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.crm-leads-table .crm-leads-col--select {
+  width: 2.5rem;
+  min-width: 2.5rem;
+  padding-inline: 0.75rem 0.25rem;
+}
+
+.crm-leads-table .crm-leads-col--actions {
+  width: 2.5rem;
+  min-width: 2.5rem;
+  padding-inline: 0.25rem 0.75rem;
+  text-align: center;
+}
+
+/* Column widths: wide enough for the heading and a typical value. */
+.crm-leads-table .crm-leads-col--leadCode { width: 6.5rem; min-width: 6.5rem; max-width: 6.5rem; }
+.crm-leads-table .crm-leads-col--name { width: 11rem; min-width: 11rem; max-width: 11rem; }
+.crm-leads-table .crm-leads-col--phone { width: 8.5rem; min-width: 8.5rem; max-width: 8.5rem; }
+.crm-leads-table .crm-leads-col--email { width: 15.5rem; min-width: 15.5rem; max-width: 15.5rem; }
+.crm-leads-table .crm-leads-col--location { width: 9rem; min-width: 9rem; max-width: 9rem; }
+.crm-leads-table .crm-leads-col--requirement { width: 11rem; min-width: 11rem; max-width: 11rem; }
+.crm-leads-table .crm-leads-col--budget { width: 9rem; min-width: 9rem; max-width: 9rem; }
+.crm-leads-table .crm-leads-col--source { width: 8rem; min-width: 8rem; max-width: 8rem; }
+.crm-leads-table .crm-leads-col--stage { width: 8.5rem; min-width: 8.5rem; max-width: 8.5rem; }
+.crm-leads-table .crm-leads-col--priority { width: 6.5rem; min-width: 6.5rem; max-width: 6.5rem; }
+.crm-leads-table .crm-leads-col--owner { width: 10rem; min-width: 10rem; max-width: 10rem; }
+.crm-leads-table .crm-leads-col--createdAt,
+.crm-leads-table .crm-leads-col--lastContactedAt,
+.crm-leads-table .crm-leads-col--nextFollowUpAt { width: 9.5rem; min-width: 9.5rem; max-width: 9.5rem; }
+
+/* Long free text wraps onto the next line (nothing is cut) within a fixed lane. */
+.crm-leads-table td.crm-leads-col--email,
+.crm-leads-table td.crm-leads-col--location,
+.crm-leads-table td.crm-leads-col--requirement,
+.crm-leads-table td.crm-leads-col--owner,
+.crm-leads-table td.crm-leads-col--name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.crm-leads-table .crm-leads-col--email .crm-leads-cell,
+.crm-leads-table .crm-leads-col--location .crm-leads-cell,
+.crm-leads-table .crm-leads-col--requirement .crm-leads-cell,
+.crm-leads-table .crm-leads-col--owner .crm-leads-cell,
+.crm-leads-table .crm-leads-col--name .crm-leads-cell {
+  display: block;
+  max-width: 100%;
+}
+
+.crm-leads-table .crm-leads-col--source .crm-leads-cell > span {
+  flex-wrap: nowrap;
+}
+
+/* Stage and priority pills share one width per column (the widest label sets it) so the column reads as a tidy stack. */
+.crm-leads-table .crm-leads-col--stage .crm-badge {
+  width: 6.75rem;
+  justify-content: center;
+}
+.crm-leads-table .crm-leads-col--priority .crm-badge {
+  width: 4.75rem;
+  justify-content: center;
+}

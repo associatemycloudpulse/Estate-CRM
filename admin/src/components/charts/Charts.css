@@ -1,0 +1,334 @@
+/* Horizontal bar list: thin track, fill width and colour come from custom properties set per row. */
+.crm-bar {
+  height: 0.5rem;
+}
+
+.crm-bar__fill {
+  width: var(--crm-bar-size, 0%);
+  background: var(--crm-bar-color, var(--crm-accent));
+}
+
+/* Daily trend: the SVG scales to its container; its height is passed as the `height` attribute. */
+.crm-trend {
+  display: block;
+  width: 100%;
+}
+
+/* Funnel: the shape on the left, the numbers on the right, rows lined up with the bands. */
+.crm-funnel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--crm-space-4);
+  align-items: stretch;
+}
+
+.crm-funnel__svg {
+  width: 100%;
+  height: 100%;
+  min-height: 12rem;
+}
+
+.crm-funnel__list {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+}
+
+.crm-funnel__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--crm-border);
+  font-size: 0.875rem;
+}
+
+.crm-funnel__list li:last-child {
+  border-bottom: 0;
+}
+
+/* Funnel hover: the band under the cursor (or the focused row) lights up and the rest fade, like the donut. Bands slide in from the top. */
+.crm-chart__sub {
+  margin: 0 0 var(--crm-space-3);
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-funnel__band {
+  cursor: pointer;
+  transform-origin: 50% 0;
+  transition: opacity 0.2s ease, filter 0.2s ease;
+  animation: crm-funnel-in 0.55s ease both;
+  animation-delay: calc(var(--crm-i, 0) * 60ms);
+}
+
+.crm-funnel.has-active .crm-funnel__band:not(.is-active) {
+  opacity: 0.35;
+}
+
+.crm-funnel__band.is-active {
+  filter: brightness(1.08) saturate(1.15);
+}
+
+.crm-funnel__list li {
+  flex-wrap: wrap;
+  border-radius: 0.4rem;
+  outline: none;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.crm-funnel__item:hover,
+.crm-funnel__item.is-active,
+.crm-funnel__item:focus-visible {
+  background: var(--crm-surface-muted, rgb(127 127 127 / 0.12));
+  transform: translateX(3px);
+}
+
+.crm-funnel__step {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+@keyframes crm-funnel-in {
+  from { opacity: 0; transform: translateY(-6px) scaleY(0.9); }
+  to { opacity: 1; transform: translateY(0) scaleY(1); }
+}
+
+/* Donut: ring + legend; few legend rows spread to the ring height so the card does not look empty. */
+.crm-donut {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  column-gap: var(--crm-space-5);
+  row-gap: var(--crm-space-3);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.crm-donut__ring {
+  position: relative;
+  width: 11rem;
+  height: 11rem;
+  margin: 0.25rem; /* room for the thicker active stroke */
+}
+
+.crm-donut__ring svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.crm-donut__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+  pointer-events: none; /* let hover/click reach the slices under the hole */
+}
+
+.crm-donut__center strong {
+  font-size: 1.5rem;
+}
+
+.crm-donut__center span {
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-donut__legend {
+  min-width: 0;
+  align-self: stretch;
+  min-height: 11rem;
+  display: grid;
+  align-content: space-evenly;
+  gap: 0.15rem;
+  font-size: 0.875rem;
+}
+
+.crm-donut__legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.crm-donut__legend .crm-grow {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crm-donut__dot {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--crm-dot);
+}
+
+@media (max-width: 575.98px) {
+  .crm-funnel {
+    grid-template-columns: 1fr;
+  }
+
+  .crm-donut {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .crm-donut__legend {
+    width: 100%;
+    min-height: 0;
+    align-content: start;
+    gap: 0.35rem;
+  }
+}
+
+/*
+  Chart cards share the row height with their neighbour, but the body is a flex column so the
+  donut / funnel fills the card — short legends sit beside a proper ring, not above empty space.
+*/
+.card.crm-chart {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.card.crm-chart > .card-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.card.crm-chart .crm-funnel {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.card.crm-chart .crm-chart__list--spaced {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.crm-chart__title {
+  margin: 0 0 var(--crm-space-3);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.crm-chart__title--flush {
+  margin-bottom: 0;
+}
+
+.crm-chart__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--crm-space-2);
+}
+
+.crm-chart__meta {
+  font-size: 0.875rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-chart__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.crm-chart__list--spaced {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-2);
+}
+
+.crm-chart__row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+}
+
+.crm-chart__row--axis {
+  margin-top: var(--crm-space-1);
+  color: var(--crm-text-muted);
+}
+/* Donut hover: the slice under the cursor thickens, the rest fade, the legend row lights up, the centre shows its value. */
+.crm-donut__slice {
+  cursor: pointer;
+  transform-origin: 21px 21px;
+  transition: stroke-width 0.2s ease, opacity 0.2s ease;
+  animation: crm-donut-in 0.7s ease both;
+  animation-delay: calc(var(--crm-i, 0) * 45ms);
+}
+
+.crm-donut__slice.is-active {
+  stroke-width: 6.5;
+}
+
+.crm-donut__slice.is-dim {
+  opacity: 0.35;
+}
+
+@keyframes crm-donut-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes crm-donut-legend-in {
+  from { opacity: 0; transform: translateX(8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.crm-donut__center strong,
+.crm-donut__center span {
+  transition: opacity 0.15s ease;
+  max-width: 6rem;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crm-donut__item {
+  padding: 0.25rem 0.45rem;
+  margin-inline: -0.45rem;
+  border-radius: 0.4rem;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 0.15s ease;
+  animation: crm-donut-legend-in 0.45s ease both;
+  animation-delay: calc(0.12s + var(--crm-i, 0) * 40ms);
+}
+
+.crm-donut__item:hover,
+.crm-donut__item.is-active,
+.crm-donut__item:focus-visible {
+  background: var(--crm-surface-muted, rgb(127 127 127 / 0.12));
+}
+
+.crm-donut__item:hover .crm-donut__dot,
+.crm-donut__item.is-active .crm-donut__dot {
+  transform: scale(1.35);
+}
+
+.crm-donut__dot {
+  transition: transform 0.15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crm-donut__slice,
+  .crm-donut__item,
+  .crm-funnel__band { animation: none; }
+  .crm-funnel__item:hover, .crm-funnel__item.is-active { transform: none; }
+}

@@ -1,0 +1,55 @@
+.crm-shell {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  min-height: 100vh;
+}
+
+.crm-shell__main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.crm-shell__content {
+  width: min(100%, var(--crm-content-max));
+  margin: 0 auto;
+  padding: var(--crm-space-5) var(--crm-space-4) var(--crm-space-8);
+}
+
+.crm-shell__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1030;
+  border: 0;
+  background: rgba(11, 18, 32, 0.45);
+}
+
+@media (max-width: 991.98px) {
+  .crm-shell {
+    grid-template-columns: 1fr;
+  }
+
+  /* Tablet: 24px sides. */
+  .crm-shell__content {
+    padding: var(--crm-space-5) var(--crm-space-6) var(--crm-space-8);
+  }
+}
+
+@media (max-width: 575.98px) {
+  /* Phone: 16px sides, so nothing sits against the screen edge. */
+  .crm-shell__content {
+    padding: var(--crm-space-4) var(--crm-space-4) var(--crm-space-6);
+  }
+}
+
+@media (min-width: 992px) {
+  /* Desktop: 32px sides. */
+  .crm-shell__content {
+    padding-inline: var(--crm-space-8);
+  }
+}
+
+/* Breadcrumb trail above every page; the gap keeps it clear of the page title. */
+.crm-shell__crumbs {
+  margin-bottom: var(--crm-space-3);
+}

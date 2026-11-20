@@ -1,0 +1,12 @@
+node_modules
+# Vite builds to dist (the old ".dist" entry never matched it)
+dist
+.dist
+coverage
+# Local settings. Commit only .env.sample.
+.env
+.env.*
+!.env.sample
+*.log
+.vite
+.DS_Store

@@ -1,0 +1,61 @@
+.crm-form-field__required {
+  color: var(--crm-danger-text);
+}
+
+.crm-form-field__optional {
+  color: var(--crm-text-muted);
+  font-weight: 400;
+}
+
+.crm-form-field {
+  margin-bottom: var(--crm-space-3);
+}
+
+.crm-form-field > .form-label {
+  margin-bottom: 0.5rem;
+}
+
+.crm-form-field__error {
+  display: block;
+}
+.crm-form-field--flush {
+  margin-bottom: 0;
+}
+
+/* Field problems: a small warning icon, then the message in the danger colour, so it reads as part of the app instead of a
+   plain red line. (The browser's own "Please fill out this field" bubble is switched off on the forms that use this.) */
+.crm-form-field__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--crm-danger-text);
+}
+
+.crm-form-field__error::before {
+  content: '';
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.05rem;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 15A7 7 0 1 0 8 1a7 7 0 0 0 0 14zm.9-4.1a.9.9 0 1 1-1.8 0 .9.9 0 0 1 1.8 0zM8 4a.75.75 0 0 1 .75.8l-.25 3.6a.5.5 0 0 1-1 0L7.25 4.8A.75.75 0 0 1 8 4z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 15A7 7 0 1 0 8 1a7 7 0 0 0 0 14zm.9-4.1a.9.9 0 1 1-1.8 0 .9.9 0 0 1 1.8 0zM8 4a.75.75 0 0 1 .75.8l-.25 3.6a.5.5 0 0 1-1 0L7.25 4.8A.75.75 0 0 1 8 4z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* The message under the sign-in form when the server refuses (wrong email or password, locked account). */
+.crm-auth__alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--crm-danger-border);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-danger-bg);
+  color: var(--crm-danger-text);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}

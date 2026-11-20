@@ -1,0 +1,339 @@
+/* Light, flat rail that follows the active theme. Groups are muted captions; the current page gets an
+   accent-tinted row with a left edge mark (reference console pattern). Desktop can collapse to an icon rail. */
+.crm-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  width: var(--crm-sidebar-width);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  padding: var(--crm-space-4) var(--crm-space-3);
+  background: var(--crm-sidebar);
+  border-right: 1px solid var(--crm-border);
+  color: var(--crm-text);
+  transition:
+    width 160ms ease,
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.crm-sidebar--collapsed {
+  width: var(--crm-sidebar-width-collapsed);
+}
+
+.crm-sidebar__top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-2);
+  margin-bottom: var(--crm-space-5);
+  min-height: 2rem;
+}
+
+.crm-sidebar__brand {
+  color: inherit;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-2);
+  min-width: 0;
+  padding: 0 var(--crm-space-2);
+}
+
+.crm-sidebar__mark {
+  display: block;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--crm-radius-md);
+  object-fit: contain;
+}
+
+.crm-sidebar__name {
+  font-family: var(--crm-font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crm-sidebar__nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--crm-space-3);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: var(--crm-space-4);
+  scrollbar-width: thin;
+  scrollbar-color: var(--crm-border-strong) transparent;
+}
+
+.crm-sidebar__group + .crm-sidebar__group {
+  padding-top: var(--crm-space-3);
+  border-top: 1px solid var(--crm-border);
+}
+
+.crm-sidebar__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-2);
+  width: 100%;
+  margin: 0;
+  padding: 0.2rem 0.5rem 0.2rem 0.75rem;
+  border: 0;
+  border-radius: var(--crm-radius-md);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.crm-sidebar__toggle:hover {
+  background: var(--crm-surface-muted);
+}
+
+.crm-sidebar__heading {
+  margin: 0;
+  font-family: var(--crm-font-display);
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--crm-text);
+  opacity: 0.9;
+}
+
+.crm-sidebar__chevron {
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  color: var(--crm-text-muted);
+  transition: transform 150ms ease;
+}
+
+.crm-sidebar__chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.crm-sidebar__list {
+  list-style: none;
+  margin: var(--crm-space-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.crm-sidebar__list[hidden] {
+  display: none;
+}
+
+.crm-sidebar__link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--crm-radius-md);
+  color: var(--crm-text);
+  text-decoration: none;
+  font-family: var(--crm-font-display);
+  font-weight: 600;
+  font-size: 0.875rem;
+  opacity: 0.82;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    opacity 200ms ease;
+}
+
+.crm-sidebar__link:hover {
+  background: var(--crm-surface-muted);
+  color: var(--crm-text);
+  opacity: 1;
+}
+
+.crm-sidebar__link.is-active {
+  background: var(--crm-accent-bg);
+  color: var(--crm-accent-text);
+  font-weight: 700;
+  opacity: 1;
+  box-shadow: inset 3px 0 0 var(--crm-accent-solid);
+}
+
+.crm-sidebar__icon {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.crm-sidebar__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crm-sidebar__collapse {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--crm-border);
+  border-radius: 999px;
+  background: var(--crm-surface-raised, var(--crm-surface));
+  color: var(--crm-text-muted);
+  box-shadow: var(--crm-shadow-xs);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.crm-sidebar__collapse:hover {
+  background: var(--crm-accent-bg);
+  border-color: var(--crm-accent-border);
+  color: var(--crm-accent-text);
+  box-shadow: var(--crm-shadow-sm);
+}
+
+.crm-sidebar__collapse:active {
+  transform: scale(0.94);
+  background: var(--crm-accent-bg);
+  border-color: var(--crm-accent-border);
+  color: var(--crm-accent-text);
+}
+
+.crm-sidebar__collapse:focus-visible {
+  outline: 2px solid var(--crm-accent-text);
+  outline-offset: 2px;
+}
+
+.crm-sidebar__collapse-icon {
+  display: inline-grid;
+  place-items: center;
+  line-height: 0;
+}
+
+.crm-sidebar__collapse-icon svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+/* Desktop collapsed rail: icons only, labels stay in the a11y tree via visually-hidden treatment below. */
+.crm-sidebar--collapsed .crm-sidebar__nav {
+  scrollbar-width: none;
+}
+
+.crm-sidebar--collapsed .crm-sidebar__nav::-webkit-scrollbar {
+  display: none;
+}
+
+.crm-sidebar--collapsed .crm-sidebar__name,
+.crm-sidebar--collapsed .crm-sidebar__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.crm-sidebar--collapsed .crm-sidebar__top {
+  flex-direction: column;
+  gap: var(--crm-space-2);
+}
+
+.crm-sidebar--collapsed .crm-sidebar__brand {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.crm-sidebar--collapsed .crm-sidebar__list {
+  margin-top: 0;
+}
+
+.crm-sidebar--collapsed .crm-sidebar__group + .crm-sidebar__group {
+  padding-top: var(--crm-space-2);
+}
+
+.crm-sidebar--collapsed .crm-sidebar__link {
+  justify-content: center;
+  padding-inline: 0.55rem;
+  box-shadow: none;
+}
+
+.crm-sidebar--collapsed .crm-sidebar__link.is-active {
+  box-shadow: inset 3px 0 0 var(--crm-accent-solid);
+}
+
+/* Phone / tablet: drawer overlay. Always full labels — never the icon rail — so the menu stays readable. */
+@media (max-width: 991.98px) {
+  .crm-sidebar,
+  .crm-sidebar.crm-sidebar--collapsed {
+    position: fixed;
+    z-index: 1040;
+    width: min(20rem, calc(100vw - 3rem));
+    max-width: 100%;
+    transform: translateX(-105%);
+    transition:
+      transform 180ms ease,
+      background-color 200ms ease,
+      border-color 200ms ease;
+  }
+
+  .crm-sidebar.is-open {
+    transform: translateX(0);
+    box-shadow: var(--crm-shadow-lg);
+  }
+
+  /* Even if desktop left the rail collapsed, the drawer always shows full labels. */
+  .crm-sidebar--collapsed .crm-sidebar__name,
+  .crm-sidebar--collapsed .crm-sidebar__label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: nowrap;
+  }
+
+  .crm-sidebar--collapsed .crm-sidebar__top {
+    flex-direction: row;
+  }
+
+  .crm-sidebar--collapsed .crm-sidebar__brand,
+  .crm-sidebar--collapsed .crm-sidebar__link {
+    justify-content: flex-start;
+  }
+
+  .crm-sidebar--collapsed .crm-sidebar__link {
+    padding: 0.55rem 0.75rem;
+  }
+
+  /* Collapse is a desktop rail control; phones/tablets use the header menu button instead. */
+  .crm-sidebar__collapse {
+    display: none;
+  }
+}

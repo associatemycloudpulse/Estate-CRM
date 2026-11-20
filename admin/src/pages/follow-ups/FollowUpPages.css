@@ -1,0 +1,220 @@
+/* Navigation between the follow-up lists: pills with live counts. */
+.crm-fu-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-space-2);
+}
+
+.crm-fu-nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--crm-border);
+  border-radius: 999px;
+  color: var(--crm-text);
+  background: var(--crm-surface);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.crm-fu-nav__link:hover {
+  border-color: var(--crm-accent-solid);
+}
+
+.crm-fu-nav__link.active {
+  background: var(--crm-accent-solid);
+  border-color: var(--crm-accent-solid);
+  color: var(--crm-accent-on-solid);
+}
+
+.crm-fu-nav__count {
+  min-width: 1.4rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: rgb(127 127 127 / 0.18);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+/* Task details */
+.crm-fu-detail__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-space-2);
+  align-items: center;
+}
+
+.crm-fu-events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.crm-fu-events__row {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-fu-events__row:last-child {
+  border-bottom: 0;
+}
+
+.crm-fu-events__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem var(--crm-space-2);
+  align-items: baseline;
+}
+
+/* Calendar views */
+.crm-cal-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--crm-space-2);
+}
+
+.crm-cal-week__day {
+  min-height: 9rem;
+  padding: var(--crm-space-2);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md, 0.5rem);
+  background: var(--crm-surface);
+}
+
+.crm-cal-week__day.is-today {
+  border-color: var(--crm-accent-solid);
+}
+
+.crm-cal-item {
+  display: block;
+  margin-top: 0.25rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 0.3rem;
+  background: var(--crm-surface-muted, rgb(127 127 127 / 0.12));
+  color: var(--crm-text);
+  font-size: 0.8125rem;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crm-cal-item.is-overdue {
+  color: var(--bs-danger, #dc3545);
+}
+
+.crm-cal-item.is-done {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+@media (max-width: 767.98px) {
+  .crm-cal-week {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.crm-fu-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+}
+
+.crm-fu-section-head .crm-card-title {
+  margin-bottom: 0;
+}
+
+/* Detail cards: even gaps between the title, the label/value pairs and the rows. */
+.crm-grid.crm-fu-fields {
+  row-gap: var(--crm-space-4);
+  column-gap: var(--crm-space-5, 2rem);
+}
+
+.crm-fu-fields dt {
+  margin-bottom: 0.25rem;
+  line-height: 1.3;
+}
+
+.crm-fu-fields dd {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.crm-fu-events__row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.85rem 0;
+}
+
+.crm-fu-events__row:first-child {
+  padding-top: 0;
+}
+
+/* Reminders and history: every entry is its own boxed area so entries never run into each other. */
+.crm-fu-events {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-3);
+}
+
+.crm-fu-events .crm-fu-events__row,
+.crm-fu-events .crm-fu-events__row:first-child {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md, 0.5rem);
+  background: var(--crm-surface-muted, rgb(127 127 127 / 0.06));
+}
+
+.crm-fu-events .crm-fu-events__row:last-child {
+  border-bottom: 1px solid var(--crm-border);
+}
+
+/* Text stays inside its own box: long words wrap instead of running into the next area. */
+.crm-fu-events__row,
+.crm-fu-events__row > *,
+.crm-fu-events__head > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.crm-fu-events__row {
+  overflow: hidden;
+}
+
+.crm-fu-events__head > .crm-strong {
+  flex: 1 1 auto;
+}
+
+.crm-fu-events__head .crm-badge {
+  flex: none;
+}
+
+/* Reminder status and date/time: two separate cells side by side. */
+.crm-fu-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
+  gap: var(--crm-space-2);
+}
+
+.crm-fu-meta__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md, 0.5rem);
+  background: var(--crm-surface);
+}
+
+.crm-fu-meta__label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--crm-text-muted);
+}

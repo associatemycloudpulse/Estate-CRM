@@ -1,0 +1,158 @@
+/* Toast stack: top-right corner, just under the header. On phones it runs along the top edge instead. */
+.crm-toasts {
+  position: fixed;
+  top: calc(var(--crm-header-height, 60px) + 0.75rem);
+  right: 1rem;
+  z-index: 1200; /* above modals (1055) and the mobile menu (1040), so a result is never hidden behind them */
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(23rem, calc(100vw - 2rem));
+  pointer-events: none; /* the empty corner must not block clicks; each toast turns them back on */
+}
+
+.crm-toast {
+  --crm-toast-color: var(--crm-accent-solid, #0d9488);
+  --crm-toast-soft: color-mix(in srgb, var(--crm-toast-color) 14%, var(--crm-surface));
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+  padding: 0.85rem 0.75rem 1rem 0.85rem;
+  overflow: hidden;
+  pointer-events: auto;
+  border: 1px solid color-mix(in srgb, var(--crm-toast-color) 28%, var(--crm-border));
+  border-radius: 0.875rem;
+  background: var(--crm-surface);
+  color: var(--crm-text);
+  box-shadow:
+    0 10px 30px -8px rgba(15, 23, 42, 0.28),
+    0 2px 6px rgba(15, 23, 42, 0.08);
+  animation: crm-toast-in 280ms cubic-bezier(0.21, 1.02, 0.73, 1) both;
+}
+
+.crm-toast[data-variant='success'] {
+  --crm-toast-color: var(--crm-success-solid, #16a34a);
+}
+
+.crm-toast[data-variant='danger'] {
+  --crm-toast-color: var(--crm-danger-solid, #dc2626);
+}
+
+.crm-toast[data-variant='warning'] {
+  --crm-toast-color: var(--crm-warning-solid, #d97706);
+}
+
+.crm-toast[data-variant='info'] {
+  --crm-toast-color: var(--crm-accent-solid, #0d9488);
+}
+
+/* Coloured round icon, the quickest way to tell success from error at a glance. */
+.crm-toast__icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--crm-toast-soft);
+  color: var(--crm-toast-color);
+  font-size: 1.15rem;
+}
+
+.crm-toast__content {
+  min-width: 0;
+  padding-top: 0.1rem;
+}
+
+.crm-toast__title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.crm-toast__message {
+  margin: 0.15rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--crm-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.crm-toast__close {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--crm-text-muted);
+  font-size: 0.7rem;
+}
+
+.crm-toast__close:hover,
+.crm-toast__close:focus-visible {
+  background: var(--crm-surface-muted);
+  color: var(--crm-text);
+}
+
+/* Time left: a thin bar along the bottom that drains while the toast is on screen, and holds still when paused. */
+.crm-toast__bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  transform-origin: left center;
+  background: var(--crm-toast-color);
+  opacity: 0.85;
+  animation: crm-toast-drain var(--crm-toast-ms, 4000ms) linear forwards;
+}
+
+.crm-toast__bar[data-paused='true'] {
+  animation-play-state: paused;
+}
+
+@keyframes crm-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes crm-toast-drain {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crm-toast {
+    animation: none;
+  }
+
+  .crm-toast__bar {
+    animation: none;
+    transform: scaleX(0.5);
+  }
+}
+
+@media (max-width: 575.98px) {
+  .crm-toasts {
+    right: 0.75rem;
+    left: 0.75rem;
+    width: auto;
+  }
+}

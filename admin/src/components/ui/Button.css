@@ -1,0 +1,27 @@
+.crm-icon-button {
+  display: inline-flex; /* centres the icon; as a plain block the icon hugged the left edge and a badge drifted off it */
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1rem;
+}
+
+.crm-icon-button.btn-sm {
+  width: 26px;
+  height: 26px;
+  font-size: 0.875rem;
+}
+
+/* Icon buttons never squeeze their icon (a toggle's caret used to take the space and shrink the bell to nothing),
+   and a dropdown toggle that is just an icon needs no caret. */
+.crm-icon-button svg {
+  flex: none;
+}
+
+.crm-icon-button.dropdown-toggle::after {
+  display: none;
+}

@@ -1,0 +1,114 @@
+# ---------------------------------------------------------------------------------------------
+# Estate CRM: what must never be committed. Keep real secrets in .env files (ignored) and
+# commit only the *.sample files, which hold harmless placeholders.
+# ---------------------------------------------------------------------------------------------
+
+# --- Secrets and credentials -----------------------------------------------------------------
+# .env holds the database URI (with its password), JWT secrets, SMTP password, provider tokens.
+.env
+.env.*
+!.env.sample
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+id_rsa*
+secrets.*
+*.secret
+service-account*.json
+
+# Package-manager and cloud logins (an .npmrc can hold a registry token), keystores, OAuth client files.
+.npmrc
+.yarnrc
+.netrc
+.envrc
+*.keystore
+*.jks
+credentials.json
+client_secret*.json
+token.json
+*.ppk
+
+# --- Customer and company data ---------------------------------------------------------------
+# Uploaded lead documents, booking agreements, ID proofs, project photos, avatars.
+uploads/
+backend/uploads/
+# Exports and database dumps can hold personal data (names, phones, payments).
+*.dump
+*.bson
+*.sqlite
+*.sqlite3
+*.db
+mongo-data/
+data/db/
+exports/
+*.export.csv
+*.export.xlsx
+*.sql
+*.sql.gz
+*.backup
+backups/
+
+# --- Client and business documents (confidential) ----------------------------------------------
+# The client's requirements document and the internal workflow notes are not source code. Remove a line
+# here only if you really want that document in the repository.
+docs/reference/
+docs/*.docx
+docs/*.xlsx
+docs/*.pdf
+
+# --- Postman -----------------------------------------------------------------------------------
+# The environment file holds webhook secrets and passwords, and gets real tokens once it is used or
+# re-exported from Postman. Regenerate it with: node postman/build-collection.mjs
+postman/*.postman_environment.json
+postman/*_environment.json
+postman/*.postman_globals.json
+postman/**/*.results.json
+
+# --- Dependencies and build output -------------------------------------------------------------
+node_modules/
+dist/
+build/
+.dist/
+.vite/
+.cache/
+.parcel-cache/
+.turbo/
+.next/
+coverage/
+.nyc_output/
+.eslintcache
+test-results/
+playwright-report/
+*.tsbuildinfo
+
+# --- Logs, temp and local tooling --------------------------------------------------------------
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.tmp/
+tmp/
+*.tmp
+*.swp
+*.bak
+
+# --- Editor and OS files -----------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.code-workspace
+# Office lock files created while a .docx is open
+~$*
+.~lock.*
+
+# --- Assistant tooling (local only) ------------------------------------------------------------
+.claude/

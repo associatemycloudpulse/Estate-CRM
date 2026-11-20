@@ -1,0 +1,52 @@
+/* Agent-wise schedule: one card per agent, days under it, one visit per row. Rows wrap on narrow screens. */
+.crm-sched-day {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.crm-sched-day__title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-text-muted, #6b7280);
+}
+
+.crm-sched-day__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.crm-sched-visit {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--crm-border, #e5e7eb);
+  border-radius: 0.5rem;
+}
+
+.crm-sched-visit__what {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.crm-sched-visit__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+@media (max-width: 575px) {
+  .crm-sched-visit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

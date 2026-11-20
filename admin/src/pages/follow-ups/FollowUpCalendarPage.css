@@ -1,0 +1,96 @@
+/* Month grid: seven equal columns, Monday first. */
+.crm-cal__nav {
+  justify-content: center;
+  gap: var(--crm-space-2);
+}
+
+.crm-cal__title {
+  min-width: 10rem;
+  margin: 0;
+  text-align: center;
+}
+
+.crm-cal__head,
+.crm-cal__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.crm-cal__head {
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: var(--bs-tertiary-bg);
+}
+
+.crm-cal__cell {
+  min-height: 4.5rem;
+  padding: 0.5rem;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--crm-border);
+  border-inline-start: 1px solid var(--crm-border);
+}
+
+.crm-cal__cell.is-selected {
+  background: var(--crm-accent-bg);
+}
+
+.crm-cal__cell.is-outside {
+  color: var(--crm-text-muted);
+}
+
+.crm-cal__today {
+  font-weight: 700;
+  color: var(--crm-accent-text);
+}
+
+.crm-cal {
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  overflow: hidden;
+}
+
+.crm-cal__dow {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+.crm-cal__overdue {
+  margin-left: var(--crm-space-1);
+  background: var(--bs-danger, #dc3545);
+  color: #ffffff;
+}
+
+/* Phones: the toolbar may wrap onto two lines, the month title can shrink, and day cells get tighter so seven
+   columns still fit a 320px screen. */
+@media (max-width: 575.98px) {
+  .crm-cal__title {
+    min-width: 0;
+    flex: 1 1 7rem;
+  }
+
+  .crm-cal__cell {
+    min-height: 3.5rem;
+    padding: 0.25rem;
+    font-size: 0.8125rem;
+    overflow: hidden;
+  }
+
+  .crm-cal__dow {
+    font-size: 0.75rem;
+  }
+}
+
+/* Count pill: inverted text/surface so it stays readable in light and dark themes. */
+.crm-cal__count {
+  background: var(--crm-text);
+  color: var(--crm-surface);
+}
+
+/* Site visits drawn on the follow-up calendar: a different badge so they are never mistaken for tasks. */
+.crm-cal__visits {
+  background: var(--crm-accent-soft, #e0e7ff);
+  color: var(--crm-accent-strong, #3730a3);
+}

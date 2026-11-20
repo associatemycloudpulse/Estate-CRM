@@ -1,0 +1,58 @@
+/* Rows of "where you are signed in" and "recent sign-ins": same rhythm as the dashboard feed lists. */
+.crm-sessions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.crm-sessions__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-sessions__row:last-child {
+  border-bottom: 0;
+}
+
+.crm-sessions__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem var(--crm-space-2);
+  min-width: 0;
+}
+
+/* The details go on their own line under the device name. */
+.crm-sessions__meta {
+  flex-basis: 100%;
+}
+
+.crm-sessions__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+}
+
+.crm-sessions__head .crm-card-title {
+  margin-bottom: 0;
+}
+
+/* Keep a long sign-in history from stretching the profile page. */
+.crm-sessions__scroll {
+  max-height: 18rem;
+  overflow-y: auto;
+  overscroll-behavior: auto;
+  padding-right: 0.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--crm-border-strong) transparent;
+}
+
+.crm-sessions__scroll:focus-visible {
+  outline: 2px solid var(--crm-accent-text, var(--crm-accent));
+  outline-offset: 2px;
+}

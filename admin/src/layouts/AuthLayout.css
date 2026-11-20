@@ -1,0 +1,42 @@
+.crm-auth-layout {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--crm-space-6);
+}
+
+.crm-auth-layout__panel {
+  width: min(420px, 100%);
+  padding: var(--crm-space-6);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-xl);
+  background: var(--crm-surface);
+  box-shadow: var(--crm-shadow-md);
+}
+
+.crm-auth__eyebrow {
+  margin-bottom: var(--crm-space-2);
+}
+
+.crm-auth__title {
+  margin: 0 0 var(--crm-space-4);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.crm-auth__title--center {
+  text-align: center;
+}
+.crm-auth__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-2);
+  font-family: var(--crm-font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--crm-text);
+}
+
+.crm-auth__brand img {
+  border-radius: var(--crm-radius-md);
+}

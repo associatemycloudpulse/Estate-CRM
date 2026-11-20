@@ -1,0 +1,67 @@
+import { useEffect } from 'react';
+import { io } from 'socket.io-client';
+import { getAccessToken } from '@/lib/auth/accessToken';
+import { refreshAccess } from '@/lib/auth/session';
+import { queryClient } from '@/lib/query/queryClient';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+
+/** The socket lives on the API's origin (not under /api/v1). */
+export function socketOrigin(base = API_BASE, fallback = window.location.origin) {
+  try {
+    return /^https?:\/\//i.test(base) ? new URL(base).origin : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Several signals can arrive together (a lead is created and assigned); the dashboard refetches once for the burst. */
+export const DASHBOARD_REFRESH_DELAY_MS = 400;
+
+/** Wires a server event to query invalidation so open screens refresh without a reload. */
+export function bindRealtime(socket, client = queryClient) {
+  let dashboardTimer = null;
+  // Sent only to people whose role and data scope cover the change (see backend realtime/dashboard-events.js).
+  socket.on('dashboard:changed', () => {
+    clearTimeout(dashboardTimer);
+    dashboardTimer = setTimeout(() => client.invalidateQueries({ queryKey: ['dashboard'] }), DASHBOARD_REFRESH_DELAY_MS);
+  });
+  socket.on('notification', (notification) => {
+    client.invalidateQueries({ queryKey: ['notifications'] });
+    // The Super Admin restricted or restored this person: refresh permissions and the notice banner right away.
+    if (notification?.type === 'access_changed') refreshAccess();
+  });
+  socket.on('lead:changed', () => {
+    client.invalidateQueries({ queryKey: ['leads'] });
+    client.invalidateQueries({ queryKey: ['follow-ups'] });
+    // Bookings, visits and payments write to the lead timeline, so they share this signal.
+    for (const key of ['bookings', 'site-visits', 'payments', 'properties', 'projects']) {
+      client.invalidateQueries({ queryKey: [key] });
+    }
+  });
+  // A message arrived, was sent, or its delivery ticks changed: refresh the inbox and any open conversation at once.
+  socket.on('communication:changed', () => client.invalidateQueries({ queryKey: ['communications'] }));
+  return () => {
+    clearTimeout(dashboardTimer);
+    socket.off('dashboard:changed');
+    socket.off('notification');
+    socket.off('lead:changed');
+    socket.off('communication:changed');
+  };
+}
+
+/** Opens the authenticated Socket.IO connection for the signed-in staff user. */
+export function useRealtime() {
+  useEffect(() => {
+    const socket = io(socketOrigin(), {
+      auth: (cb) => cb({ token: getAccessToken() }), // re-read on every reconnect so a refreshed token is used
+      transports: ['websocket', 'polling'],
+      reconnectionDelayMax: 15_000,
+    });
+    const unbind = bindRealtime(socket);
+    return () => {
+      unbind();
+      socket.close();
+    };
+  }, []);
+}

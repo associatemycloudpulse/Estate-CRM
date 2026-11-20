@@ -1,0 +1,63 @@
+/* Narrow checkbox column in the unassigned queue table. */
+.crm-col-check {
+  width: 2.5rem;
+}
+
+/* Agent workload: Open leads and Hot are separate number columns. */
+.crm-workload {
+  min-width: 34rem;
+}
+
+.crm-workload .crm-workload__open {
+  width: 12rem;
+  padding-right: 1.5rem;
+}
+
+.crm-workload .crm-workload__hot {
+  width: 5rem;
+  text-align: center;
+  border-left: 1px solid var(--crm-border);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Agent workload: every column gets a width it can read in, so names and headings never wrap letter by letter. The table
+   scrolls sideways inside its card when the screen is narrower than the columns need. */
+.crm-workload {
+  min-width: 40rem;
+  table-layout: auto;
+}
+
+.crm-workload th {
+  white-space: nowrap;
+}
+
+.crm-workload th,
+.crm-workload td {
+  padding: 0.7rem 0.9rem;
+  vertical-align: middle;
+}
+
+.crm-workload th:first-child,
+.crm-workload td:first-child {
+  min-width: 10rem;
+}
+
+.crm-workload th:nth-child(2),
+.crm-workload td:nth-child(2) {
+  min-width: 6.5rem;
+  white-space: nowrap;
+}
+
+.crm-workload th:last-child,
+.crm-workload td:last-child {
+  min-width: 8.5rem;
+  white-space: nowrap;
+}
+
+.crm-workload .crm-workload__open {
+  min-width: 11rem;
+}
+
+.crm-workload th.crm-workload__hot {
+  text-align: center;
+}

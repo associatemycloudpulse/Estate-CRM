@@ -1,0 +1,45 @@
+/* Agents list: nine columns, each with a width it reads well in, so nothing stretches or wraps letter by letter. The table
+   scrolls sideways inside its card when the screen is narrower than the columns need. */
+.crm-agents-table {
+  min-width: 64rem;
+  table-layout: auto;
+}
+
+.crm-agents-table th {
+  white-space: nowrap;
+}
+
+.crm-agents-table th,
+.crm-agents-table td {
+  padding: 0.7rem 0.9rem;
+  vertical-align: middle;
+}
+
+.crm-agents-table td:nth-child(1) {
+  min-width: 13rem;
+  overflow-wrap: anywhere; /* a long email breaks instead of widening the column */
+}
+
+.crm-agents-table td:nth-child(2),
+.crm-agents-table td:nth-child(3),
+.crm-agents-table td:nth-child(4) {
+  min-width: 6.5rem;
+}
+
+.crm-agents-table td:nth-child(5) {
+  min-width: 9rem;
+}
+
+.crm-agents-table td:nth-child(6) {
+  min-width: 9rem;
+}
+
+.crm-agents-table td:nth-child(7),
+.crm-agents-table td:nth-child(8) {
+  white-space: nowrap;
+}
+
+.crm-agents-table td:last-child {
+  white-space: nowrap;
+  min-width: 9rem;
+}

@@ -1,0 +1,33 @@
+.crm-drawer.offcanvas {
+  background: var(--crm-surface);
+  color: var(--crm-text);
+  border-left: 1px solid var(--crm-border);
+  width: min(420px, 100vw);
+}
+
+.crm-drawer__footer {
+  border-top: 1px solid var(--crm-border);
+  padding-top: var(--crm-space-3);
+}
+
+.crm-drawer__body {
+  display: flex;
+  flex-direction: column;
+}
+
+.crm-drawer__desc {
+  color: var(--crm-text-muted);
+}
+
+.crm-drawer__loading {
+  display: flex;
+  justify-content: center;
+  padding: 3rem 0;
+}
+
+.crm-drawer__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--crm-space-2);
+  margin-top: var(--crm-space-3);
+}

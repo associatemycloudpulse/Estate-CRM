@@ -1,0 +1,45 @@
+.crm-matches {
+  display: grid;
+  gap: var(--crm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-matches__item {
+  display: grid;
+  gap: var(--crm-space-2);
+  padding: var(--crm-space-3);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+}
+
+.crm-matches__title {
+  display: grid;
+  min-width: 0;
+}
+
+.crm-matches__reasons {
+  display: grid;
+  gap: var(--crm-space-2);
+  margin: var(--crm-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-matches__reason {
+  padding-left: var(--crm-space-3);
+  border-left: 3px solid var(--bs-border-color);
+}
+
+.crm-matches__reason--match {
+  border-left-color: var(--bs-success);
+}
+
+.crm-matches__reason--partial {
+  border-left-color: var(--bs-warning);
+}
+
+.crm-matches__reason--miss {
+  border-left-color: var(--bs-danger);
+}

@@ -1,0 +1,99 @@
+.crm-async-select {
+  position: relative;
+}
+
+.crm-async-select__control {
+  position: relative;
+}
+
+.crm-async-select__control .form-control {
+  padding-right: 4.5rem;
+}
+
+.crm-async-select__value {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.crm-async-select__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.crm-async-select__chip {
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--crm-radius-pill);
+  background: var(--crm-surface-muted);
+  font-size: 0.75rem;
+}
+
+.crm-async-select__actions {
+  position: absolute;
+  right: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 0.15rem;
+  align-items: center;
+}
+
+.crm-async-select__icon-btn {
+  border: 0;
+  background: transparent;
+  color: var(--crm-text-muted);
+  display: inline-flex;
+  padding: 0.25rem;
+}
+
+.crm-async-select__menu {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  margin-top: 0.25rem;
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-surface);
+  box-shadow: var(--crm-shadow-md);
+}
+
+.crm-async-select__option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 0.65rem 0.75rem;
+}
+
+.crm-async-select__option:hover,
+.crm-async-select__option[aria-selected='true'] {
+  background: var(--crm-accent-bg);
+}
+
+.crm-async-select__message {
+  padding: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-async__error {
+  margin-bottom: var(--crm-space-2);
+}
+
+.crm-async__label {
+  font-weight: 600;
+}
+
+.crm-async__desc {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--crm-text-muted);
+}

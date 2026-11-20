@@ -1,0 +1,67 @@
+.crm-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-space-3);
+  padding: var(--crm-space-10) var(--crm-space-4);
+  text-align: center;
+}
+
+/* Compact: a small left-aligned row (icon, then title and hint) so an empty section inside a card does not
+   take half the screen. */
+.crm-state--compact {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  column-gap: var(--crm-space-4);
+  row-gap: 0;
+  padding: var(--crm-space-4);
+  text-align: left;
+}
+
+.crm-state--compact .crm-state__icon {
+  grid-row: span 3;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--crm-radius-lg);
+  font-size: 1.125rem;
+}
+
+.crm-state--compact .crm-state__actions {
+  grid-column: 2;
+  justify-content: flex-start;
+}
+
+.crm-state__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--crm-radius-xl);
+  background: var(--crm-tone-bg);
+  color: var(--crm-tone-text);
+  font-size: 1.5rem;
+}
+
+.crm-state__title {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  color: var(--crm-text);
+}
+
+.crm-state__description {
+  max-width: 44ch;
+  color: var(--crm-text-muted);
+}
+
+.crm-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--crm-space-2);
+  margin-top: var(--crm-space-1);
+}

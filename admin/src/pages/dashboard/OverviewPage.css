@@ -1,0 +1,322 @@
+
+/* Lists inside dashboard cards (latest leads, follow-ups, conversations): same row rhythm in all three. */
+.crm-feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.crm-feed__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-feed__row:last-child {
+  border-bottom: 0;
+}
+
+.crm-feed__main {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.crm-feed__title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.crm-feed__sub {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-feed__side {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-2);
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+/* Priority + date: same lane widths on every row so Hot/Warm/Cold and dates line up. */
+.crm-feed__side--pair {
+  display: grid;
+  grid-template-columns: 4.75rem 7.75rem;
+  align-items: center;
+  justify-items: end;
+  gap: var(--crm-space-2);
+}
+
+.crm-feed__side--pair .crm-badge {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Activity badges (Assignment, Stage, Site visit...) share one lane width. */
+.crm-feed__side--activity {
+  grid-template-columns: 5.75rem 8.5rem;
+}
+
+.crm-feed__meta {
+  min-width: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Page rhythm */
+.crm-dash {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-4);
+}
+
+/* Chart / list rows: stack on small screens, split from the large breakpoint up. */
+.crm-dash__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--crm-space-4);
+}
+
+@media (min-width: 992px) {
+  .crm-dash__row--wide {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .crm-dash__row--halves,
+  .crm-dash__row--thirds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* List cards hug their content — stretching to the tallest neighbour left empty bands under short lists. */
+  .crm-dash__row--thirds {
+    align-items: start;
+  }
+}
+
+@media (min-width: 1200px) {
+  .crm-dash__row--thirds {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* A refreshing dashboard keeps the old numbers on screen, slightly faded, until the new ones arrive. */
+.crm-dash.is-refreshing .crm-kpi-grid,
+.crm-dash.is-refreshing .crm-chart {
+  opacity: 0.65;
+  transition: opacity 0.2s ease;
+}
+
+.crm-panel--wide {
+  width: 100%;
+}
+
+/* Inventory: one bar split by unit status. */
+.crm-inventory__bar {
+  display: flex;
+  height: 0.75rem;
+  margin-bottom: var(--crm-space-3);
+  border-radius: var(--crm-radius-pill);
+  overflow: hidden;
+  background: var(--crm-surface-muted);
+}
+
+.crm-inventory__seg--available {
+  background: var(--crm-accent);
+}
+
+.crm-inventory__seg--reserved {
+  background: var(--crm-secondary);
+}
+
+.crm-inventory__seg--booked {
+  background: color-mix(in srgb, var(--crm-accent) 55%, var(--crm-surface));
+}
+
+.crm-inventory__seg--sold {
+  background: var(--crm-text-muted);
+}
+
+.crm-inventory__seg--unavailable {
+  background: var(--crm-border-strong);
+}
+
+/* Cards holding lists — size to content; long feeds still scroll inside (see .crm-feed below). */
+.card.crm-panel {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+}
+
+.crm-panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.crm-panel__title {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.crm-panel__head .crm-panel__title {
+  margin-bottom: 0;
+}
+
+.crm-panel__link {
+  font-size: 0.875rem;
+}
+
+.crm-link {
+  text-decoration: none;
+}
+
+.crm-feed__side.is-overdue {
+  color: var(--bs-danger, #dc3545);
+}
+
+/*
+  Overview KPIs: fixed column counts so ten cards fill evenly (5×2 on desktop)
+  instead of auto-fit leaving a short last row with empty space.
+*/
+.crm-kpi-grid--metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--crm-space-3);
+}
+
+@media (min-width: 768px) {
+  .crm-kpi-grid--metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .crm-kpi-grid--metrics {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.crm-kpi-grid--metrics .crm-stat-card {
+  min-height: 7.5rem;
+  padding: var(--crm-space-4);
+}
+
+/* Phones: tighter cards; an odd last card spans both columns. */
+@media (max-width: 575.98px) {
+  .crm-kpi-grid--metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--crm-space-3);
+  }
+
+  .crm-kpi-grid--metrics .crm-stat-card {
+    min-height: 6.75rem;
+    padding: var(--crm-space-3);
+  }
+
+  .crm-kpi-grid--metrics .crm-stat-card__value {
+    font-size: 1.5rem;
+    line-height: 1.75rem;
+  }
+
+  .crm-kpi-grid--metrics .crm-stat-card__icon {
+    display: none;
+  }
+
+  .crm-kpi-grid--metrics > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Dashboard lists scroll inside their card once they grow past this cap — short lists stay compact. */
+.crm-panel .crm-feed {
+  max-height: 22rem;
+  overflow-y: auto;
+  overscroll-behavior: auto;
+  scrollbar-width: thin;
+}
+
+
+.crm-panel .table-responsive {
+  max-height: 22rem;
+  overflow: auto;
+  overscroll-behavior: auto; /* at the end of the list the page itself keeps scrolling */
+  scrollbar-width: thin;
+}
+
+
+.crm-panel .table-responsive thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--crm-surface);
+}
+
+/* A recent-conversation row is a link to that conversation in the Inbox. */
+.crm-feed__row--link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.crm-feed__row--link:hover .crm-feed__title {
+  text-decoration: underline;
+}
+
+/* The link is the only child of its list item, so restore the divider the :last-child rule would remove. */
+.crm-feed__row--link:last-child {
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-feed > li:last-child > .crm-feed__row--link {
+  border-bottom: 0;
+}
+
+/* Cards that sit side by side share one height, and their content is centred so no card has an empty band under it. */
+.crm-dash__row {
+  align-items: stretch;
+}
+
+.crm-dash__row > .crm-chart,
+.crm-dash__stack > .crm-chart {
+  height: 100%;
+}
+
+.crm-dash .crm-chart > .card-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.crm-dash .crm-chart > .card-body > .crm-chart__head + * {
+  margin-top: auto;
+}
+
+.crm-dash .crm-chart > .card-body > :last-child {
+  margin-bottom: auto;
+}
+
+/* Right-hand column beside the tall sales funnel: source, agent and team cards share its height. */
+.crm-dash__stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-4);
+  min-width: 0;
+}
+
+.crm-dash__stack > .crm-chart {
+  flex: 1 1 auto;
+  height: auto;
+}

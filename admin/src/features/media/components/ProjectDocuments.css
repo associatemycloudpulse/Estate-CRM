@@ -1,0 +1,42 @@
+/* Brochure and floor plans: each kind is its own block, with a divider and room between rows. */
+.crm-docs + .crm-docs {
+  margin-top: var(--crm-space-3);
+  padding-top: var(--crm-space-5);
+  border-top: 1px solid var(--crm-border);
+}
+
+.crm-docs__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.crm-docs__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-docs__row:last-child {
+  border-bottom: 0;
+}
+
+.crm-docs__name {
+  flex: 1 1 12rem;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+.crm-docs__meta {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}

@@ -1,0 +1,339 @@
+/* Pipeline as a stage-by-stage list: full-width sections, one aligned row per lead. */
+.crm-pipe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-3);
+}
+
+.crm-pipe__stage {
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-surface);
+  overflow: hidden;
+}
+
+/* Highlighted while a row is dragged over a stage that will accept it. */
+.crm-pipe__stage.is-drop-target {
+  border-color: var(--crm-accent-text);
+  box-shadow: 0 0 0 2px var(--crm-accent-bg);
+}
+
+/* One line of totals under the filters: open leads, pipeline value, stalled. */
+.crm-pipe__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-space-1) var(--crm-space-4);
+  font-size: 0.875rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-pipe__summary strong {
+  color: var(--crm-text);
+}
+
+.crm-pipe__hint {
+  font-size: 0.8125rem;
+}
+
+/* Stage filter chips under the search toolbar. */
+.crm-pipe__stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-space-2);
+}
+
+.crm-pipe__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--crm-border-strong);
+  border-radius: var(--crm-radius-pill);
+  background: var(--crm-surface);
+  color: var(--crm-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.crm-pipe__chip:hover {
+  background: var(--crm-accent-bg);
+  border-color: var(--crm-accent-text);
+}
+
+.crm-pipe__chip:focus-visible {
+  outline: 2px solid var(--crm-accent-text);
+  outline-offset: 2px;
+}
+
+.crm-pipe__chip.is-active {
+  border-color: var(--crm-stage-color, var(--crm-accent-text));
+  background: color-mix(in srgb, var(--crm-stage-color, var(--crm-accent-text)) 14%, transparent);
+  color: var(--crm-stage-color, var(--crm-accent-text));
+}
+
+.crm-pipe__chip-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: var(--crm-radius-pill);
+  background: var(--crm-surface-muted);
+  color: var(--crm-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.crm-pipe__chip.is-active .crm-pipe__chip-count {
+  background: color-mix(in srgb, var(--crm-stage-color, var(--crm-accent-text)) 22%, transparent);
+  color: inherit;
+}
+
+.crm-pipe__head {
+  display: flex;
+  align-items: stretch;
+  background: var(--crm-surface-muted);
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-pipe__stage-label {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--crm-space-3);
+  min-width: 0;
+  padding: 0.7rem var(--crm-space-4);
+}
+
+.crm-pipe__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.crm-pipe__note {
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-board__dot {
+  display: inline-block;
+  flex: none;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--crm-stage-color, var(--crm-text-muted)); /* stage colour is set per stage */
+  /* Thin ring so very dark stage colours stay visible on a dark theme. */
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.55);
+}
+
+.crm-pipe__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Every row and the header share one set of fixed columns, so each field lines up down the whole stage. */
+.crm-pipe {
+  /* The minimums below add up to 77rem; with the gaps and row padding the list needs 86rem (see .crm-pipe__groups), so the
+     last column (the Move to menu) always sits inside its row instead of spilling past the card edge. */
+  --crm-pipe-cols: minmax(9.5rem, 1.4fr) 8rem minmax(8.5rem, 1.2fr) minmax(7rem, 0.9fr) minmax(6.5rem, 0.8fr) minmax(7rem, 0.9fr) 8.5rem 8.5rem minmax(4rem, 0.5fr) 9.5rem;
+}
+
+.crm-pipe__scroll {
+  overflow-x: auto;
+}
+
+.crm-pipe__groups {
+  min-width: 86rem;
+}
+
+.crm-pipe__cols,
+.crm-pipe__row {
+  display: grid;
+  grid-template-columns: var(--crm-pipe-cols);
+  align-items: center;
+  gap: var(--crm-space-3);
+  padding: 0.55rem var(--crm-space-4);
+}
+
+.crm-pipe__cols {
+  padding-block: 0.4rem;
+  border-bottom: 1px solid var(--crm-border);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--crm-text-muted);
+}
+
+.crm-pipe__row {
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-pipe__cell {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+}
+
+.crm-pipe__row:last-child {
+  border-bottom: 0;
+}
+
+.crm-pipe__row:hover {
+  background: var(--crm-surface-muted);
+}
+
+.crm-pipe__row.is-movable {
+  cursor: grab;
+}
+
+.crm-pipe__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.crm-pipe__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.crm-pipe__code,
+.crm-pipe__owner {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+/* Keeps the stalled badge at its own width instead of stretching across the name column. */
+.crm-pipe__stalled {
+  align-self: flex-start;
+  margin-top: 0.15rem;
+}
+
+.crm-pipe__action {
+  min-height: 1px; /* keeps the column in place for read-only users, who have no menu */
+  overflow: visible; /* the menu's focus ring must not be clipped like a text cell */
+}
+
+.crm-pipe__action .form-select {
+  width: 100%;
+  min-width: 0;
+}
+
+.crm-pipe__empty {
+  margin: 0;
+  padding: 0.75rem var(--crm-space-4);
+  font-size: 0.875rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-pipe__more {
+  display: block;
+  padding: 0.5rem var(--crm-space-4) 0.75rem;
+  font-size: 0.875rem;
+}
+
+/* Priority subgroups inside a stage (Hot / Warm / Cold). */
+.crm-pipe__group + .crm-pipe__group {
+  border-top: 1px solid var(--crm-border);
+}
+
+.crm-pipe__group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-2);
+  padding: 0.5rem var(--crm-space-4) 0.25rem;
+}
+
+.crm-pipe__group-title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--crm-text-muted);
+}
+
+.crm-pipe__group-count {
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-pipe__phone {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Phones: each row becomes a small card with a caption beside every value. */
+@media (max-width: 767.98px) {
+  .crm-pipe__groups {
+    min-width: 0;
+  }
+
+  .crm-pipe__cols {
+    display: none;
+  }
+
+  .crm-pipe__row {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+
+  .crm-pipe__cell:not(.crm-pipe__who)::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 6.5rem;
+    color: var(--crm-text-muted);
+  }
+
+  .crm-pipe__cell {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Phones and small tablets: the stage chips become an even grid (name on the left, count on the right) instead of a ragged
+   wrapped row with empty space at the end of every line. */
+@media (max-width: 767px) {
+  .crm-pipe__stages {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .crm-pipe__chip {
+    justify-content: space-between;
+    min-width: 0;
+    width: 100%;
+    padding-left: 0.6rem;
+    padding-right: 0.45rem;
+  }
+
+  .crm-pipe__chip-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 575px) {
+  .crm-pipe__stages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.crm-pipe__chip-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}

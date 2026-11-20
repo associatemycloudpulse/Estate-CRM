@@ -1,0 +1,84 @@
+.crm-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+  min-height: var(--crm-header-height);
+  padding: 0 var(--crm-space-4);
+  background: var(--crm-surface);
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-header__left,
+.crm-header__right,
+.crm-header__user {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-2);
+}
+
+.crm-header__user-name {
+  font-size: 0.875rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-header__spacer {
+  flex: 1 1 auto;
+}
+
+/* Search box: grows to fill the space between the title and the right-hand tools. */
+.crm-global-search {
+  position: relative;
+  flex: 1 1 auto;
+  max-width: 26rem;
+  margin-inline: auto;
+}
+
+.crm-global-search__icon {
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  transform: translateY(-50%);
+  color: var(--crm-text-muted);
+  pointer-events: none;
+}
+
+.crm-global-search__input {
+  width: 100%;
+  padding: 0.45rem 0.75rem 0.45rem 2.2rem;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-surface-muted);
+  color: var(--crm-text);
+  font-size: 0.875rem;
+}
+
+.crm-global-search__input:focus {
+  outline: 2px solid var(--crm-accent-text);
+  outline-offset: 1px;
+  background: var(--crm-surface);
+}
+
+.crm-menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 767.98px) {
+  .crm-global-search {
+    display: none;
+  }
+
+  .crm-header__spacer {
+    display: block;
+  }
+}
+
+/* More room between the status pill, the bell and the account menu. */
+.crm-header__right {
+  gap: var(--crm-space-4, 1rem);
+}

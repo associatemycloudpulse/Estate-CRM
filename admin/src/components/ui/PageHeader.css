@@ -1,0 +1,79 @@
+.crm-page-header,
+.crm-page-header__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-3);
+}
+
+.crm-page-header__titles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-1);
+  min-width: 0;
+}
+
+.crm-page-header__title {
+  font-weight: 800;
+  font-size: 1.375rem;
+  line-height: 1.875rem;
+  overflow-wrap: anywhere;
+}
+
+.crm-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-space-2);
+}
+
+/* Phones: action buttons share the full width. */
+@media (max-width: 767.98px) {
+  .crm-page-header__actions > * {
+    flex: 1 1 auto;
+  }
+}
+
+@media (min-width: 768px) {
+  .crm-page-header__main {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .crm-page-header__actions {
+    flex: none;
+    justify-content: flex-end;
+  }
+
+  .crm-page-header__title {
+    font-size: 1.75rem;
+    line-height: 2.25rem;
+  }
+}
+
+/* Icon tile + eyebrow, like the reference console: a small caption above a bold title. */
+.crm-page-header__lead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-space-3);
+  min-width: 0;
+}
+
+
+.crm-page-header__eyebrow {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--crm-text-muted);
+}
+
+.crm-page-header__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-space-2);
+}
+
+.crm-page-header__subtitle {
+  color: var(--crm-text-muted);
+}

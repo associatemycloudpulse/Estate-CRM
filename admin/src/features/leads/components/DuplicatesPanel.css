@@ -1,0 +1,7 @@
+.crm-dup {
+  border-color: var(--bs-warning, #ffc107);
+}
+
+.crm-dup__head {
+  margin-bottom: var(--crm-space-2);
+}

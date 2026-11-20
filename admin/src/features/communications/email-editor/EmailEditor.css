@@ -1,0 +1,159 @@
+/* Block email editor: block list on one side, the selected block's settings on the other. */
+.crm-email-editor {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.crm-email-editor__add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.crm-email-editor__split {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 768px) {
+  .crm-email-editor__split {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem);
+    align-items: start;
+  }
+}
+
+.crm-email-editor__blocks {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 26rem;
+  overflow-y: auto;
+}
+
+.crm-email-editor__block {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.5rem;
+  background: var(--bs-body-bg);
+}
+
+.crm-email-editor__block.is-selected {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 1px var(--bs-primary);
+}
+
+.crm-email-editor__block.is-dragging {
+  opacity: 0.45;
+}
+
+.crm-email-editor__grip {
+  flex: none;
+  cursor: grab;
+  color: var(--bs-secondary-color);
+}
+
+.crm-email-editor__pick {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0.1rem 0;
+}
+
+.crm-email-editor__tools {
+  flex: none;
+  display: inline-flex;
+  gap: 0.15rem;
+}
+
+.crm-email-editor__tools button {
+  border: 0;
+  background: transparent;
+  color: var(--bs-secondary-color);
+  padding: 0.2rem 0.3rem;
+  border-radius: 0.3rem;
+}
+
+.crm-email-editor__tools button:hover:not(:disabled) {
+  background: var(--bs-tertiary-bg);
+  color: var(--bs-body-color);
+}
+
+.crm-email-editor__tools button:disabled {
+  opacity: 0.35;
+}
+
+.crm-email-editor__inspector {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.5rem;
+}
+
+.crm-email-editor__html {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+}
+
+/* Preview: a sandboxed frame at desktop or phone width. */
+.crm-email-preview {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.crm-email-preview__toggle {
+  display: inline-flex;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.crm-email-preview__toggle button {
+  border: 0;
+  background: transparent;
+  color: var(--bs-secondary-color);
+  padding: 0.25rem 0.8rem;
+  font-weight: 600;
+}
+
+.crm-email-preview__toggle .is-active {
+  background: var(--bs-primary);
+  color: #fff;
+}
+
+.crm-email-preview__stage {
+  display: flex;
+  justify-content: center;
+  padding: 0.75rem;
+  background: var(--bs-tertiary-bg);
+  border-radius: 0.5rem;
+  overflow-x: auto;
+}
+
+.crm-email-preview__stage iframe {
+  width: 100%;
+  height: 28rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.4rem;
+  background: #fff;
+}
+
+.crm-email-preview__stage--desktop iframe {
+  max-width: 680px;
+}
+
+.crm-email-preview__stage--mobile iframe {
+  width: 375px;
+  max-width: 100%;
+  height: 34rem;
+}

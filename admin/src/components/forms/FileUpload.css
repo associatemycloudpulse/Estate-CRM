@@ -1,0 +1,59 @@
+.crm-upload__zone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-space-3);
+  padding: var(--crm-space-4);
+  border: 1px dashed var(--crm-border-strong);
+  border-radius: var(--crm-radius-lg);
+  background: var(--crm-control-bg);
+}
+
+.crm-upload__zone.is-dragging {
+  border-color: var(--crm-accent);
+  background: var(--crm-accent-bg);
+}
+
+.crm-upload__label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0;
+}
+
+.crm-upload__hint {
+  margin: 0;
+  color: var(--crm-text-muted);
+  font-size: 0.8125rem;
+}
+
+.crm-upload__alert {
+  margin-top: var(--crm-space-3);
+  color: var(--crm-danger-text);
+}
+
+.crm-upload__list {
+  list-style: none;
+  margin: var(--crm-space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--crm-space-2);
+}
+
+.crm-upload__item {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-2);
+  padding: var(--crm-space-2) var(--crm-space-3);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-surface);
+}
+
+.crm-upload__name {
+  font-weight: 600;
+}
+
+.crm-upload__meta {
+  font-size: 0.875rem;
+  color: var(--crm-text-muted);
+}

@@ -1,0 +1,16 @@
+node_modules/
+# Real secrets (database URI with password, JWT secrets, SMTP password, provider tokens). Commit only .env.sample.
+.env
+.env.*
+!.env.sample
+logs/
+*.log
+coverage/
+.DS_Store
+# Uploaded customer documents, agreements, photos and avatars.
+uploads/
+# Keys, certificates and database dumps
+*.pem
+*.key
+*.dump
+*.bson

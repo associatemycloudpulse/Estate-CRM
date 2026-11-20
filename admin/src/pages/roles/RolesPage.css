@@ -1,0 +1,140 @@
+/* Summary tiles above the roles table. */
+.crm-roles-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--crm-space-4);
+}
+
+/* Two-panel console: roles list + permission matrix. */
+.crm-roles-layout {
+  display: grid;
+  grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+  gap: var(--crm-space-5);
+  align-items: start;
+}
+
+@media (max-width: 1199.98px) {
+  .crm-roles-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.crm-roles-list {
+  position: sticky;
+  top: var(--crm-space-4);
+}
+
+.crm-roles-list__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+  margin: 0;
+}
+
+.crm-roles-list__count {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-text-muted);
+}
+
+.crm-roles-list .table {
+  margin: 0;
+}
+
+.crm-roles-list thead th {
+  background: var(--crm-accent-bg);
+  color: var(--crm-accent-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border-bottom-color: var(--crm-accent-border);
+}
+
+.crm-roles-list tbody tr {
+  cursor: pointer;
+}
+
+.crm-roles-list tbody tr.is-selected > * {
+  background: var(--crm-accent-bg);
+}
+
+.crm-roles-list__name {
+  font-weight: 700;
+  color: var(--crm-text);
+}
+
+.crm-roles-list th:nth-child(2),
+.crm-roles-list td:nth-child(2) {
+  width: 3.5rem;
+  text-align: center;
+}
+
+.crm-roles-list th:nth-child(3),
+.crm-roles-list td:nth-child(3) {
+  width: 4.5rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.crm-roles-list__edit {
+  --bs-btn-color: var(--crm-accent-text);
+  --bs-btn-bg: var(--crm-surface);
+  --bs-btn-border-color: var(--crm-accent-border);
+  --bs-btn-hover-color: var(--crm-accent-text);
+  --bs-btn-hover-bg: var(--crm-accent-bg);
+  --bs-btn-hover-border-color: var(--crm-accent-text);
+  --bs-btn-active-color: var(--crm-accent-on-solid, #fff);
+  --bs-btn-active-bg: var(--crm-accent-text);
+  --bs-btn-active-border-color: var(--crm-accent-text);
+  --bs-btn-disabled-color: var(--crm-text-disabled);
+  --bs-btn-disabled-bg: var(--crm-surface);
+  --bs-btn-disabled-border-color: var(--crm-border);
+  font-weight: 600;
+}
+
+.crm-role-editor__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--crm-space-4);
+  flex-wrap: wrap;
+}
+
+.crm-role-editor__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.crm-role-editor__blurb {
+  margin: 0;
+  max-width: 36rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--crm-text-muted);
+}
+
+.crm-role-editor__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-3);
+  flex-wrap: wrap;
+}
+
+.crm-role-editor__search {
+  max-width: 20rem;
+  margin-inline: 0;
+  flex: 1 1 12rem;
+}
+
+/* Keep the matrix inside the editor width; page scrolls, not a nested viewport. */
+.crm-role-editor {
+  min-width: 0;
+}
+
+.crm-role-editor > .card-body {
+  min-width: 0;
+}

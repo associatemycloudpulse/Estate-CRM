@@ -1,0 +1,169 @@
+/* Reference-style permission grid: Module | View | Create | Edit | Delete | More | All */
+.crm-matrix {
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  overflow-x: auto;
+  overflow-y: visible;
+  max-height: none;
+  background: var(--crm-surface);
+  -webkit-overflow-scrolling: touch;
+}
+
+.crm-matrix table {
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.crm-matrix thead th {
+  padding: 0.5rem 0.35rem;
+  background: var(--crm-accent-bg);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--crm-accent-text);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--crm-accent-border);
+  vertical-align: middle;
+}
+
+.crm-matrix tbody th,
+.crm-matrix tbody td {
+  padding: 0.4rem 0.35rem;
+  border-bottom: 1px solid var(--crm-border);
+  vertical-align: middle;
+}
+
+.crm-matrix tbody tr:nth-child(even) > * {
+  background: color-mix(in srgb, var(--crm-accent-bg) 35%, var(--crm-surface));
+}
+
+.crm-matrix tbody tr:last-child th,
+.crm-matrix tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.crm-matrix__head {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  cursor: pointer;
+}
+
+.crm-matrix__col,
+.crm-matrix__cell {
+  text-align: center;
+  width: 3.35rem;
+}
+
+.crm-matrix__module {
+  width: 6.75rem;
+  max-width: 6.75rem;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  color: var(--crm-text);
+  text-align: left;
+  padding-inline: 0.55rem !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crm-matrix tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.crm-matrix tbody tr:hover > * {
+  background: var(--crm-accent-bg);
+}
+
+.crm-matrix__none {
+  color: var(--crm-border-strong);
+}
+
+.crm-matrix__more {
+  width: 10.75rem;
+  max-width: 10.75rem;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.crm-matrix__chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.2rem;
+  width: 100%;
+}
+
+.crm-matrix__chip {
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+  margin: 0;
+  min-width: 0;
+  min-height: 1.55rem;
+  height: 1.55rem;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 0.35rem;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-sm);
+  background: var(--crm-surface);
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--crm-text-muted);
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.crm-matrix__chip:hover {
+  border-color: var(--crm-accent);
+}
+
+.crm-matrix__chip.is-on {
+  border-color: var(--crm-accent-border);
+  background: var(--crm-accent-bg);
+  color: var(--crm-accent-text);
+}
+
+.crm-matrix__chip .form-check-input,
+.crm-matrix__chip input[type='checkbox'] {
+  width: 0.85rem;
+  height: 0.85rem;
+  margin: 0;
+  float: none;
+  flex: none;
+  position: static;
+}
+
+.crm-matrix input[type='checkbox'] {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--crm-accent-text);
+}
+
+.crm-matrix input[type='checkbox']:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+/* Role editor / modal: never nest a vertical scrollport inside the card. */
+.crm-role-editor .crm-matrix,
+.crm-edit-role-modal .crm-matrix {
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: visible;
+}

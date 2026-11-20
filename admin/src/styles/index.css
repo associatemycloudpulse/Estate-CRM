@@ -1,0 +1,779 @@
+/*
+ * App-wide base styles only: document defaults, the type scale and the few
+ * utilities shared by several components. Anything that belongs to one
+ * component or page lives in a CSS file next to it. Layout and spacing use
+ * Bootstrap utilities (d-flex, gap-3, vstack, Row/Col…).
+ */
+
+body {
+  min-height: 100vh;
+  /* Flat page: no gradients or glows, depth comes from 1px borders. */
+  background: var(--crm-canvas);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  /* Keep strokes a bit fuller on Windows / thin UI fonts. */
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Switching theme or light / dark mode fades colours over 0.2s instead of jumping. Component rules that set their
+   own transition keep it (this selector has the lowest specificity). */
+*,
+*::before,
+*::after {
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    fill 0.2s ease,
+    stroke 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Money, counts and table cells line up in columns. */
+table,
+.table,
+.crm-stat-card__value,
+.crm-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The shared hover pattern: cards, rows and menu items answer the pointer with an accent border or tint. */
+.card:not(.crm-no-hover):hover {
+  border-color: var(--crm-border-strong);
+}
+
+.table > tbody > tr {
+  transition: background-color 0.2s ease;
+}
+
+.table-hover > tbody > tr:hover > * {
+  --bs-table-hover-bg: var(--crm-accent-bg);
+  --bs-table-bg-state: var(--crm-accent-bg);
+  color: var(--crm-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--crm-accent-text);
+  outline-offset: 2px;
+}
+
+/* ---------- Type scale ---------- */
+
+h1,
+.h1,
+h2,
+.h2 {
+  font-family: var(--crm-font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+h1,
+.h1 {
+  font-size: 1.75rem;
+  line-height: 2.25rem;
+}
+
+h2,
+.h2 {
+  font-size: 1.375rem;
+  line-height: 1.875rem;
+}
+
+h3,
+.h3 {
+  font-size: 1.125rem;
+  line-height: 1.625rem;
+  font-weight: 700;
+}
+
+h4,
+.h4 {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+/* Small muted label above a group of content. */
+.crm-caption {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--crm-text-muted);
+}
+
+/* Figures: codes, amounts and counts line up in columns. */
+.crm-mono {
+  font-family: var(--crm-font-mono);
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Tones ---------- */
+
+/*
+ * `data-tone` selects one semantic colour set for an element. StatusBadge,
+ * StatCard and EmptyState read --crm-tone-* in their own CSS.
+ */
+[data-tone='neutral'] {
+  --crm-tone-solid: var(--crm-neutral-solid);
+  --crm-tone-on-solid: var(--crm-neutral-on-solid);
+  --crm-tone-bg: var(--crm-neutral-bg);
+  --crm-tone-text: var(--crm-neutral-text);
+  --crm-tone-border: var(--crm-neutral-border);
+}
+
+[data-tone='accent'] {
+  --crm-tone-solid: var(--crm-accent-solid);
+  --crm-tone-on-solid: var(--crm-accent-on-solid);
+  --crm-tone-bg: var(--crm-accent-bg);
+  --crm-tone-text: var(--crm-accent-text);
+  --crm-tone-border: var(--crm-accent-border);
+}
+
+[data-tone='success'] {
+  --crm-tone-solid: var(--crm-success-solid);
+  --crm-tone-on-solid: var(--crm-success-on-solid);
+  --crm-tone-bg: var(--crm-success-bg);
+  --crm-tone-text: var(--crm-success-text);
+  --crm-tone-border: var(--crm-success-border);
+}
+
+[data-tone='warning'] {
+  --crm-tone-solid: var(--crm-warning-solid);
+  --crm-tone-on-solid: var(--crm-warning-on-solid);
+  --crm-tone-bg: var(--crm-warning-bg);
+  --crm-tone-text: var(--crm-warning-text);
+  --crm-tone-border: var(--crm-warning-border);
+}
+
+[data-tone='danger'] {
+  --crm-tone-solid: var(--crm-danger-solid);
+  --crm-tone-on-solid: var(--crm-danger-on-solid);
+  --crm-tone-bg: var(--crm-danger-bg);
+  --crm-tone-text: var(--crm-danger-text);
+  --crm-tone-border: var(--crm-danger-border);
+}
+
+[data-tone='info'] {
+  --crm-tone-solid: var(--crm-info-solid);
+  --crm-tone-on-solid: var(--crm-info-on-solid);
+  --crm-tone-bg: var(--crm-info-bg);
+  --crm-tone-text: var(--crm-info-text);
+  --crm-tone-border: var(--crm-info-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .btn:not(:disabled):active {
+    transform: none;
+  }
+}
+
+/* ---------- Small shared layout helpers ---------- */
+
+/* Grow to fill the remaining space of a flex row (search boxes, name inputs). */
+.crm-grow {
+  flex: 1 1 auto;
+}
+
+/* Let a flex child shrink below its content width so long text can truncate or wrap. */
+.crm-min-0 {
+  min-width: 0;
+}
+
+/* Show line breaks the user typed (notes, descriptions). */
+.crm-prewrap {
+  white-space: pre-wrap;
+}
+
+/* ---------- Semantic layout primitives (replace Bootstrap utility classes in JSX) ---------- */
+
+/* Vertical stack with even spacing. */
+.crm-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-3);
+}
+.crm-stack--sm { gap: var(--crm-space-2); }
+.crm-stack--lg { gap: var(--crm-space-4); }
+.crm-stack > .alert { margin-bottom: 0; }
+
+/* Page filter row: search / primary actions on top, filters on a full-width grid below. */
+.crm-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-space-2);
+}
+
+.crm-toolbar__primary {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-space-2);
+  min-width: 0;
+}
+
+.crm-toolbar > .crm-search.crm-grow,
+.crm-toolbar__primary > .crm-search.crm-grow {
+  flex: 1 1 14rem;
+  max-width: none;
+  min-width: min(100%, 12rem);
+}
+
+.crm-toolbar__filters {
+  display: grid;
+  flex: 1 1 100%;
+  width: 100%;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  align-items: center;
+  gap: var(--crm-space-2);
+  min-width: 0;
+}
+
+.crm-toolbar__filters > .form-select,
+.crm-toolbar__filters > .form-control,
+.crm-toolbar__filters > .crm-fit {
+  width: 100%;
+  min-width: 0;
+}
+
+.crm-toolbar__filters > .btn {
+  width: auto;
+  justify-self: start;
+}
+
+.crm-toolbar__filters > .form-check {
+  display: flex;
+  align-items: center;
+  min-height: 2.25rem;
+  margin: 0;
+}
+
+/* Horizontal wrapping group (buttons, badges, meta). */
+.crm-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-space-2);
+}
+.crm-cluster--between { justify-content: space-between; }
+.crm-cluster--end { justify-content: flex-end; }
+.crm-cluster--nowrap { flex-wrap: nowrap; }
+.crm-cluster--inline { display: inline-flex; }
+
+/* Plain list, bordered row item, text helpers. */
+.crm-list { list-style: none; margin: 0; padding: 0; }
+.crm-item {
+  border: 1px solid var(--crm-border);
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+}
+.crm-card-title { margin: 0; font-size: 1rem; font-weight: 700; }
+.crm-muted { color: var(--crm-text-muted); }
+.crm-small { font-size: 0.875rem; font-weight: 500; }
+.crm-hint { font-size: 0.875rem; color: var(--crm-text-muted); margin-top: 0.25rem; }
+.crm-strong { font-weight: 600; }
+.crm-danger { color: var(--bs-danger, #dc3545); }
+.crm-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crm-link { text-decoration: none; }
+.crm-flush { margin: 0; }
+.crm-hidden { display: none; }
+.crm-end { text-align: right; }
+
+/* Form grid: 12 columns, single column on phones. Use --sm to split from 576px instead of 768px. */
+.crm-form-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--crm-space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.crm-form-grid > * { grid-column: span 12; min-width: 0; }
+.crm-legend {
+  grid-column: 1 / -1;
+  float: none;
+  width: 100%;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+@media (min-width: 768px) {
+  .crm-form-grid:not(.crm-form-grid--sm) > .crm-span-4 { grid-column: span 4; }
+  .crm-form-grid:not(.crm-form-grid--sm) > .crm-span-6 { grid-column: span 6; }
+}
+@media (min-width: 576px) {
+  .crm-form-grid--sm > .crm-span-5 { grid-column: span 5; }
+  .crm-form-grid--sm > .crm-span-7 { grid-column: span 7; }
+}
+
+/* ---------- Responsive 12-column grid (page sections, form rows) ---------- */
+.crm-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--crm-space-3);
+}
+.crm-grid--sm { gap: var(--crm-space-2); }
+.crm-grid--lg { gap: var(--crm-space-4); }
+.crm-grid > * { grid-column: span 12; min-width: 0; }
+.crm-col-6 { grid-column: span 6; }
+.crm-col-12 { grid-column: span 12; }
+
+/* Keep controls on one baseline when labels wrap to two lines in a row. */
+.crm-grid > [class*='crm-col'] > .crm-form-field {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.crm-grid > [class*='crm-col'] > .crm-form-field > .form-label {
+  display: flex;
+  align-items: flex-end;
+  min-height: 2.5rem;
+  line-height: 1.25;
+}
+
+@media (min-width: 576px) {
+  .crm-col-sm-3 { grid-column: span 3; }
+  .crm-col-sm-4 { grid-column: span 4; }
+  .crm-col-sm-5 { grid-column: span 5; }
+  .crm-col-sm-6 { grid-column: span 6; }
+  .crm-col-sm-7 { grid-column: span 7; }
+  .crm-col-sm-8 { grid-column: span 8; }
+  .crm-col-sm-9 { grid-column: span 9; }
+}
+@media (min-width: 768px) {
+  .crm-col-md-3 { grid-column: span 3; }
+  .crm-col-md-4 { grid-column: span 4; }
+  .crm-col-md-5 { grid-column: span 5; }
+  .crm-col-md-6 { grid-column: span 6; }
+  .crm-col-md-7 { grid-column: span 7; }
+  .crm-col-md-8 { grid-column: span 8; }
+  .crm-col-md-9 { grid-column: span 9; }
+}
+@media (min-width: 992px) {
+  .crm-col-lg-3 { grid-column: span 3; }
+  .crm-col-lg-4 { grid-column: span 4; }
+  .crm-col-lg-5 { grid-column: span 5; }
+  .crm-col-lg-6 { grid-column: span 6; }
+  .crm-col-lg-7 { grid-column: span 7; }
+  .crm-col-lg-8 { grid-column: span 8; }
+  .crm-col-lg-9 { grid-column: span 9; }
+}
+@media (min-width: 1200px) {
+  .crm-col-xl-3 { grid-column: span 3; }
+  .crm-col-xl-4 { grid-column: span 4; }
+  .crm-col-xl-5 { grid-column: span 5; }
+  .crm-col-xl-6 { grid-column: span 6; }
+  .crm-col-xl-7 { grid-column: span 7; }
+  .crm-col-xl-8 { grid-column: span 8; }
+  .crm-col-xl-9 { grid-column: span 9; }
+}
+
+/* ---------- Small spacing and text helpers ---------- */
+.crm-mt-2 { margin-top: var(--crm-space-2); }
+.crm-mt-3 { margin-top: var(--crm-space-3); }
+.crm-mt-4 { margin-top: var(--crm-space-4); }
+.crm-mb-1 { margin-bottom: var(--crm-space-1); }
+.crm-ms-2 { margin-left: var(--crm-space-2); }
+.crm-pad { padding: var(--crm-space-3) var(--crm-space-4); }
+.crm-btn-bare { padding: 0; }
+.crm-normal { font-weight: 400; }
+.crm-success { color: var(--bs-success, #198754); }
+.crm-surface-muted { background: var(--crm-surface-muted); }
+.crm-card-title--spaced { margin-bottom: var(--crm-space-3); }
+.crm-cluster--bottom { align-items: flex-end; }
+.crm-cluster--tight { gap: var(--crm-space-1); }
+.crm-fit { width: auto; }
+.crm-table { margin-bottom: 0; }
+.crm-table > :not(caption) > * > * { vertical-align: middle; }
+
+/* DataTable with maxHeight: scrolls inside its box and keeps the header row visible. */
+.crm-table-scroll { overflow-y: auto; }
+.crm-table-scroll > .table > thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bs-body-bg, #fff);
+  box-shadow: inset 0 -1px 0 var(--bs-border-color, #dee2e6);
+}
+/* A cell that holds free text (an error message, an id): wraps inside the column instead of stretching the table. */
+.crm-nowrap { white-space: nowrap; }
+.crm-wrap-any { overflow-wrap: anywhere; }
+.crm-cell-wrap { white-space: normal; overflow-wrap: anywhere; min-width: 12rem; max-width: 28rem; }
+.crm-cell-id { font-family: var(--bs-font-monospace, monospace); font-size: 0.8125rem; overflow-wrap: anywhere; min-width: 9rem; max-width: 16rem; }
+
+/* Headline cards: one row of equal-width cards that wrap evenly, never one wide and one narrow. */
+.crm-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+  gap: var(--crm-space-4);
+}
+
+.crm-kpi-grid > * {
+  min-width: 0;
+}
+
+/* ---------- More shared helpers ---------- */
+.crm-mt-1 { margin-top: var(--crm-space-1); }
+.crm-mb-3 { margin-bottom: var(--crm-space-3); }
+.crm-me-1 { margin-right: var(--crm-space-1); }
+.crm-ms-1 { margin-left: var(--crm-space-1); }
+.crm-pad-sm { padding: var(--crm-space-2) var(--crm-space-3); border-radius: var(--bs-border-radius, 0.375rem); }
+.crm-pad-lg { padding: var(--crm-space-4); }
+.crm-bold { font-weight: 700; }
+.crm-dim { opacity: 0.75; }
+.crm-strike { text-decoration: line-through; }
+.crm-warning-text { color: var(--bs-warning-text-emphasis, #664d03); }
+.crm-title-md { font-size: 1.25rem; font-weight: 700; margin: 0; }
+.crm-stat-value { font-size: 1.5rem; font-weight: 700; }
+.crm-center-all { display: flex; align-items: center; justify-content: center; }
+.crm-alert-tight { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.crm-stack--tight { gap: var(--crm-space-1); }
+.crm-cluster--wide { gap: var(--crm-space-3); }
+.crm-show-lg-up { display: none; }
+@media (min-width: 992px) {
+  .crm-show-lg-up { display: inline-flex; }
+  .crm-hide-lg-up { display: none !important; } /* must beat component display rules such as .crm-icon-button */
+}
+.crm-relative { position: relative; }
+
+/* DataTable rows that open something when clicked. */
+.crm-row-clickable {
+  cursor: pointer;
+}
+
+/* A scrolling table container must also contain its absolutely positioned children (Bootstrap's visually-hidden
+   labels in buttons): without a positioned parent they escape the scroll box and widen the whole page on phones. */
+.table-responsive {
+  position: relative;
+}
+.crm-me-2 { margin-right: var(--crm-space-2); }
+.crm-center { text-align: center; }
+.crm-block { width: 100%; }
+.crm-sort-btn {
+  padding: 0;
+  font-weight: 600;
+  text-decoration: none;
+  color: inherit;
+}
+
+/* <Card body className="crm-stack">: the class lands on .card, but the children live in .card-body, so the stack goes there. */
+.card.crm-stack {
+  display: block;
+}
+.card.crm-stack > .card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-3);
+}
+.card.crm-stack.crm-stack--sm > .card-body { gap: var(--crm-space-2); }
+.card.crm-stack.crm-stack--lg > .card-body { gap: var(--crm-space-4); }
+.card.crm-stack.crm-stack--tight > .card-body { gap: var(--crm-space-1); }
+
+/* ------------------------------------------------------------------
+   Phones: tables become lists of cards, so every column stays readable without sideways scrolling.
+   The header row stays in the page for screen readers (visually hidden); each cell shows its column name
+   (copied into data-label by lib/ui/tableLabels.js) beside its value.
+   Add .crm-table--scroll to a table that must keep its normal layout.
+   ------------------------------------------------------------------ */
+@media (max-width: 575.98px) {
+  .table-responsive > .table:not(.crm-table--scroll) {
+    display: block;
+    width: 100%;
+  }
+
+  .table-responsive > .table:not(.crm-table--scroll) > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .table-responsive > .table:not(.crm-table--scroll) > tbody,
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr {
+    display: block;
+    width: 100%;
+  }
+
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr {
+    margin-bottom: var(--crm-space-3);
+    padding: var(--crm-space-2) var(--crm-space-3);
+    border: 1px solid var(--crm-border);
+    border-radius: var(--crm-radius-md);
+    background: var(--crm-surface);
+  }
+
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--crm-space-3);
+    width: 100%;
+    padding: 0.4rem 0;
+    border: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td + td {
+    border-top: 1px dashed var(--crm-border);
+  }
+
+  /* The column name, shown to the left of the value. Cells with no header (such as a row's action buttons) show none. */
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td::before {
+    content: attr(data-label);
+    flex: none;
+    max-width: 45%;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-align: left;
+    color: var(--crm-text-muted);
+  }
+
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td[data-label='']::before {
+    display: none;
+  }
+
+  /* The first cell (usually the name) leads the card: left-aligned, bolder, no label. */
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td:first-child {
+    justify-content: flex-start;
+    text-align: left;
+    font-weight: 600;
+  }
+
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td:first-child::before {
+    display: none;
+  }
+
+  /* Action buttons at the end of a row sit together on the right. */
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td.crm-end,
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td.text-end {
+    justify-content: flex-end;
+  }
+
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td.crm-center {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .crm-end,
+  .text-end {
+    text-align: right;
+  }
+}
+
+/* Primary action buttons sit at the right edge of their card (send message, add note, schedule follow-up). */
+.crm-actions-end {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.crm-note-actions {
+  justify-content: flex-end;
+}
+
+.crm-note-actions > span {
+  margin-right: auto;
+}
+
+/* ---------- Typography system: Manrope (headings) + Inter (text) + JetBrains Mono (codes and figures) ---------- */
+
+/* Headings, card titles, table headings and form labels read in Title Case. */
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6,
+.crm-card-title,
+.card-title,
+.form-label,
+.table > thead th,
+.nav-tabs .nav-link,
+.modal-title {
+  text-transform: capitalize;
+}
+
+/* Manrope for every heading-level and title text. */
+h3, h4, h5, h6,
+.h3, .h4, .h5, .h6,
+.crm-card-title,
+.card-title,
+.modal-title,
+.table > thead th {
+  font-family: var(--crm-font-display);
+}
+
+/* Identifiers, phone numbers, amounts and counts use the monospace face. */
+code, kbd, samp, pre,
+.crm-mono,
+.crm-id,
+.crm-leads-col--leadCode .crm-leads-cell,
+.crm-leads-col--phone .crm-leads-cell,
+.crm-leads-col--budget .crm-leads-cell {
+  font-family: var(--crm-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- History tables: one fact per column, nothing runs into its neighbour ---------- */
+.crm-hist-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md, 0.5rem);
+}
+
+.crm-hist-table {
+  width: 100%;
+  margin: 0;
+  table-layout: auto;
+  font-size: 0.875rem;
+}
+
+.crm-hist-table > thead th {
+  padding: 0.6rem 0.9rem;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  background: var(--crm-surface-muted, rgb(127 127 127 / 0.06));
+}
+
+.crm-hist-table > tbody td {
+  padding: 0.7rem 0.9rem;
+  vertical-align: top;
+  overflow-wrap: break-word; /* "anywhere" shrinks the minimum width and breaks words letter by letter */
+}
+
+.crm-hist-table > tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.crm-hist-table td.is-nowrap,
+.crm-hist-table th.is-nowrap {
+  white-space: nowrap;
+}
+
+/* A centred column (Time in stage): the heading and every value sit in the middle, with the same text weight and colour. */
+.crm-hist-table th.is-center,
+.crm-hist-table td.is-center {
+  text-align: center;
+}
+
+.crm-hist-table td.is-center > span {
+  font-weight: 400;
+  color: var(--crm-text-muted);
+}
+
+/* Integration cards: cards in one row share a height, and Save / Test stay pinned to the bottom of each card. */
+.crm-integration__actions {
+  margin-top: auto;
+  padding-top: var(--crm-space-2);
+}
+.card.crm-stack.crm-integration {
+  display: flex;
+  flex-direction: column;
+}
+.card.crm-stack.crm-integration > .card-body {
+  flex: 1 1 auto;
+}
+
+/* Small cards: tighter cell padding so every history column fits without a scrollbar. */
+@media (max-width: 575.98px) {
+  .crm-hist-table > thead th,
+  .crm-hist-table > tbody td {
+    padding: 0.5rem 0.55rem;
+  }
+}
+
+/* ---------- Scrollbars: thin, rounded and quiet everywhere (tables, panels, menus), in light and dark ---------- */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--crm-border-strong);
+  border-radius: 999px;
+  border: 2px solid transparent; /* makes the bar look slimmer than its 8px lane */
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--crm-text-muted);
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-button,
+*::-webkit-scrollbar-corner {
+  display: none; /* no arrow buttons */
+  background: transparent;
+}
+
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--crm-border-strong) transparent;
+  }
+}
+
+/* History tables: a date on the first line and its time under it, so the column stays narrow instead of stretching. */
+.crm-stage-when {
+  min-width: 6.5rem;
+}
+
+.crm-stage-when__date,
+.crm-stage-when__time {
+  display: block;
+  line-height: 1.35;
+}
+
+.crm-stage-when__date {
+  font-weight: 600;
+  color: var(--crm-text);
+}
+
+.crm-stage-when__time {
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+/* History tables: the column headings are centred; the short date / time column is centred with its heading. */
+.crm-hist-table > thead th {
+  text-align: center;
+}
+
+.crm-hist-table td.crm-stage-when {
+  text-align: center;
+}

@@ -1,0 +1,128 @@
+import { clearAccessToken, getAccessToken, setAccessToken } from '@/lib/auth/accessToken';
+import { notifySessionExpired } from '@/lib/auth/sessionEvents';
+
+export const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+
+let refreshPromise = null;
+
+/**
+ * The refresh and logout calls are authenticated by the refresh cookie alone, so the API also wants the CSRF token it set in a
+ * readable cookie at sign-in, echoed back in a header. A page on another site cannot read that cookie, so it cannot send it.
+ */
+function csrfToken() {
+  try {
+    const hit = document.cookie.split('; ').find((c) => c.startsWith('estate_csrf='));
+    return hit ? decodeURIComponent(hit.slice('estate_csrf='.length)) : null;
+  } catch {
+    return null;
+  }
+}
+const needsCsrf = (path) => /\/auth\/(refresh|logout)(\?|$)/.test(path);
+
+export class ApiError extends Error {
+  constructor(message, { status, code, details } = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status ?? 0;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+async function parseBody(response) {
+  const text = await response.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+async function refreshAccessToken() {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      const response = await fetch(`${BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { Accept: 'application/json', ...(csrfToken() ? { 'X-CSRF-Token': csrfToken() } : {}) },
+      });
+      const body = await parseBody(response);
+      if (!response.ok) {
+        clearAccessToken();
+        // Only a refused refresh (401) ends the session. A rate limit or a server error is temporary.
+        if (response.status === 401) notifySessionExpired(body?.details?.reason);
+        throw new ApiError(body?.message || 'Session expired', { status: response.status, code: body?.code, details: body?.details });
+      }
+      const token = body?.data?.accessToken ?? body?.accessToken;
+      setAccessToken(token);
+      return token;
+    })().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
+/**
+ * Authenticated JSON API helper. Sends the in-memory Bearer token and
+ * retries once after a refresh when the server returns 401.
+ */
+export async function apiRequest(path, { method = 'GET', body, headers, auth = true, signal, raw = false } = {}) {
+  const url = path.startsWith('http') ? path : `${BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+
+  async function once(token) {
+    const nextHeaders = {
+      Accept: 'application/json',
+      ...headers,
+    };
+    if (body != null && !(body instanceof FormData)) {
+      nextHeaders['Content-Type'] = 'application/json';
+    }
+    if (auth && token) nextHeaders.Authorization = `Bearer ${token}`;
+    if (needsCsrf(path) && csrfToken()) nextHeaders['X-CSRF-Token'] = csrfToken();
+
+    const response = await fetch(url, {
+      method,
+      credentials: 'include',
+      headers: nextHeaders,
+      body: body == null ? undefined : body instanceof FormData ? body : JSON.stringify(body),
+      signal,
+    });
+
+    // raw: hand the Response back untouched on success (file downloads); errors are still parsed.
+    const parsed = raw && response.ok ? null : await parseBody(response);
+    return { response, parsed };
+  }
+
+  let { response, parsed } = await once(auth ? getAccessToken() : null);
+
+  // The server already says why: the session itself is over (idle, 8-hour limit, revoked). A refresh cannot help.
+  if (response.status === 401 && auth && parsed?.code === 'SESSION_EXPIRED') {
+    clearAccessToken();
+    notifySessionExpired(parsed?.details?.reason);
+    throw new ApiError(parsed?.message || 'Your session has ended', { status: 401, code: parsed.code, details: parsed.details });
+  }
+
+  if (response.status === 401 && auth) {
+    try {
+      const token = await refreshAccessToken();
+      ({ response, parsed } = await once(token));
+      // A fresh token that is refused straight away means the session was ended in between.
+      if (response.status === 401) notifySessionExpired(parsed?.details?.reason);
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw new ApiError('Session expired', { status: 401 });
+    }
+  }
+
+  if (!response.ok) {
+    throw new ApiError(parsed?.message || response.statusText || 'Request failed', {
+      status: response.status,
+      code: parsed?.code,
+      details: parsed?.details ?? parsed?.errors,
+    });
+  }
+
+  return raw ? response : parsed;
+}

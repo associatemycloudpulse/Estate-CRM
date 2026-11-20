@@ -1,0 +1,214 @@
+.crm-fu-wrap {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 100%;
+}
+
+.crm-fu-table {
+  margin-bottom: 0;
+  width: 100%;
+  table-layout: fixed;
+  vertical-align: middle;
+}
+
+.crm-fu-table > :not(caption) > * > * {
+  vertical-align: top;
+}
+
+.crm-fu-table th {
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+
+.crm-fu-table td,
+.crm-fu-table th {
+  padding: 0.65rem 0.55rem;
+}
+
+.crm-fu-table td:first-child {
+  width: 34%;
+}
+
+.crm-fu-table td.crm-fu-due {
+  width: 7.75rem;
+}
+
+.crm-fu-table td:last-child {
+  width: 8.25rem;
+}
+
+.crm-fu-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.crm-fu-due {
+  white-space: normal;
+}
+
+.crm-fu-due__date {
+  font-weight: 700;
+  color: var(--crm-text);
+  line-height: 1.25;
+}
+
+.crm-fu-due__time {
+  margin-top: 0.1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-text-muted);
+  line-height: 1.25;
+}
+
+.crm-fu-due__flag {
+  margin-top: 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--crm-danger-text, #b42318);
+}
+
+.crm-fu-due.is-overdue .crm-fu-due__date,
+.crm-fu-due.is-overdue .crm-fu-due__time {
+  color: var(--crm-danger-text, #b42318);
+}
+
+.crm-fu-due__meta {
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-fu-status {
+  margin-top: 0.25rem;
+}
+
+.crm-fu-more::after {
+  display: none;
+}
+
+/* Stacked layout: each task becomes a block (title, then label / value lines, then buttons). It is used on a lead's own
+   page (always, its column is narrow), on phones, and whenever the card is narrower than six columns need. */
+@container (max-width: 46rem) {
+  .crm-fu-table { table-layout: auto; min-width: 0; }
+  .crm-fu-table thead { display: none; }
+  .crm-fu-table,
+  .crm-fu-table tbody,
+  .crm-fu-table tr,
+  .crm-fu-table td { display: block; width: 100%; }
+  .crm-fu-table td:first-child,
+  .crm-fu-table td.crm-fu-due,
+  .crm-fu-table td:last-child { width: 100%; }
+  .crm-fu-table tr { padding: 0.75rem 0; border-bottom: 1px solid var(--crm-border); }
+  .crm-fu-table tr:last-child { border-bottom: 0; }
+  .crm-fu-table td { border: 0; padding: 0.4rem 0.25rem; }
+  .crm-fu-table td:not(:first-child):not(:last-child) { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; column-gap: 0.5rem; row-gap: 0.1rem; text-align: right; }
+  .crm-fu-table td:not(:first-child):not(:last-child)::before { content: attr(data-label); flex: none; margin-right: auto; font-size: 0.75rem; font-weight: 700; color: var(--crm-text-muted); text-align: left; }
+  .crm-fu-table td.crm-fu-due > * { margin: 0; }
+  .crm-fu-table td.crm-fu-due { text-align: right; }
+  .crm-fu-table td:last-child { padding-top: 0.6rem; }
+  .crm-fu-actions { display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; margin-top: 0.25rem; }
+}
+@media (max-width: 767px) {
+  .crm-fu-table { table-layout: auto; min-width: 0; }
+  .crm-fu-table thead { display: none; }
+  .crm-fu-table,
+  .crm-fu-table tbody,
+  .crm-fu-table tr,
+  .crm-fu-table td { display: block; width: 100%; }
+  .crm-fu-table td:first-child,
+  .crm-fu-table td.crm-fu-due,
+  .crm-fu-table td:last-child { width: 100%; }
+  .crm-fu-table tr { padding: 0.75rem 0; border-bottom: 1px solid var(--crm-border); }
+  .crm-fu-table tr:last-child { border-bottom: 0; }
+  .crm-fu-table td { border: 0; padding: 0.4rem 0.25rem; }
+  .crm-fu-table td:not(:first-child):not(:last-child) { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; column-gap: 0.5rem; row-gap: 0.1rem; text-align: right; }
+  .crm-fu-table td:not(:first-child):not(:last-child)::before { content: attr(data-label); flex: none; margin-right: auto; font-size: 0.75rem; font-weight: 700; color: var(--crm-text-muted); text-align: left; }
+  .crm-fu-table td.crm-fu-due > * { margin: 0; }
+  .crm-fu-table td.crm-fu-due { text-align: right; }
+  .crm-fu-table td:last-child { padding-top: 0.6rem; }
+  .crm-fu-actions { display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; margin-top: 0.25rem; }
+}
+
+.crm-fu-table.crm-fu-table--stacked { table-layout: auto; min-width: 0; }
+.crm-fu-table.crm-fu-table--stacked thead { display: none; }
+.crm-fu-table.crm-fu-table--stacked,
+.crm-fu-table.crm-fu-table--stacked tbody,
+.crm-fu-table.crm-fu-table--stacked tr,
+.crm-fu-table.crm-fu-table--stacked td { display: block; width: 100%; }
+.crm-fu-table.crm-fu-table--stacked td:first-child,
+.crm-fu-table.crm-fu-table--stacked td.crm-fu-due,
+.crm-fu-table.crm-fu-table--stacked td:last-child { width: 100%; }
+.crm-fu-table.crm-fu-table--stacked tr { padding: 0.75rem 0; border-bottom: 1px solid var(--crm-border); }
+.crm-fu-table.crm-fu-table--stacked tr:last-child { border-bottom: 0; }
+.crm-fu-table.crm-fu-table--stacked td { border: 0; padding: 0.4rem 0.25rem; }
+.crm-fu-table.crm-fu-table--stacked td:not(:first-child):not(:last-child) { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; column-gap: 0.5rem; row-gap: 0.1rem; text-align: right; }
+.crm-fu-table.crm-fu-table--stacked td:not(:first-child):not(:last-child)::before { content: attr(data-label); flex: none; margin-right: auto; font-size: 0.75rem; font-weight: 700; color: var(--crm-text-muted); text-align: left; }
+.crm-fu-table.crm-fu-table--stacked td.crm-fu-due > * { margin: 0; }
+.crm-fu-table.crm-fu-table--stacked td.crm-fu-due { text-align: right; }
+.crm-fu-table.crm-fu-table--stacked td:last-child { padding-top: 0.6rem; }
+.crm-fu-table--stacked .crm-fu-actions { display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; margin-top: 0.25rem; }
+
+/* Card polish for the stacked layout: padding inside each task card, a gap between cards, and a hairline between rows,
+   so no text sits against the card edge. */
+@container (max-width: 46rem) {
+  .crm-fu-table tr { padding: 0.9rem 1rem; margin: 0 0 0.75rem; border: 1px solid var(--crm-border); border-radius: var(--crm-radius-md); }
+  .crm-fu-table tr:last-child { margin-bottom: 0; border-bottom: 1px solid var(--crm-border); }
+  .crm-fu-table td { padding: 0.4rem 0; }
+  .crm-fu-table td:first-child { padding-top: 0; padding-bottom: 0.65rem; }
+  .crm-fu-table td:first-child .crm-fu-status { margin-top: 0.5rem; }
+  .crm-fu-table td:not(:first-child):not(:last-child) { padding: 0.55rem 0; border-top: 1px solid var(--crm-border); column-gap: 0.75rem; }
+  .crm-fu-table td.crm-fu-due { align-items: center; column-gap: 0.6rem; }
+  .crm-fu-table td.crm-fu-due .crm-fu-due__flag { margin: 0; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--crm-danger-bg, #fef3f2); }
+  .crm-fu-table td:last-child { padding: 0.75rem 0 0; border-top: 1px solid var(--crm-border); }
+}
+@media (max-width: 767px) {
+  .crm-fu-table tr { padding: 0.9rem 1rem; margin: 0 0 0.75rem; border: 1px solid var(--crm-border); border-radius: var(--crm-radius-md); }
+  .crm-fu-table tr:last-child { margin-bottom: 0; border-bottom: 1px solid var(--crm-border); }
+  .crm-fu-table td { padding: 0.4rem 0; }
+  .crm-fu-table td:first-child { padding-top: 0; padding-bottom: 0.65rem; }
+  .crm-fu-table td:first-child .crm-fu-status { margin-top: 0.5rem; }
+  .crm-fu-table td:not(:first-child):not(:last-child) { padding: 0.55rem 0; border-top: 1px solid var(--crm-border); column-gap: 0.75rem; }
+  .crm-fu-table td.crm-fu-due { align-items: center; column-gap: 0.6rem; }
+  .crm-fu-table td.crm-fu-due .crm-fu-due__flag { margin: 0; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--crm-danger-bg, #fef3f2); }
+  .crm-fu-table td:last-child { padding: 0.75rem 0 0; border-top: 1px solid var(--crm-border); }
+}
+
+.crm-fu-table.crm-fu-table--stacked tr { padding: 0.9rem 1rem; margin: 0 0 0.75rem; border: 1px solid var(--crm-border); border-radius: var(--crm-radius-md); }
+.crm-fu-table.crm-fu-table--stacked tr:last-child { margin-bottom: 0; border-bottom: 1px solid var(--crm-border); }
+.crm-fu-table.crm-fu-table--stacked td { padding: 0.4rem 0; }
+.crm-fu-table.crm-fu-table--stacked td:first-child { padding-top: 0; padding-bottom: 0.65rem; }
+.crm-fu-table.crm-fu-table--stacked td:first-child .crm-fu-status { margin-top: 0.5rem; }
+.crm-fu-table.crm-fu-table--stacked td:not(:first-child):not(:last-child) { padding: 0.55rem 0; border-top: 1px solid var(--crm-border); column-gap: 0.75rem; }
+.crm-fu-table.crm-fu-table--stacked td.crm-fu-due { align-items: center; column-gap: 0.6rem; }
+.crm-fu-table.crm-fu-table--stacked td.crm-fu-due .crm-fu-due__flag { margin: 0; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--crm-danger-bg, #fef3f2); }
+.crm-fu-table.crm-fu-table--stacked td:last-child { padding: 0.75rem 0 0; border-top: 1px solid var(--crm-border); }
+
+/* Stacked card: the label and the date share the top line; the time and the Overdue flag sit on the line below. */
+@container (max-width: 46rem) {
+  .crm-fu-table td.crm-fu-due .crm-fu-due__sub { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.15rem 0.6rem; }
+}
+@media (max-width: 767px) {
+  .crm-fu-table td.crm-fu-due .crm-fu-due__sub { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.15rem 0.6rem; }
+}
+.crm-fu-table.crm-fu-table--stacked td.crm-fu-due .crm-fu-due__sub { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.15rem 0.6rem; }
+
+/* Stacked card, final tidy: the date sits at the right of the top line, and the time and the Overdue pill share one neat line below it. */
+@container (max-width: 46rem) {
+  .crm-fu-table td.crm-fu-due .crm-fu-due__date { flex: none; margin-left: auto; font-size: 0.9375rem; line-height: 1.3; }
+  .crm-fu-table td.crm-fu-due .crm-fu-due__sub { align-items: center; gap: 0.25rem 0.5rem; margin-top: 0.15rem; }
+  .crm-fu-table td.crm-fu-due .crm-fu-due__time { margin: 0; font-size: 0.8125rem; font-weight: 600; line-height: 1.3; }
+  .crm-fu-table td.crm-fu-due .crm-fu-due__flag { margin: 0; padding: 0.15rem 0.55rem; border: 1px solid currentColor; border-radius: 999px; background: color-mix(in srgb, var(--crm-danger-text, #b42318) 12%, transparent); font-size: 0.6875rem; line-height: 1.2; }
+}
+@media (max-width: 767px) {
+  .crm-fu-table td.crm-fu-due .crm-fu-due__date { flex: none; margin-left: auto; font-size: 0.9375rem; line-height: 1.3; }
+  .crm-fu-table td.crm-fu-due .crm-fu-due__sub { align-items: center; gap: 0.25rem 0.5rem; margin-top: 0.15rem; }
+  .crm-fu-table td.crm-fu-due .crm-fu-due__time { margin: 0; font-size: 0.8125rem; font-weight: 600; line-height: 1.3; }
+  .crm-fu-table td.crm-fu-due .crm-fu-due__flag { margin: 0; padding: 0.15rem 0.55rem; border: 1px solid currentColor; border-radius: 999px; background: color-mix(in srgb, var(--crm-danger-text, #b42318) 12%, transparent); font-size: 0.6875rem; line-height: 1.2; }
+}
+.crm-fu-table.crm-fu-table--stacked td.crm-fu-due .crm-fu-due__date { flex: none; margin-left: auto; font-size: 0.9375rem; line-height: 1.3; }
+.crm-fu-table.crm-fu-table--stacked td.crm-fu-due .crm-fu-due__sub { align-items: center; gap: 0.25rem 0.5rem; margin-top: 0.15rem; }
+.crm-fu-table.crm-fu-table--stacked td.crm-fu-due .crm-fu-due__time { margin: 0; font-size: 0.8125rem; font-weight: 600; line-height: 1.3; }
+.crm-fu-table.crm-fu-table--stacked td.crm-fu-due .crm-fu-due__flag { margin: 0; padding: 0.15rem 0.55rem; border: 1px solid currentColor; border-radius: 999px; background: color-mix(in srgb, var(--crm-danger-text, #b42318) 12%, transparent); font-size: 0.6875rem; line-height: 1.2; }

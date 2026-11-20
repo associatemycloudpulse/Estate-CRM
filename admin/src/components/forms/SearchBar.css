@@ -1,0 +1,87 @@
+/* Unified search control — matches header global search, works in filter toolbars. */
+
+.crm-search {
+  display: block;
+  min-width: min(100%, 14rem);
+}
+
+.crm-search.crm-grow {
+  flex: 1 1 18rem;
+  max-width: 28rem;
+}
+
+.crm-search__field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 36px;
+}
+
+.crm-search__icon {
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  transform: translateY(-50%);
+  color: var(--crm-text-muted);
+  pointer-events: none;
+}
+
+.crm-search__icon .spinner-border {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-width: 0.12em;
+}
+
+.crm-search__input {
+  width: 100%;
+  min-height: 36px;
+  padding: 0.375rem 0.75rem 0.375rem 2.25rem;
+  border: 1px solid var(--crm-border-strong);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-control-bg);
+  color: var(--crm-text);
+  font-size: 0.875rem;
+  line-height: 1.25;
+  appearance: none;
+}
+
+.crm-search__field.has-clear .crm-search__input,
+.crm-search__field.is-loading.has-clear .crm-search__input {
+  padding-right: 2.25rem;
+}
+
+.crm-search__input::placeholder {
+  color: var(--crm-text-placeholder);
+  opacity: 1;
+}
+
+.crm-search__input:focus {
+  outline: none;
+  border-color: var(--crm-accent);
+  box-shadow: 0 0 0 3px var(--crm-accent-bg);
+}
+
+.crm-search__input::-webkit-search-decoration,
+.crm-search__input::-webkit-search-cancel-button,
+.crm-search__input::-webkit-search-results-button,
+.crm-search__input::-webkit-search-results-decoration {
+  display: none;
+}
+
+.crm-search__clear {
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
+  z-index: 1;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  transform: translateY(-50%);
+}

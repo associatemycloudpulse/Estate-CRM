@@ -1,0 +1,67 @@
+/* Header bell: unread badge pinned to the corner, and a dropdown that never overflows small screens. */
+.crm-bell__badge {
+  font-size: 0.65rem;
+}
+
+.crm-bell__menu {
+  min-width: 20rem;
+  max-width: 90vw;
+  padding: 0;
+}
+
+.crm-bell__list {
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.crm-bell__badge {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: var(--bs-danger, #dc3545);
+  color: #ffffff;
+}
+
+.crm-bell__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-bell__error {
+  margin: 0;
+  padding: 1rem;
+  color: var(--bs-danger, #dc3545);
+}
+
+.crm-bell__item {
+  display: block; /* title, text and time stack in a column, even on phones */
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+.crm-bell__foot {
+  padding: 0.5rem;
+  text-align: center;
+  border-top: 1px solid var(--crm-border);
+}
+
+/* Pinned to the bell's top-right corner. The higher-specificity selector is deliberate: a general .badge rule loaded
+   later was turning this back into an in-flow element, which pushed the bell icon sideways. */
+.crm-relative > .crm-bell__badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: auto;
+  transform: translate(35%, -20%);
+  min-width: 1.1rem;
+  padding: 0.15rem 0.3rem;
+  line-height: 1;
+}

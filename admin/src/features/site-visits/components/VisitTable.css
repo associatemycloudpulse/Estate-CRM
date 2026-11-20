@@ -1,0 +1,263 @@
+.crm-visit-wrap {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 100%;
+}
+
+.crm-visit-table {
+  margin-bottom: 0;
+  width: 100%;
+  table-layout: fixed;
+  vertical-align: middle;
+}
+
+.crm-visit-table > :not(caption) > * > * {
+  vertical-align: middle;
+}
+
+.crm-visit-table th {
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+
+.crm-visit-table td,
+.crm-visit-table th {
+  padding: 0.65rem 0.55rem;
+}
+
+.crm-visit-table td:last-child {
+  width: 14.5rem;
+}
+
+.crm-visit-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.crm-visit-more::after {
+  display: none;
+}
+
+/* Narrow cards / phones: each visit becomes a block so actions don't crush into a tall stack. */
+@container (max-width: 46rem) {
+  .crm-visit-table {
+    table-layout: auto;
+    min-width: 0;
+  }
+
+  .crm-visit-table thead {
+    display: none;
+  }
+
+  .crm-visit-table,
+  .crm-visit-table tbody,
+  .crm-visit-table tr,
+  .crm-visit-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .crm-visit-table td:last-child {
+    width: 100%;
+  }
+
+  .crm-visit-table tr {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--crm-border);
+  }
+
+  .crm-visit-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .crm-visit-table td {
+    border: 0;
+    padding: 0.4rem 0.25rem;
+  }
+
+  .crm-visit-table td:not(:first-child):not(:last-child) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: baseline;
+    column-gap: 0.5rem;
+    row-gap: 0.1rem;
+    text-align: right;
+  }
+
+  .crm-visit-table td:not(:first-child):not(:last-child)::before {
+    content: attr(data-label);
+    flex: none;
+    margin-right: auto;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--crm-text-muted);
+    text-align: left;
+  }
+
+  .crm-visit-table td:last-child {
+    padding-top: 0.6rem;
+  }
+
+  .crm-visit-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.25rem;
+  }
+
+}
+
+@media (max-width: 767px) {
+  .crm-visit-table {
+    table-layout: auto;
+    min-width: 0;
+  }
+
+  .crm-visit-table thead {
+    display: none;
+  }
+
+  .crm-visit-table,
+  .crm-visit-table tbody,
+  .crm-visit-table tr,
+  .crm-visit-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .crm-visit-table td:last-child {
+    width: 100%;
+  }
+
+  .crm-visit-table tr {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--crm-border);
+  }
+
+  .crm-visit-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .crm-visit-table td {
+    border: 0;
+    padding: 0.4rem 0.25rem;
+  }
+
+  .crm-visit-table td:not(:first-child):not(:last-child) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: baseline;
+    column-gap: 0.5rem;
+    row-gap: 0.1rem;
+    text-align: right;
+  }
+
+  .crm-visit-table td:not(:first-child):not(:last-child)::before {
+    content: attr(data-label);
+    flex: none;
+    margin-right: auto;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--crm-text-muted);
+    text-align: left;
+  }
+
+  .crm-visit-table td:last-child {
+    padding-top: 0.6rem;
+  }
+
+  .crm-visit-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.25rem;
+  }
+
+}
+
+.crm-visit-table--stacked {
+  table-layout: auto;
+  min-width: 0;
+}
+
+.crm-visit-table--stacked thead {
+  display: none;
+}
+
+.crm-visit-table--stacked,
+.crm-visit-table--stacked tbody,
+.crm-visit-table--stacked tr,
+.crm-visit-table--stacked td {
+  display: block;
+  width: 100%;
+}
+
+.crm-visit-table--stacked td:last-child {
+  width: 100%;
+}
+
+.crm-visit-table--stacked tr {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-visit-table--stacked tr:last-child {
+  border-bottom: 0;
+}
+
+.crm-visit-table--stacked td {
+  border: 0;
+  padding: 0.4rem 0.25rem;
+}
+
+.crm-visit-table--stacked td:not(:first-child):not(:last-child) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  column-gap: 0.5rem;
+  row-gap: 0.1rem;
+  text-align: right;
+}
+
+.crm-visit-table--stacked td:not(:first-child):not(:last-child)::before {
+  content: attr(data-label);
+  flex: none;
+  margin-right: auto;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--crm-text-muted);
+  text-align: left;
+}
+
+.crm-visit-table--stacked td:last-child {
+  padding-top: 0.6rem;
+}
+
+.crm-visit-table--stacked .crm-visit-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+
+/* The row menu must be able to open past the table's edge; a scrolling wrapper would clip it and add scrollbars.
+   The table already fits its card (fixed layout, or stacked blocks on narrow widths), so nothing needs to scroll. */
+.table-responsive.crm-visit-wrap {
+  overflow-x: clip; /* never a sideways scrollbar */
+  overflow-y: visible;
+}
+
+.crm-visit-table td:first-child,
+.crm-visit-table th:first-child {
+  white-space: nowrap;
+}

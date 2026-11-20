@@ -1,0 +1,428 @@
+/*
+ * Insights design (Reports page). Everything is scoped to `.ins`, so the rest of the app keeps its own theme.
+ * The palette and light / dark mode come from the app-wide theme (Settings > Theme) on the root element.
+ */
+.ins {
+  --ins-font-heading: inherit;
+  --ins-font-body: inherit;
+  --ins-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  font-family: inherit;
+  color: var(--ins-text);
+  /* No box of its own: the app shell already provides the page background and gutters. */
+  background: transparent;
+  padding: 0;
+}
+
+/* ---- Theme 1: Royal Espresso & Copper ---- */
+:root[data-theme='espresso'][data-mode='light'] .ins {
+  --ins-canvas: #faf7f2; --ins-surface: #ffffff; --ins-subtle: #f2ece3; --ins-hover: #eae1d5; --ins-border: #dfd6c9;
+  --ins-text: #181512; --ins-text-2: #4d453e; --ins-muted: #756b61;
+  --ins-accent: #b84a27; --ins-accent-soft: #f9e8e2; --ins-secondary: #1e293b; --ins-tertiary: #2d6a4f; --ins-amber: #b45309;
+  --ins-c1: #b84a27; --ins-c2: #1e293b; --ins-c3: #2d6a4f; --ins-c4: #c27803; --ins-c5: #7c3aed; --ins-c6: #0369a1; --ins-c7: #9f1239;
+  --ins-orb-a: #d96b48; --ins-orb-b: #7a2b12;
+}
+:root[data-theme='espresso'][data-mode='dark'] .ins {
+  --ins-canvas: #12100e; --ins-surface: #1c1917; --ins-subtle: #26221f; --ins-hover: #302b27; --ins-border: #36302b;
+  --ins-text: #f5f1eb; --ins-text-2: #d4ccc2; --ins-muted: #9e9489;
+  --ins-accent: #e86f48; --ins-accent-soft: #361e16; --ins-secondary: #94a3b8; --ins-tertiary: #4ade80; --ins-amber: #fbbf24;
+  --ins-c1: #e86f48; --ins-c2: #cbd5e1; --ins-c3: #4ade80; --ins-c4: #fbbf24; --ins-c5: #a78bfa; --ins-c6: #38bdf8; --ins-c7: #fb7185;
+  --ins-orb-a: #f28b6b; --ins-orb-b: #8c3316;
+}
+
+/* ---- Theme 2: Deep Cobalt & Ochre ---- */
+:root[data-theme='cobalt'][data-mode='light'] .ins {
+  --ins-canvas: #f1f5f9; --ins-surface: #ffffff; --ins-subtle: #e2e8f0; --ins-hover: #cbd5e1; --ins-border: #cbd5e1;
+  --ins-text: #0f172a; --ins-text-2: #334155; --ins-muted: #5a6b82;
+  --ins-accent: #1d4ed8; --ins-accent-soft: #dbeafe; --ins-secondary: #b45309; --ins-tertiary: #0f766e; --ins-amber: #c2410c;
+  --ins-c1: #1d4ed8; --ins-c2: #b45309; --ins-c3: #0f766e; --ins-c4: #4338ca; --ins-c5: #0369a1; --ins-c6: #6d28d9; --ins-c7: #be123c;
+  --ins-orb-a: #3b82f6; --ins-orb-b: #1e3a8a;
+}
+:root[data-theme='cobalt'][data-mode='dark'] .ins {
+  --ins-canvas: #090e17; --ins-surface: #111927; --ins-subtle: #1a2538; --ins-hover: #24324a; --ins-border: #25334d;
+  --ins-text: #f8fafc; --ins-text-2: #cbd5e1; --ins-muted: #8fa1b8;
+  --ins-accent: #3b82f6; --ins-accent-soft: #172a4a; --ins-secondary: #f59e0b; --ins-tertiary: #2dd4bf; --ins-amber: #fb923c;
+  --ins-c1: #3b82f6; --ins-c2: #f59e0b; --ins-c3: #2dd4bf; --ins-c4: #818cf8; --ins-c5: #38bdf8; --ins-c6: #c084fc; --ins-c7: #fb7185;
+  --ins-orb-a: #60a5fa; --ins-orb-b: #1d4ed8;
+}
+
+/* ---- Theme 3: Forest Pine & Terracotta ---- */
+:root[data-theme='pine'][data-mode='light'] .ins {
+  --ins-canvas: #f2f5f3; --ins-surface: #ffffff; --ins-subtle: #e4ebe7; --ins-hover: #d4e0d9; --ins-border: #cbd7d0;
+  --ins-text: #111816; --ins-text-2: #31423c; --ins-muted: #566b63;
+  --ins-accent: #155e4b; --ins-accent-soft: #d9efe8; --ins-secondary: #c2410c; --ins-tertiary: #1e40af; --ins-amber: #b45309;
+  --ins-c1: #155e4b; --ins-c2: #c2410c; --ins-c3: #1e40af; --ins-c4: #047857; --ins-c5: #b45309; --ins-c6: #4f46e5; --ins-c7: #9f1239;
+  --ins-orb-a: #23856b; --ins-orb-b: #0d3d30;
+}
+:root[data-theme='pine'][data-mode='dark'] .ins {
+  --ins-canvas: #0d1412; --ins-surface: #15201d; --ins-subtle: #1e2d29; --ins-hover: #273a35; --ins-border: #293d37;
+  --ins-text: #ecfdf5; --ins-text-2: #c5ddd5; --ins-muted: #88a69c;
+  --ins-accent: #34d399; --ins-accent-soft: #13362b; --ins-secondary: #fb923c; --ins-tertiary: #60a5fa; --ins-amber: #fbbf24;
+  --ins-c1: #34d399; --ins-c2: #fb923c; --ins-c3: #60a5fa; --ins-c4: #2dd4bf; --ins-c5: #fbbf24; --ins-c6: #a78bfa; --ins-c7: #fb7185;
+  --ins-orb-a: #6ee7b7; --ins-orb-b: #0f523e;
+}
+
+/* ---- Same look as every other page: surfaces, borders, text and accent come from the app theme ---- */
+:root[data-theme][data-mode] .ins,
+:root .ins {
+  --ins-canvas: transparent;
+  --ins-surface: var(--crm-surface);
+  /* Tiles inside a card: a whisper of the muted surface, not a full beige block. */
+  --ins-subtle: color-mix(in srgb, var(--crm-surface-muted) 45%, var(--crm-surface));
+  --ins-hover: var(--crm-surface-muted);
+  --ins-border: var(--crm-border);
+  --ins-text: var(--crm-text);
+  --ins-text-2: var(--crm-text);
+  --ins-muted: var(--crm-text-muted);
+  --ins-accent: var(--crm-accent);
+  --ins-accent-soft: var(--crm-accent-bg);
+  /* Chart colours: the same series colours the dashboard charts use (brand colours first, then soft tints), so a
+     source or status has one look everywhere. Semantic colours stay fixed: green good, amber caution. */
+  --ins-secondary: var(--crm-secondary);
+  --ins-tertiary: #16a34a;
+  --ins-amber: #d97706;
+  --ins-c1: var(--crm-accent);
+  --ins-c2: var(--crm-secondary);
+  --ins-c3: color-mix(in srgb, var(--crm-accent) 55%, var(--crm-surface));
+  --ins-c4: color-mix(in srgb, var(--crm-secondary) 55%, var(--crm-surface));
+  --ins-c5: var(--crm-text-muted);
+  --ins-c6: color-mix(in srgb, var(--crm-text-muted) 50%, var(--crm-surface));
+  --ins-c7: var(--crm-border-strong);
+}
+
+/* ---- Base ---- */
+.ins h1, .ins h2, .ins h3 { font-family: var(--ins-font-heading); letter-spacing: -0.02em; margin: 0; }
+.ins .ins-num { font-variant-numeric: tabular-nums; }
+.ins * { transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease; }
+
+.ins-stack { display: flex; flex-direction: column; gap: var(--crm-space-4); }
+.ins-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.ins-between { justify-content: space-between; }
+.ins-grid { display: grid; gap: 1rem; }
+.ins-grid--kpi { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.ins-grid--split { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.ins-grid--agents { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); }
+@media (max-width: 991px) {
+  .ins-grid--split, .ins-grid--agents { grid-template-columns: minmax(0, 1fr); }
+}
+
+.ins-card {
+  background: var(--crm-surface);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-lg);
+  box-shadow: var(--crm-shadow-xs);
+  padding: 1.25rem;
+  min-width: 0;
+}
+.ins-card--hover { transition: border-color 0.15s ease; }
+.ins-card--hover:hover { border-color: var(--crm-border-strong); }
+@keyframes ins-enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+
+.ins-title { font-size: 1rem; font-weight: 700; color: var(--crm-text); }
+.ins-sub { font-size: 0.8125rem; font-weight: 400; color: var(--crm-text-muted); margin: 0.15rem 0 0; }
+.ins-pill { font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.65rem; border-radius: 50rem; background: var(--crm-surface-muted); color: var(--crm-text); }
+.ins-pill--accent { background: var(--ins-accent-soft); color: var(--ins-accent); }
+.ins-live { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; padding: 0.15rem 0.65rem; border-radius: 99px; background: var(--ins-accent-soft); color: var(--ins-accent); }
+.ins-page-title { font-size: 1.375rem; line-height: 1.875rem; font-weight: 700; }
+@media (min-width: 768px) { .ins-page-title { font-size: 1.75rem; line-height: 2.25rem; } }
+
+/* ---- Toolbar, segmented controls, theme pills ---- */
+/* .ins-seg is styled once in theme/bootstrap-theme.css. .ins-btn looks like every other .btn (pill, 32px). */
+.ins-btn {
+  font: inherit; font-size: 0.8125rem; font-weight: 600; line-height: 1.5; cursor: pointer; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; white-space: nowrap;
+  padding: 0.25rem 0.875rem; border: 1px solid var(--crm-border-strong); border-radius: 50rem;
+  background: var(--crm-surface); color: var(--crm-text);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.ins-btn:hover { background: var(--crm-surface-muted); color: var(--crm-text); }
+.ins-dot { width: 0.75rem; height: 0.75rem; border-radius: 99px; border: 1px solid rgba(0, 0, 0, 0.2); display: inline-block; }
+.ins button:focus-visible, .ins a:focus-visible, .ins input:focus-visible { outline: 2px solid var(--ins-accent); outline-offset: 2px; }
+
+.ins-dates { display: flex; gap: 0.5rem; align-items: flex-end; flex-wrap: wrap; }
+.ins-field label { display: block; font-size: 0.8125rem; font-weight: 600; color: var(--crm-text); margin-bottom: 0.25rem; }
+/* Date boxes look like every other form input in the app. */
+.ins-field input {
+  font: inherit; font-size: 0.875rem; font-weight: 400; min-height: 36px; padding: 0.375rem 0.75rem; border-radius: var(--crm-radius-md);
+  border: 1px solid var(--crm-border-strong); background: var(--crm-control-bg); color: var(--crm-text); color-scheme: light dark;
+}
+.ins-error { font-size: 0.8rem; font-weight: 700; color: var(--ins-amber); }
+
+/* ---- KPI cards ---- */
+.ins-kpi__top { display: flex; align-items: center; justify-content: space-between; }
+.ins-kpi__label { font-size: 0.85rem; font-weight: 700; color: var(--ins-text-2); }
+.ins-kpi__icon { width: 2.25rem; height: 2.25rem; border-radius: 12px; display: grid; place-items: center; background: var(--ins-accent-soft); color: var(--ins-accent); font-size: 1.05rem; }
+.ins-kpi__icon--won { background: var(--ins-subtle); color: var(--ins-tertiary); }
+.ins-kpi__icon--lost { background: var(--ins-subtle); color: var(--ins-amber); }
+.ins-kpi__icon--time { background: var(--ins-subtle); color: var(--ins-secondary); }
+.ins-kpi__value { font-family: var(--ins-font-heading); font-weight: 700; font-size: 2.3rem; line-height: 1.1; margin-top: 0.75rem; color: var(--ins-text); font-variant-numeric: tabular-nums; }
+.ins-kpi__hint { font-size: 0.75rem; font-weight: 600; color: var(--ins-muted); margin: 0.5rem 0 0; }
+
+/* ---- Daily bars ---- */
+.ins-bars { position: relative; padding-top: 1.5rem; }
+.ins-bars__plot { height: 13rem; display: flex; align-items: flex-end; gap: 0.35rem; border-bottom: 1px solid var(--ins-border); padding: 0 0.25rem; }
+.ins-bars__col { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; position: relative; cursor: default; min-width: 0; }
+.ins-bars__bar { width: 100%; max-width: 24px; border-radius: 6px 6px 0 0; background: var(--ins-accent); height: 0; transition: height 0.75s var(--ins-ease), opacity 0.2s ease; }
+.ins-bars__col:hover .ins-bars__bar, .ins-bars__col:focus-visible .ins-bars__bar { opacity: 0.8; }
+.ins-bars__axis { display: flex; justify-content: space-between; font-size: 0.7rem; font-weight: 700; color: var(--ins-muted); padding-top: 0.5rem; }
+.ins-bars__tip {
+  position: absolute; top: -0.25rem; left: 50%; transform: translateX(-50%); pointer-events: none; opacity: 0; white-space: nowrap;
+  padding: 0.4rem 0.8rem; border-radius: 12px; border: 1px solid var(--ins-accent); background: var(--ins-surface); font-size: 0.75rem; font-weight: 700; z-index: 2;
+}
+.ins-bars__tip[data-show='true'] { opacity: 1; }
+
+/* ---- Donut ---- */
+.ins-donut { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; }
+.ins-donut__ring { position: relative; width: 12rem; height: 12rem; flex: none; }
+.ins-donut__ring svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.ins-donut__seg { transition: stroke-dasharray 0.85s var(--ins-ease), stroke-width 0.2s ease; cursor: pointer; }
+.ins-donut__center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1.5rem; pointer-events: none; }
+.ins-donut__total { font-family: var(--ins-font-heading); font-weight: 700; font-size: 1.9rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.ins-donut__label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; color: var(--ins-muted); margin-top: 0.25rem; }
+.ins-legend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 12rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.ins-legend li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.4rem 0.65rem; border-radius: 10px; background: var(--ins-subtle); font-size: 0.78rem; font-weight: 700; cursor: default; }
+.ins-legend li:hover { background: var(--ins-hover); }
+.ins-legend__name { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.ins-legend__dot { width: 0.65rem; height: 0.65rem; border-radius: 99px; flex: none; }
+
+/* ---- Orbs ---- */
+.ins-orbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.85rem; margin: 1.25rem 0; }
+.ins-orb { display: flex; align-items: center; gap: 0.85rem; padding: 0.85rem; border-radius: 14px; border: 1px solid var(--ins-border); background: var(--ins-subtle); }
+.ins-orb__ball {
+  width: 3.1rem; height: 3.1rem; border-radius: 99px; flex: none; display: grid; place-items: center; color: var(--crm-accent-text); font-family: var(--ins-font-heading);
+  font-weight: 700; font-size: 0.95rem; background: var(--crm-accent-bg); border: 1px solid var(--crm-accent-border);
+  transition: transform 0.35s var(--ins-ease);
+}
+.ins-orb:hover .ins-orb__ball { transform: scale(1.06); }
+.ins-orb__label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; color: var(--ins-muted); margin: 0; }
+.ins-orb__text { font-size: 0.85rem; font-weight: 700; margin: 0.15rem 0 0; }
+
+/* ---- Stage rings ---- */
+.ins-stages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.75rem; }
+.ins-stage { display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem; border-radius: 14px; border: 1px solid var(--ins-border); background: var(--ins-surface); }
+.ins-stage__ring { position: relative; width: 3rem; height: 3rem; flex: none; display: grid; place-items: center; }
+.ins-stage__ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.ins-stage__ring circle.ins-ring { transition: stroke-dashoffset 0.95s var(--ins-ease); }
+.ins-stage__pct { position: relative; font-size: 0.68rem; font-weight: 700; }
+.ins-stage__body { flex: 1; min-width: 0; }
+.ins-stage__head { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.78rem; font-weight: 700; }
+.ins-stage__count { font-family: var(--ins-font-heading); font-size: 0.95rem; }
+
+/* ---- Progress bars ---- */
+.ins-track { width: 100%; height: 0.5rem; border-radius: 99px; overflow: hidden; background: var(--ins-subtle); margin-top: 0.5rem; }
+.ins-track--thick { height: 0.65rem; margin-top: 0.4rem; }
+.ins-fill { height: 100%; width: 0; border-radius: 99px; transition: width 0.85s var(--ins-ease); }
+
+/* ---- Loss reasons ---- */
+.ins-losses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1rem; }
+.ins-losses__row { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.78rem; font-weight: 700; }
+.ins-note { margin-top: 1.25rem; padding: 1rem; border-radius: 14px; border: 1px solid var(--ins-border); background: var(--ins-subtle); }
+.ins-note h3 { font-size: 0.7rem; letter-spacing: 0.05em; color: var(--ins-accent); font-family: var(--ins-font-body); font-weight: 700; }
+.ins-note p { font-size: 0.78rem; font-weight: 600; color: var(--ins-text-2); margin: 0.4rem 0 0; line-height: 1.5; }
+.ins-empty { font-size: 0.85rem; font-weight: 700; color: var(--ins-muted); padding: 1rem 0; }
+
+/* ---- Agent table ---- */
+.ins-table-wrap { overflow-x: auto; }
+.ins-table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+.ins-table th { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; color: var(--ins-muted); padding: 0.75rem 0.75rem; border-bottom: 1px solid var(--ins-border); white-space: nowrap; }
+.ins-table th button { all: unset; cursor: pointer; display: inline-flex; gap: 0.3rem; align-items: center; }
+.ins-table th button:focus-visible { outline: 2px solid var(--ins-accent); outline-offset: 2px; }
+.ins-table td { padding: 0.75rem 0.75rem; border-bottom: 1px solid var(--ins-border); font-size: 0.875rem; font-weight: 400; }
+.ins-table tr:last-child td { border-bottom: 0; }
+.ins-table .ins-end { text-align: right; }
+.ins-agent { display: flex; align-items: center; gap: 0.75rem; }
+.ins-agent__avatar { width: 2rem; height: 2rem; border-radius: 10px; display: grid; place-items: center; background: var(--ins-accent); color: #fff; font-family: var(--ins-font-heading); font-weight: 700; font-size: 0.72rem; flex: none; }
+.ins-agent__name { font-weight: 700; line-height: 1.2; }
+.ins-agent__team { font-size: 0.68rem; font-weight: 600; color: var(--ins-muted); }
+.ins-chip { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 8px; font-size: 0.75rem; font-weight: 700; background: var(--ins-subtle); }
+.ins-conv { display: flex; align-items: center; gap: 0.5rem; min-width: 9rem; }
+.ins-conv .ins-track { margin-top: 0; flex: 1; }
+.ins-money { font-family: var(--ins-font-heading); font-weight: 700; color: var(--ins-tertiary); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ins *, .ins *::before, .ins *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ---- Dashboard additions ---- */
+.ins-btn--primary { background: var(--ins-accent); border-color: var(--ins-accent); color: #fff; }
+.ins-btn--primary:hover { background: var(--ins-accent); color: #fff; opacity: 0.9; }
+.ins-card--button { text-align: left; font: inherit; color: inherit; cursor: pointer; width: 100%; display: block; }
+.ins-grid--wide { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.ins-grid--thirds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ins-grid--halves { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 991px) {
+  .ins-grid--wide, .ins-grid--thirds, .ins-grid--halves { grid-template-columns: minmax(0, 1fr); }
+}
+.ins-eyebrow { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; color: var(--ins-accent); margin: 0 0 0.2rem; }
+.ins-feed { list-style: none; margin: 0; padding: 0; }
+.ins-feed li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.7rem 0; border-bottom: 1px solid var(--ins-border); }
+.ins-feed li:last-child { border-bottom: 0; }
+.ins-feed__main { min-width: 0; display: flex; flex-direction: column; }
+.ins-feed__title { font-weight: 700; font-size: 0.88rem; color: var(--ins-text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.ins-feed__title:hover { color: var(--ins-accent); }
+.ins-feed__sub { font-size: 0.75rem; font-weight: 600; color: var(--ins-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ins-feed__side { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; font-weight: 700; color: var(--ins-muted); flex: none; }
+.ins-feed__side.is-overdue { color: var(--ins-amber); }
+.ins-link { font-size: 0.78rem; font-weight: 700; color: var(--ins-accent); text-decoration: none; }
+.ins-link:hover { text-decoration: underline; }
+
+/* ---- Follow the app-wide theme tokens so light and dark always match the rest of the app ---- */
+html:root[data-theme][data-mode][data-bs-theme] .ins {
+  --ins-canvas: var(--crm-canvas);
+  --ins-surface: var(--crm-surface);
+  --ins-subtle: var(--crm-surface-muted);
+  --ins-hover: var(--crm-border-strong);
+  --ins-border: var(--crm-border);
+  --ins-text: var(--crm-text);
+  --ins-text-2: var(--crm-text-muted);
+  --ins-muted: color-mix(in srgb, var(--crm-text-muted) 82%, var(--crm-surface));
+  --ins-accent: var(--crm-accent);
+  --ins-accent-soft: color-mix(in srgb, var(--crm-accent) 14%, var(--crm-surface));
+  --ins-secondary: var(--crm-secondary);
+}
+.ins { transition: background-color 0.25s ease; }
+
+/* ---- Revenue area ---- */
+.ins-area { position: relative; height: 13rem; border-bottom: 1px solid var(--ins-border); }
+.ins-area__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transition: clip-path 1s var(--ins-ease); }
+.ins-area__line { fill: none; stroke: var(--ins-accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ins-area__zero { stroke: var(--ins-border); stroke-width: 1.5; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.ins-area__cols { position: absolute; inset: 0; display: flex; }
+.ins-area__col { flex: 1; min-width: 0; cursor: default; }
+.ins-area__col:focus-visible { outline: 2px solid var(--ins-accent); outline-offset: -2px; border-radius: 6px; }
+.ins-area__cursor { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed var(--ins-accent); opacity: 0.6; pointer-events: none; }
+.ins-area__dot {
+  position: absolute; width: 0.85rem; height: 0.85rem; margin: -0.425rem 0 0 -0.425rem; border-radius: 99px; pointer-events: none;
+  background: var(--ins-surface); border: 3px solid var(--ins-accent); animation: ins-pop 0.2s var(--ins-ease) both;
+}
+@keyframes ins-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
+
+/* "View data" tables: scroll inside their own box once they get long, header row stays in view. */
+.ins-data { margin-top: 0.75rem; }
+.ins-data summary { cursor: pointer; font-size: 0.78rem; font-weight: 700; color: var(--ins-accent); width: fit-content; }
+.ins-data summary:focus-visible { outline: 2px solid var(--ins-accent); outline-offset: 2px; border-radius: 4px; }
+.ins-scroll { max-height: 16rem; overflow: auto; margin-top: 0.5rem; }
+.ins-scroll .ins-table th { position: sticky; top: 0; background: var(--ins-surface); z-index: 1; }
+
+/* ---- Follow-up heatmap ---- */
+.ins-heat__read { min-height: 1.4rem; margin: 0.9rem 0 0.6rem; font-size: 0.8rem; font-weight: 600; color: var(--ins-text-2); }
+.ins-heat__read strong { color: var(--ins-text); }
+.ins-heat { display: grid; grid-template-columns: 2.4rem repeat(var(--ins-heat-cols, 8), minmax(0, 1fr)); gap: 0.3rem; align-items: center; }
+.ins-heat__col, .ins-heat__row { font-size: 0.66rem; font-weight: 700; color: var(--ins-muted); text-align: center; white-space: nowrap; }
+.ins-heat__row { text-align: left; }
+.ins-heat__cell {
+  display: grid; place-items: center; min-height: 2.1rem; border-radius: 8px; font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: var(--ins-subtle); border: 1px solid transparent; cursor: default;
+  animation: ins-pop 0.4s var(--ins-ease) both; animation-delay: calc(var(--ins-i, 0) * 12ms);
+  transition: transform 0.15s var(--ins-ease), border-color 0.15s ease;
+}
+.ins-heat__cell:hover, .ins-heat__cell:focus-visible, .ins-heat__cell.is-active { transform: scale(1.1); border-color: var(--ins-accent); position: relative; z-index: 1; outline: none; }
+.ins-heat__cell.is-empty { opacity: 0.55; }
+.ins-heat__legend { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; font-size: 0.68rem; font-weight: 700; color: var(--ins-muted); justify-content: flex-end; }
+.ins-heat__scale { width: 6rem; height: 0.5rem; border-radius: 99px; background: linear-gradient(90deg, color-mix(in srgb, var(--ins-accent) 18%, var(--ins-subtle)), var(--ins-accent)); }
+
+/* ---- Target gauges ---- */
+.ins-gauges { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.85rem; }
+.ins-gauge {
+  display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0.9rem 0.75rem; border-radius: 14px;
+  border: 1px solid var(--ins-border); background: var(--ins-surface); --ins-gauge: var(--ins-muted);
+  animation: ins-enter 0.55s var(--ins-ease) both; transition: transform 0.2s var(--ins-ease), border-color 0.2s ease;
+}
+.ins-gauge:hover { transform: translateY(-2px); border-color: var(--ins-gauge); }
+.ins-gauge--good { --ins-gauge: var(--ins-c1); }
+.ins-gauge--mid { --ins-gauge: var(--ins-c5); }
+.ins-gauge--low { --ins-gauge: var(--ins-c7); }
+.ins-gauge__dial { position: relative; width: 100%; max-width: 9rem; }
+.ins-gauge__dial svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ins-gauge__track, .ins-gauge__fill { fill: none; stroke-width: 9; stroke-linecap: round; }
+.ins-gauge__track { stroke: var(--ins-subtle); }
+.ins-gauge__fill { stroke: var(--ins-gauge); transition: stroke-dasharray 0.95s var(--ins-ease); }
+.ins-gauge__value { position: absolute; left: 0; right: 0; bottom: 0; font-family: var(--ins-font-heading); font-weight: 700; font-size: 1.5rem; line-height: 1; }
+.ins-gauge__label { margin: 0.5rem 0 0; font-size: 0.82rem; font-weight: 700; }
+.ins-gauge__detail { margin: 0.15rem 0 0; font-size: 0.78rem; font-weight: 700; color: var(--ins-text-2); }
+.ins-gauge__word { margin-top: 0.45rem; padding: 0.15rem 0.6rem; border-radius: 99px; font-size: 0.68rem; font-weight: 700; background: var(--ins-subtle); color: var(--ins-text); border: 1px solid var(--ins-gauge); }
+.ins-gauge__hint { margin: 0.4rem 0 0; font-size: 0.68rem; font-weight: 600; color: var(--ins-muted); }
+
+/* ---- Location tiles ---- */
+.ins-tiles { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ins-tile {
+  flex: 1 1 9rem; min-height: 5.4rem; padding: 0.75rem 0.85rem; border-radius: 12px; display: flex; flex-direction: column; gap: 0.1rem; justify-content: space-between;
+  border: 1px solid transparent; min-width: 0;
+  animation: ins-pop 0.45s var(--ins-ease) both; animation-delay: calc(var(--ins-i, 0) * 40ms);
+  transition: transform 0.2s var(--ins-ease), border-color 0.2s ease;
+}
+.ins-tile:hover, .ins-tile:focus-visible { transform: translateY(-2px); border-color: var(--ins-accent); outline: none; }
+.ins-tile__name { font-size: 0.82rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ins-tile__count { font-family: var(--ins-font-heading); font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+.ins-tile__meta { font-size: 0.68rem; font-weight: 700; opacity: 0.85; }
+.ins-tiles__rest { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin: 0.85rem 0 0; font-size: 0.75rem; font-weight: 700; color: var(--ins-muted); }
+
+/* Narrow screens: the two date boxes share the row evenly and the quick periods fill the full width, so nothing is left empty
+   on one side and nothing is squeezed. */
+@media (max-width: 575px) {
+  .ins-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 0.75rem; }
+  .ins-field { min-width: 0; }
+  .ins-field input { width: 100%; min-width: 0; }
+  .ins-seg--tf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .ins-seg--tf button { padding-left: 0.4rem; padding-right: 0.4rem; text-align: center; white-space: normal; line-height: 1.2; }
+  .ins-between { width: 100%; }
+}
+
+/* ---- Softer look: the Reports page matches the Home page ----
+   Small labels, legends and table text were bold and in the darkest ink, which read heavier than every other page. Labels
+   are now medium weight in the app's own muted text colour; only the numbers stay strong. */
+.ins-kpi__label,
+.ins-donut__label,
+.ins-legend li,
+.ins-orb__label,
+.ins-orb__text,
+.ins-stage__head,
+.ins-stage__pct,
+.ins-losses__row,
+.ins-bars__axis,
+.ins-bars__tip,
+.ins-empty,
+.ins-agent__name,
+.ins-chip,
+.ins-eyebrow,
+.ins-link,
+.ins-feed__title,
+.ins-feed__side,
+.ins-heat__col,
+.ins-heat__row,
+.ins-heat__cell,
+.ins-heat__legend,
+.ins-data summary {
+  font-weight: 600;
+}
+
+.ins-kpi__label,
+.ins-legend li,
+.ins-stage__head,
+.ins-losses__row {
+  color: var(--crm-text-muted);
+}
+
+.ins-legend li .ins-num,
+.ins-losses__row .ins-num,
+.ins-stage__count {
+  color: var(--crm-text);
+}
+
+.ins-feed__sub,
+.ins-note p,
+.ins-heat__read { font-weight: 500; }
+
+.ins-title { font-weight: 600; }
+
+/* KPI icons carry a meaning colour (won = green, lost = amber, time = blue) on a soft tint, as on the Home page. */
+.ins-kpi__icon--won { background: var(--crm-success-bg); color: var(--crm-success-text); }
+.ins-kpi__icon--lost { background: var(--crm-warning-bg); color: var(--crm-warning-text); }
+.ins-kpi__icon--time { background: var(--crm-info-bg); color: var(--crm-info-text); }
+.ins-kpi__value { font-weight: 650; }
+.ins-money { color: var(--crm-success-text); }
+
+.ins-legend li,
+.ins-orb,
+.ins-note,
+.ins-stage { background: color-mix(in srgb, var(--crm-surface-muted) 55%, var(--crm-surface)); }
+.ins-bars__bar { opacity: 0.92; }
