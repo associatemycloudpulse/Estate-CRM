@@ -3,6 +3,32 @@
   width: 2.5rem;
 }
 
+/* Appears above the queue only when leads are ticked; Assign opens an agent dropdown. */
+.crm-assign-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--crm-space-2);
+  margin-bottom: var(--crm-space-3);
+}
+
+.crm-assign-bar__count {
+  margin-right: auto;
+}
+
+.crm-assign-bar__menu {
+  min-width: 16rem;
+  max-height: min(20rem, 60vh);
+  overflow: auto;
+}
+
+.crm-assign-bar__menu .dropdown-item {
+  white-space: normal;
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+}
+
 /* Agent workload: Open leads and Hot are separate number columns. */
 .crm-workload {
   min-width: 34rem;
@@ -60,4 +86,76 @@
 
 .crm-workload th.crm-workload__hot {
   text-align: center;
+}
+
+/* Hot and Status: room between the two columns, so the number and the badge never sit against each other. */
+.crm-workload th.crm-workload__hot,
+.crm-workload td.crm-workload__hot {
+  padding-right: 1.75rem;
+  padding-left: 1.75rem;
+}
+
+.crm-workload th:last-child,
+.crm-workload td:last-child {
+  padding-left: 2.5rem;
+}
+
+/* Unassigned queue: ID, Lead, Source, Priority, Waiting since (date over time) and a per-row Assign menu on the right. */
+.crm-queue {
+  min-width: 40rem;
+}
+
+.crm-queue th {
+  padding: 0.8rem 1rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.crm-queue td {
+  padding: 0.85rem 1rem;
+  vertical-align: middle;
+}
+
+.crm-queue .crm-queue__assign {
+  width: 7rem;
+  text-align: right;
+}
+
+.crm-queue .dropdown-toggle::after {
+  display: none; /* a plain "Assign" button; the menu opens on click */
+}
+
+/* The queue sits in its own rounded card; the first and last columns keep a full gutter from the card's edges. */
+.crm-queue-card {
+  border-radius: var(--crm-radius-lg, 0.75rem);
+}
+
+.crm-queue-card .table-responsive {
+  border-radius: inherit;
+}
+
+.crm-queue {
+  margin: 0;
+}
+
+.crm-queue th:first-child,
+.crm-queue td:first-child {
+  padding-left: 1.5rem;
+}
+
+.crm-queue th:last-child,
+.crm-queue td:last-child {
+  padding-right: 1.5rem;
+}
+
+/* Bold text throughout the queue. */
+.crm-queue td,
+.crm-queue td .crm-muted,
+.crm-queue td .crm-small,
+.crm-queue td .crm-link {
+  font-weight: 600;
+}
+
+.crm-queue th {
+  font-weight: 700;
 }

@@ -49,13 +49,8 @@ export function GuestRoute({ children }) {
   const status = useAuthStore((s) => s.status);
   const location = useLocation();
 
-  if (status === 'idle' || status === 'loading') {
-    return (
-      <div className="crm-pad-lg">
-        <LoadingSkeleton count={3} />
-      </div>
-    );
-  }
+  // While the session is being restored the sign-in page is shown at once instead of a skeleton: a slow or sleeping server
+  // would otherwise leave the page blank. If the session does come back, the user is sent on a moment later.
 
   if (status === 'authenticated') {
     return <Navigate to={safeReturnPath(location.state?.from)} replace />;

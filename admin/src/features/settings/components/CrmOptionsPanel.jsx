@@ -21,6 +21,12 @@ function OptionList({ spec, items, canManage }) {
   const [error, setError] = useState('');
   const dirty = JSON.stringify(rows) !== JSON.stringify(items);
   const change = (index, patch) => setRows((r) => r.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  const saveLabel = `Save ${spec.title.toLowerCase()}`;
+
+  function cancel() {
+    setError('');
+    setRows(items.map((i) => ({ ...i })));
+  }
 
   async function submit() {
     setError('');
@@ -35,24 +41,52 @@ function OptionList({ spec, items, canManage }) {
   }
 
   return (
-    <Card body className="crm-stack">
+    <Card body className="crm-stack crm-options-card">
       <h2 className="crm-card-title crm-flush">{spec.title}</h2>
       <p className="crm-muted crm-flush">{spec.help}</p>
       {error ? <div className="alert alert-danger crm-alert-tight crm-flush" role="alert">{error}</div> : null}
       <ul className="crm-list crm-stack crm-stack--sm">
         {rows.map((row, index) => (
-          <li key={row.key} className="crm-cluster crm-item">
-            <span className="crm-small crm-muted crm-edit-row__key">{row.key.replace(/_/g, ' ')}</span>
+          <li key={row.key} className="crm-cluster crm-item crm-options-row">
+            <span className="crm-options-row__key">{row.key.replace(/_/g, ' ')}</span>
             <div className="crm-edit-row__main">
-              <Form.Control aria-label={`${spec.title}: name for ${row.key.replace(/_/g, ' ')}`} value={row.label} maxLength={40} disabled={!canManage} onChange={(e) => change(index, { label: e.target.value })} />
+              <Form.Control
+                aria-label={`${spec.title}: name for ${row.key.replace(/_/g, ' ')}`}
+                value={row.label}
+                maxLength={40}
+                disabled={!canManage}
+                onChange={(e) => change(index, { label: e.target.value })}
+              />
             </div>
-            {spec.canSwitchOff ? <Form.Check type="switch" id={`${spec.kind}-${row.key}`} label="Offered" checked={row.active} disabled={!canManage} onChange={(e) => change(index, { active: e.target.checked })} /> : null}
+            {spec.canSwitchOff ? (
+              <Form.Check
+                type="switch"
+                id={`${spec.kind}-${row.key}`}
+                label="Offered"
+                checked={row.active}
+                disabled={!canManage}
+                onChange={(e) => change(index, { active: e.target.checked })}
+              />
+            ) : null}
           </li>
         ))}
       </ul>
       {canManage ? (
-        <div>
-          <Button variant="primary" onClick={submit} loading={save.isPending} disabled={!dirty}>Save {spec.title.toLowerCase()}</Button>
+        <div className="crm-options-card__footer">
+          <Button variant="default" size="lg" onClick={cancel} disabled={!dirty || save.isPending}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            size="lg"
+            className="crm-options-card__save"
+            aria-label={saveLabel}
+            onClick={submit}
+            loading={save.isPending}
+            disabled={!dirty}
+          >
+            Save
+          </Button>
         </div>
       ) : null}
     </Card>

@@ -57,11 +57,11 @@ export function LeadFollowUps({ lead, canManage, owners, onMessage }) {
   else body = <FollowUpTable items={items} canManage={canManage && !lead.archivedAt} showLead={false} onAction={open} />;
 
   return (
-    <div className="crm-stack">
+    <div className="crm-stack crm-stack--lg">
       <FollowUpSummary lead={lead} items={list.data?.data ?? []} />
       {canManage && !lead.archivedAt ? (
         <div className="crm-actions-end">
-          <Button size="sm" icon={<PlusLg />} onClick={() => open('create')}>
+          <Button icon={<PlusLg />} onClick={() => open('create')}>
             Schedule follow-up
           </Button>
         </div>

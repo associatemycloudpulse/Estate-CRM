@@ -4,7 +4,7 @@
  * Map: features/auth/README.md
  */
 import { authApi } from '@/features/auth/api/auth.api';
-import { forgetCsrf } from '@/lib/api/http';
+import { forgetCsrf, hasSessionHint } from '@/lib/api/http';
 import { clearAccessToken, getAccessToken, setAccessToken } from '@/lib/auth/accessToken';
 import { useAuthStore } from '@/store/auth.store';
 
@@ -78,6 +78,11 @@ export function bootstrapSession() {
 }
 
 async function restoreSession() {
+  // Never signed in on this browser (or already signed out / expired): no refresh call, no waiting, straight to the sign-in page.
+  if (!getAccessToken() && !hasSessionHint()) {
+    useAuthStore.getState().clearSession();
+    return null;
+  }
   useAuthStore.getState().setStatus('loading');
   try {
     if (!getAccessToken()) {
@@ -89,6 +94,7 @@ async function restoreSession() {
     return applySessionPayload(await authApi.me());
   } catch (error) {
     clearAccessToken();
+    if (error?.status === 401) forgetCsrf(); // refused for good: later loads skip the call
     // A cookie that still arrives (a restored browser session, a tab left open) but whose session the server has ended: say why.
     if (error?.code === 'SESSION_EXPIRED') useAuthStore.getState().markExpired(error.details?.reason);
     else useAuthStore.getState().clearSession();

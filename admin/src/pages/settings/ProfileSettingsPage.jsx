@@ -1,4 +1,5 @@
 ﻿import { useEffect, useRef, useState } from 'react';
+import { Envelope, PersonVcard, Person, Save, Telephone } from 'react-bootstrap-icons';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { PasswordInput } from '@/components/forms/PasswordInput';
@@ -8,6 +9,7 @@ import { ProfilePhotoCard } from '@/features/auth/components/ProfilePhotoCard';
 import { NotificationPreferences } from '@/features/notifications/components/NotificationPreferences';
 import { LoginHistoryPanel, SessionsPanel } from '@/features/auth/components/SessionsPanel';
 import { useNotice } from '@/hooks/useNotice';
+import './ProfileSettingsPage.css';
 import { fieldErrorsFromApi } from '@/lib/api/query';
 import { logout } from '@/lib/auth/session';
 import { useAuthStore } from '@/store/auth.store';
@@ -42,23 +44,45 @@ function ProfileForm({ user, onSaved }) {
   return (
     <Card body>
       <Form onSubmit={handleSubmit} noValidate className="crm-stack">
-        <h2 className="crm-card-title">Your details</h2>
+        <h2 className="crm-card-title crm-card-title--icon">
+          <span className="crm-card-title__icon">
+            <PersonVcard aria-hidden />
+          </span>
+          Your details
+        </h2>
         {errors._form ? (
           <div className="alert alert-danger crm-flush" role="alert">
             {errors._form}
           </div>
         ) : null}
-        <FormField label="Full name" required error={errors.name} className="crm-form-field--flush">
-          <Form.Control value={values.name} onChange={set('name')} />
-        </FormField>
-        <FormField label="Email" help="Contact an administrator to change your email." className="crm-form-field--flush">
-          <Form.Control value={user.email ?? ''} readOnly disabled />
-        </FormField>
-        <FormField label="Phone" optional error={errors.phone} className="crm-form-field--flush">
-          <Form.Control value={values.phone} onChange={set('phone')} inputMode="tel" />
-        </FormField>
+        <div className="crm-profile-fields">
+          <FormField label="Full name" required error={errors.name} className="crm-form-field--flush">
+            {(controlProps, { status }) => (
+              <div className="crm-input-icon">
+                <Person aria-hidden />
+                <Form.Control {...controlProps} className={status === 'error' ? 'is-invalid' : undefined} value={values.name} onChange={set('name')} />
+              </div>
+            )}
+          </FormField>
+          <FormField label="Email" help="Contact an administrator to change your email." className="crm-form-field--flush">
+            {(controlProps) => (
+              <div className="crm-input-icon">
+                <Envelope aria-hidden />
+                <Form.Control {...controlProps} value={user.email ?? ''} readOnly disabled />
+              </div>
+            )}
+          </FormField>
+          <FormField label="Phone" optional error={errors.phone} className="crm-form-field--flush">
+            {(controlProps, { status }) => (
+              <div className="crm-input-icon">
+                <Telephone aria-hidden />
+                <Form.Control {...controlProps} className={status === 'error' ? 'is-invalid' : undefined} value={values.phone} onChange={set('phone')} inputMode="tel" />
+              </div>
+            )}
+          </FormField>
+        </div>
         <div>
-          <Button type="submit" variant="primary" loading={saving}>
+          <Button type="submit" variant="primary" icon={<Save aria-hidden />} loading={saving}>
             Save changes
           </Button>
         </div>
@@ -180,21 +204,14 @@ export function ProfileSettingsPage() {
           onVerified={() => useAuthStore.getState().setSession({ user: { ...user, emailVerifiedAt: new Date().toISOString() }, permissions })}
         />
       )}
-      <div className="crm-grid crm-grid--lg">
-        <div className="crm-col-lg-6">
-          <div className="crm-stack">
-            <ProfilePhotoCard user={user} onMessage={show} />
-            <ProfileForm user={user} onSaved={handleSaved} />
-            <SessionsPanel onMessage={show} />
-          </div>
-        </div>
-        <div className="crm-col-lg-6">
-          <div className="crm-stack">
-            <PasswordForm onChanged={handlePasswordChanged} />
-            <NotificationPreferences />
-            <LoginHistoryPanel />
-          </div>
-        </div>
+      {/* Three rows of two cards, side by side from the large breakpoint: photo | password, details | notifications, sessions | history. */}
+      <div className="crm-profile-grid">
+        <ProfilePhotoCard user={user} onMessage={show} />
+        <PasswordForm onChanged={handlePasswordChanged} />
+        <ProfileForm user={user} onSaved={handleSaved} />
+        <NotificationPreferences />
+        <SessionsPanel onMessage={show} />
+        <LoginHistoryPanel />
       </div>
     </div>
   );

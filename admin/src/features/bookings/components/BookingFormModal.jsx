@@ -3,26 +3,35 @@ import Form from 'react-bootstrap/Form';
 import ListGroup from 'react-bootstrap/ListGroup';
 import { Button, FormField, Modal, SearchBar } from '@/components/ui';
 import { LeadPicker } from '@/components/forms/LeadPicker';
-import { useAvailableProperties } from '@/features/properties/hooks/useProperties';
+import { PropertyInfoList } from '@/features/properties/components/PropertyInfoList';
+import { useAvailableProperties, useProperty } from '@/features/properties/hooks/useProperties';
 import { fieldErrorsFromApi } from '@/lib/api/query';
 import { formatMoney, fromMinor, isPositiveAmount, toMinor } from '@/lib/utils/money';
+
+/**
+ * The chosen unit as a heading and label / value rows. The picker's list only carries title, unit number, project and price,
+ * so the rest of the record is read once when a unit is chosen (a unit passed in whole is not read again).
+ */
+function UnitCard({ value, currency, onChange }) {
+  const full = useProperty(value.type ? null : value.id);
+  const shown = { ...value, ...(full.data?.data ?? {}) };
+  return (
+    <div className="crm-item crm-unit-card">
+      <PropertyInfoList property={shown} currency={currency} />
+      {onChange ? (
+        <Button size="sm" onClick={onChange}>
+          Change
+        </Button>
+      ) : null}
+    </div>
+  );
+}
 
 function PropertyPicker({ value, onChange, currency }) {
   const [search, setSearch] = useState('');
   const results = useAvailableProperties({ search }, { enabled: search.length >= 2 });
 
-  if (value) {
-    return (
-      <div className="crm-cluster crm-cluster--between crm-item">
-        <span>
-          <strong>{value.title}</strong> <span className="crm-muted">{formatMoney(value.priceMinor, currency)}</span>
-        </span>
-        <Button size="sm" onClick={() => onChange(null)}>
-          Change
-        </Button>
-      </div>
-    );
-  }
+  if (value) return <UnitCard value={value} currency={currency} onChange={() => onChange(null)} />;
   return (
     <div className="crm-stack crm-stack--sm">
       <SearchBar ariaLabel="Search available units" placeholder="Search an available unit by title or number" onSearch={setSearch} minLength={2} />
@@ -95,7 +104,7 @@ export function BookingFormModal({ lead, property, currency = 'INR', onClose, on
         {() => (lead ? <div className="crm-item"><strong>{lead.name}</strong> <span className="crm-muted">{lead.leadCode}</span></div> : <LeadPicker value={pickedLead} onChange={setPickedLead} />)}
       </FormField>
       <FormField label="Unit" required group error={!pickedProperty ? errors.propertyId : undefined}>
-        {() => (property ? <div className="crm-item"><strong>{property.title}</strong> <span className="crm-muted">{formatMoney(property.priceMinor, currency)}</span></div> : <PropertyPicker value={pickedProperty} onChange={setPickedProperty} currency={currency} />)}
+        {() => (property ? <UnitCard value={property} currency={currency} /> : <PropertyPicker value={pickedProperty} onChange={setPickedProperty} currency={currency} />)}
       </FormField>
       <div className="crm-grid">
         <div className="crm-col-sm-6">

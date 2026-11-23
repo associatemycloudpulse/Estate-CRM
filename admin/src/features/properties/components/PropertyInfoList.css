@@ -1,0 +1,84 @@
+/* Property information: a heading, then label (left) and value (right) rows with a thin line between them. */
+.crm-propinfo {
+  min-width: 0;
+}
+
+.crm-propinfo__title {
+  font-family: var(--crm-font-display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.crm-propinfo__rows {
+  margin: 0;
+  padding: 0;
+}
+
+.crm-propinfo__title + .crm-propinfo__rows {
+  margin-top: 0.6rem;
+}
+
+.crm-propinfo__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--crm-border);
+}
+
+.crm-propinfo__row:last-child {
+  padding-bottom: 0;
+}
+
+.crm-propinfo__row dt {
+  flex: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--crm-text-muted);
+}
+
+.crm-propinfo__row dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.crm-propinfo__row--price dd {
+  color: var(--crm-accent-text);
+}
+
+/* The property page's own card keeps its title ("Details"), so the first row needs no line above it. */
+.crm-propinfo--full .crm-propinfo__row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+@media (max-width: 400px) {
+  .crm-propinfo__row {
+    gap: 0.6rem;
+  }
+}
+
+/* The chosen unit in the booking form: the list takes the width, "Change" sits at the top right. */
+.crm-unit-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+}
+
+.crm-unit-card > .crm-propinfo {
+  flex: 1 1 auto;
+}
+
+.crm-unit-card > .btn {
+  flex: none;
+}

@@ -76,3 +76,49 @@
   width: 7rem;
   text-transform: capitalize;
 }
+
+/* CRM options cards (priorities, property types, follow-up types). */
+.crm-options-card__footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--crm-space-2);
+  margin-top: var(--crm-space-2);
+  padding-top: var(--crm-space-3);
+  border-top: 1px solid var(--crm-border);
+}
+
+.crm-options-card__save {
+  flex: none;
+  min-width: 7.5rem;
+}
+
+.crm-options-row {
+  align-items: center;
+  gap: var(--crm-space-3);
+}
+
+.crm-options-row__key {
+  flex: none;
+  min-width: 6.5rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--crm-radius-sm);
+  background: var(--crm-surface-muted);
+  border: 1px solid var(--crm-border);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-transform: capitalize;
+  color: var(--crm-text-muted);
+}
+
+.crm-options-row .crm-edit-row__main {
+  flex: 1 1 auto;
+  min-width: 12rem;
+}
+
+.crm-options-row .form-check {
+  flex: none;
+  margin: 0;
+  white-space: nowrap;
+}

@@ -882,3 +882,42 @@ code, kbd, samp, pre,
   pointer-events: none;
   max-width: min(200px, calc(100vw - 1rem));
 }
+
+/* Card heading with a small accent icon tile in front of it. */
+.crm-card-title--icon {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.crm-card-title__icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  background: var(--crm-accent-bg);
+  color: var(--crm-accent-text);
+  font-size: 1.05rem;
+}
+
+/* A text field with an icon inside its left edge. */
+.crm-input-icon {
+  position: relative;
+}
+
+.crm-input-icon > svg {
+  position: absolute;
+  top: 50%;
+  left: 0.85rem;
+  width: 1rem;
+  height: 1rem;
+  transform: translateY(-50%);
+  color: var(--crm-text-muted);
+  pointer-events: none;
+}
+
+.crm-input-icon > .form-control {
+  padding-left: 2.5rem;
+}

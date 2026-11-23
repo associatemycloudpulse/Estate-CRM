@@ -71,8 +71,8 @@ function NotesAndHistory({ id, canManage, onMessage }) {
               {error}
             </div>
           ) : null}
-          <div>
-            <Button type="submit" size="sm" loading={addNote.isPending}>
+          <div className="crm-actions-end">
+            <Button type="submit" variant="primary" size="lg" loading={addNote.isPending}>
               Add note
             </Button>
           </div>
@@ -211,7 +211,7 @@ export function FollowUpDetailPage() {
               </Button>
             </>
           ) : (
-            <Button as={Link} to={ROUTES.followUps}>
+            <Button as={Link} to={ROUTES.followUps} variant="primary" size="lg">
               All follow-ups
             </Button>
           )
@@ -253,7 +253,7 @@ export function FollowUpDetailPage() {
               <div className="crm-fu-section-head">
                 <h2 className="crm-card-title">Outcome</h2>
                 {canManage ? (
-                  <Button size="sm" onClick={() => open('outcome', f)}>
+                  <Button variant="primary" size="lg" onClick={() => open('outcome', f)}>
                     {f.outcomeCode ? 'Edit outcome' : 'Add outcome'}
                   </Button>
                 ) : null}

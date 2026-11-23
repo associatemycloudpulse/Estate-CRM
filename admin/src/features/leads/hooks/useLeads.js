@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { agentKeys } from '@/features/agents/hooks/useAgents';
 import { leadsApi } from '@/features/leads/api/leads.api';
 
 export const leadKeys = {
@@ -155,12 +156,22 @@ export function useDismissDuplicate() {
   return useMutation({ mutationFn: (id) => leadsApi.dismissDuplicate(id), onSuccess: invalidate });
 }
 
+function useInvalidateAfterAssign() {
+  const qc = useQueryClient();
+  const invalidateLeads = useInvalidate();
+  return () => {
+    invalidateLeads();
+    // Open-lead counts live on the agents workload view; refresh them with the lead list.
+    qc.invalidateQueries({ queryKey: agentKeys.all });
+  };
+}
+
 export function useAssignLead() {
-  const invalidate = useInvalidate();
+  const invalidate = useInvalidateAfterAssign();
   return useMutation({ mutationFn: ({ id, body }) => leadsApi.assign(id, body), onSuccess: invalidate });
 }
 
 export function useBulkAssign() {
-  const invalidate = useInvalidate();
+  const invalidate = useInvalidateAfterAssign();
   return useMutation({ mutationFn: (body) => leadsApi.bulkAssign(body), onSuccess: invalidate });
 }

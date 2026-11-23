@@ -14,9 +14,27 @@ beforeEach(() => {
   vi.clearAllMocks();
   clearAccessToken();
   useAuthStore.getState().clearSession();
+  // A browser that signed in earlier holds the CSRF token the refresh call needs; without it nothing is restored.
+  localStorage.setItem('estate_csrf', 'csrf-token');
 });
 
 describe('bootstrapSession', () => {
+  it('makes no call at all when this browser was never signed in (or already signed out)', async () => {
+    localStorage.removeItem('estate_csrf');
+    expect(await bootstrapSession()).toBeNull();
+    expect(authApi.refresh).not.toHaveBeenCalled();
+    expect(authApi.me).not.toHaveBeenCalled();
+    expect(useAuthStore.getState().status).toBe('anonymous');
+  });
+
+  it('forgets the hint when the server refuses the refresh, so the next load makes no call', async () => {
+    authApi.refresh.mockRejectedValue(Object.assign(new Error('Unauthorized'), { status: 401 }));
+    await bootstrapSession();
+    expect(localStorage.getItem('estate_csrf')).toBeNull();
+    await bootstrapSession();
+    expect(authApi.refresh).toHaveBeenCalledTimes(1);
+  });
+
   it('exchanges the refresh cookie for a token first, then loads the user once', async () => {
     authApi.refresh.mockResolvedValue({ data: { accessToken: 'tok-1' } });
     authApi.me.mockResolvedValue(me);
