@@ -114,3 +114,8 @@ desktop.ini
 
 # --- Assistant tooling (local only) ------------------------------------------------------------
 .claude/
+
+# Word documents are never committed
+*.docx
+*.doc
+*.dotx
