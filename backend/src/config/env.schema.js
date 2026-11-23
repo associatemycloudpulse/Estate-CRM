@@ -76,6 +76,10 @@ export const envSchema = z.object({
   // whatever the activity. Both are checked against server timestamps.
   SESSION_IDLE_MINUTES: int(1, 1440, 30),
   SESSION_ABSOLUTE_HOURS: int(1, 168, 8),
+  // A refresh token is single-use. If the page is reloaded (or a second tab starts) while the first refresh is still on its way
+  // back, the browser may never receive the new cookie and presents the old one again. Within this many seconds that is treated
+  // as the same person retrying, and gets a fresh token. After it, a reused token still ends the whole session. 0 = no leeway.
+  REFRESH_REUSE_GRACE_SECONDS: int(0, 120, 15),
   // How many reverse proxies sit in front of the API ("1" for one proxy, "0" for none). It decides which client IP the rate
   // limiter and the session list see; a wrong value lets a client fake its address with X-Forwarded-For.
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),

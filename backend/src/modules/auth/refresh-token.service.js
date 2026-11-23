@@ -131,7 +131,27 @@ export async function rotateRefreshToken(rawToken, req) {
     { $set: { revokedAt: new Date(), revokedReason: 'rotated', replacedByHash: nextHash } },
   );
   if (!claimed) {
-    // Presenting an already-used token means it may have been stolen: end the whole session.
+    // A token that was rotated only moments ago is almost always the same person reloading before the new cookie arrived, not a
+    // thief: give it a fresh token on the same session instead of ending it. The other successor simply goes unused.
+    const current = await RefreshToken.findOne({ tokenHash }).select('revokedAt revokedReason familyId companyId subjectId sessionStartedAt createdAt').lean();
+    const recent = current?.revokedReason === 'rotated' && current.revokedAt && Date.now() - current.revokedAt.getTime() <= env.session.refreshReuseGraceMs;
+    if (recent) {
+      const expiresAt = verdict.session.absoluteExpiresAt;
+      await RefreshToken.create({
+        companyId: current.companyId,
+        subjectType: 'user',
+        subjectId: current.subjectId,
+        tokenHash: nextHash,
+        familyId: current.familyId,
+        userAgent: req.get('user-agent'),
+        device: describeDevice(req.get('user-agent')),
+        sessionStartedAt: current.sessionStartedAt ?? current.createdAt,
+        ip: req.ip,
+        expiresAt,
+      });
+      return { raw, userId: current.subjectId, companyId: current.companyId, familyId: current.familyId, expiresAt };
+    }
+    // Presenting an already-used token long after it was rotated means it may have been stolen: end the whole session.
     if (known.revokedReason === 'rotated') {
       await endSessions({ sessionId: known.familyId, reason: 'reuse_detected' });
       await RefreshToken.updateMany({ familyId: known.familyId, revokedAt: null }, { $set: { revokedAt: new Date(), revokedReason: 'reuse_detected' } });

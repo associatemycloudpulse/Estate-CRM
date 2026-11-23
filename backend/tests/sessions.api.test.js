@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { LoginHistory } from '../src/modules/auth/login-history.model.js';
 import { AuthSession } from '../src/modules/auth/auth-session.model.js';
+import { RefreshToken } from '../src/modules/auth/refresh-token.model.js';
 import { describeDevice } from '../src/utils/device.js';
 import { bearer, createCompanyAdmin, createLimitedUser } from './helpers/factories.js';
 
@@ -86,9 +87,22 @@ describe('sessions', () => {
     expect(sidOf(r1.body.data.accessToken)).toBe(s.sid);
     expect((await api('get', '/auth/me', r1.body.data.accessToken)).status).toBe(200); // alive after rotation
 
-    expect((await refresh(s.cookie)).status).toBe(401); // replay of the old token
+    // Outside the short leeway a replay of the old token is treated as theft and ends the whole session.
+    await RefreshToken.updateMany({ familyId: s.sid, revokedReason: 'rotated' }, { $set: { revokedAt: new Date(Date.now() - 60_000) } });
+    expect((await refresh(s.cookie)).status).toBe(401);
     expect((await refresh(newCookie)).status).toBe(401); // the whole family is dead
     expect((await api('get', '/auth/me', r1.body.data.accessToken)).status).toBe(401);
+  });
+
+  it('a reload that retries the old refresh token moments later keeps the session (the cookie never arrived)', async () => {
+    const s = await signIn(a);
+    const first = await refresh(s.cookie);
+    expect(first.status).toBe(200);
+    const retry = await refresh(s.cookie); // the page was reloaded before the first response was stored
+    expect(retry.status).toBe(200);
+    expect(sidOf(retry.body.data.accessToken)).toBe(s.sid);
+    expect((await refresh(cookieOf(retry))).status).toBe(200); // and the new cookie works
+    expect((await api('get', '/auth/me', retry.body.data.accessToken)).status).toBe(200);
   });
 
   it('logout ends the session and its access token', async () => {
