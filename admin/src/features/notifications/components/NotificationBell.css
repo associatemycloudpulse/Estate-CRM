@@ -4,9 +4,12 @@
 }
 
 .crm-bell__menu {
+  width: 26rem; /* 416px */
   min-width: 20rem;
-  max-width: 90vw;
+  max-width: 92vw;
   padding: 0;
+  overflow: hidden;
+  border-radius: 0.75rem;
 }
 
 .crm-bell__list {
@@ -28,8 +31,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.5rem 1rem;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
   border-bottom: 1px solid var(--crm-border);
+  font-size: 1rem;
+}
+
+.crm-bell__head .btn-link {
+  font-weight: 700;
+  color: var(--crm-accent-text);
 }
 
 .crm-bell__error {
@@ -39,18 +49,94 @@
 }
 
 .crm-bell__item {
-  display: block; /* title, text and time stack in a column, even on phones */
+  display: grid; /* message, lead id and time stack in a column, even on phones */
+  gap: 0.35rem;
   width: 100%;
   text-align: left;
   white-space: normal;
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
+  padding: 1rem 1.25rem;
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-bell__list > li:last-child .crm-bell__item {
+  border-bottom: 0;
+}
+
+/* An unread message: a soft accent tint and an accent edge. */
+.crm-bell__item.is-unread {
+  border-left-color: var(--crm-accent-solid);
+  background: var(--crm-accent-bg);
+}
+
+.crm-bell__item:hover,
+.crm-bell__item:focus-visible {
+  background: var(--crm-surface-muted);
+}
+
+.crm-bell__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.crm-bell__title {
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--crm-text);
+  overflow-wrap: anywhere;
+}
+
+.crm-bell__state {
+  flex: none;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--crm-text-muted);
+  background: var(--crm-surface-muted);
+}
+
+.crm-bell__state.is-new {
+  color: var(--crm-accent-text);
+  background: var(--crm-accent-bg);
+  box-shadow: inset 0 0 0 1px var(--crm-accent-border, transparent);
+}
+
+.crm-bell__body,
+.crm-bell__time {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--crm-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.crm-bell__time {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.crm-bell__time svg {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
 }
 
 .crm-bell__foot {
-  padding: 0.5rem;
+  padding: 0.75rem 1rem;
   text-align: center;
   border-top: 1px solid var(--crm-border);
+  background: var(--crm-surface);
+}
+
+.crm-bell__foot .btn-link {
+  font-weight: 700;
+  color: var(--crm-accent-text);
 }
 
 /* Pinned to the bell's top-right corner. The higher-specificity selector is deliberate: a general .badge rule loaded
@@ -64,4 +150,9 @@
   min-width: 1.1rem;
   padding: 0.15rem 0.3rem;
   line-height: 1;
+}
+
+/* No reserved scrollbar lane: the list is short, so a lane would show as an empty strip beside the items. */
+.crm-bell__menu .crm-bell__list {
+  scrollbar-gutter: auto;
 }

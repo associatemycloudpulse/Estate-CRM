@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Dropdown from 'react-bootstrap/Dropdown';
-import { Bell } from 'react-bootstrap-icons';
+import { Bell, Clock } from 'react-bootstrap-icons';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui';
 import './NotificationBell.css';
@@ -77,12 +77,18 @@ export function NotificationBell() {
               <li key={n.id}>
                 <button
                   type="button"
-                  className="dropdown-item crm-bell__item crm-strong"
+                  className={`dropdown-item crm-bell__item${n.read ? '' : ' is-unread'}`}
                   onClick={() => open(n)}
                 >
-                  <div>{n.title}</div>
-                  {n.body ? <div className="crm-small crm-muted crm-normal">{n.body}</div> : null}
-                  <div className="crm-small crm-muted crm-normal">{formatDate(n.createdAt)}</div>
+                  <span className="crm-bell__top">
+                    <span className="crm-bell__title">{n.title}</span>
+                    <span className={`crm-bell__state${n.read ? '' : ' is-new'}`}>{n.read ? 'Read' : 'New'}</span>
+                  </span>
+                  {n.body ? <span className="crm-bell__body">{n.body}</span> : null}
+                  <span className="crm-bell__time">
+                    <Clock aria-hidden="true" />
+                    {formatDate(n.createdAt)}
+                  </span>
                 </button>
               </li>
             ))}
