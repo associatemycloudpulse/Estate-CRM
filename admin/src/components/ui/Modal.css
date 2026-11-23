@@ -14,3 +14,29 @@
   color: var(--crm-text-muted);
   margin-bottom: var(--crm-space-3);
 }
+
+/* Long modals scroll inside their own body, so the header (title, close) and footer (Cancel / Save) never leave the screen.
+   Header, body and footer are direct children of the content box, so the flex chain holds. */
+.modal-dialog:not(.modal-fullscreen) .modal-content {
+  max-height: calc(100vh - 1rem);
+  max-height: calc(100dvh - 1rem);
+}
+
+@media (min-width: 576px) {
+  .modal-dialog:not(.modal-fullscreen) .modal-content {
+    max-height: calc(100vh - 3.5rem);
+    max-height: calc(100dvh - 3.5rem);
+  }
+}
+
+.modal-content > .modal-header,
+.modal-content > .modal-footer {
+  flex: none;
+}
+
+.modal-content > .modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}

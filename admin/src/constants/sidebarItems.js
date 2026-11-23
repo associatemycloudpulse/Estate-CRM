@@ -8,6 +8,7 @@ export const SIDEBAR_GROUPS = [
     label: 'Workspace',
     items: [
       { label: 'Dashboard', icon: Speedometer2, to: ROUTES.dashboard, end: true, permission: 'dashboard:view' },
+      { label: 'Inbox', icon: Inbox, to: ROUTES.inbox, permission: 'communication:view' },
       // Leads stays active on detail/import/new, but not on Pipeline or Assignment (own nav items).
       {
         label: 'Leads',
@@ -16,11 +17,11 @@ export const SIDEBAR_GROUPS = [
         permission: 'lead:view',
         inactiveWhen: [ROUTES.leadPipeline, ROUTES.leadAssignment],
       },
-      { label: 'Pipeline', icon: Kanban, to: ROUTES.leadPipeline, permission: 'lead:view' },
-      { label: 'Lead Distribution', icon: PersonCheck, to: ROUTES.leadAssignment, permission: 'lead:assign' },
       { label: 'Follow-ups', icon: TelephoneForward, to: ROUTES.followUps, end: true, permission: 'followup:view' },
+      { label: 'Pipeline', icon: Kanban, to: ROUTES.leadPipeline, permission: 'lead:view' },
       { label: 'Calendar', icon: Calendar3, to: ROUTES.followUpCalendar, permission: 'followup:view' },
-      { label: 'Inbox', icon: Inbox, to: ROUTES.inbox, permission: 'communication:view' },
+      { label: 'Notifications', icon: Bell, to: ROUTES.notifications, permission: 'notification:view' },
+      { label: 'Lead Distribution', icon: PersonCheck, to: ROUTES.leadAssignment, permission: 'lead:assign' },
       { label: 'Campaigns', icon: Megaphone, to: ROUTES.campaigns, permission: 'campaign:view' },
       { label: 'Automation', icon: Lightning, to: ROUTES.automation, permission: 'automation:view' },
     ],
@@ -44,6 +45,17 @@ export const SIDEBAR_GROUPS = [
     ],
   },
   {
+    id: 'config',
+    label: 'Settings',
+    items: [
+      { label: 'Templates', icon: FileEarmarkText, to: ROUTES.templates, permission: 'communication:view' },
+      { label: 'Website', icon: Globe, to: ROUTES.websiteSettings },
+      { label: 'Profile', icon: PersonCircle, to: ROUTES.profileSettings },
+      { label: 'Theme', icon: Palette, to: ROUTES.themeSettings },
+      { label: 'Company', icon: Gear, to: ROUTES.companySettings, permission: 'settings:view' },
+    ],
+  },
+  {
     id: 'people',
     label: 'People',
     items: [
@@ -62,18 +74,6 @@ export const SIDEBAR_GROUPS = [
       { label: 'Report center', icon: ClipboardData, to: ROUTES.reportCenter, permission: 'report:view' },
       { label: 'Agent performance', icon: GraphUp, to: ROUTES.agentPerformance, permission: 'report:view' },
       { label: 'Audit logs', icon: ClipboardData, to: ROUTES.auditLogs, permission: 'audit:view' },
-      { label: 'Notifications', icon: Bell, to: ROUTES.notifications, permission: 'notification:view' },
-    ],
-  },
-  {
-    id: 'config',
-    label: 'Settings',
-    items: [
-      { label: 'Company', icon: Gear, to: ROUTES.companySettings, permission: 'settings:view' },
-      { label: 'Profile', icon: PersonCircle, to: ROUTES.profileSettings },
-      { label: 'Theme', icon: Palette, to: ROUTES.themeSettings },
-      { label: 'Website', icon: Globe, to: ROUTES.websiteSettings },
-      { label: 'Templates', icon: FileEarmarkText, to: ROUTES.templates, permission: 'communication:view' },
     ],
   },
 ];

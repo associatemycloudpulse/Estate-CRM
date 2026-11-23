@@ -72,8 +72,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-bottom: var(--crm-space-4);
-  scrollbar-width: thin;
-  scrollbar-color: var(--crm-border-strong) transparent;
 }
 
 .crm-sidebar__group + .crm-sidebar__group {
@@ -240,6 +238,7 @@
 /* Desktop collapsed rail: icons only, labels stay in the a11y tree via visually-hidden treatment below. */
 .crm-sidebar--collapsed .crm-sidebar__nav {
   scrollbar-width: none;
+  scrollbar-gutter: auto;
 }
 
 .crm-sidebar--collapsed .crm-sidebar__nav::-webkit-scrollbar {

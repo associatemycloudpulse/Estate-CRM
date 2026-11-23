@@ -1,5 +1,6 @@
 import Form from 'react-bootstrap/Form';
 import { EmptyState, ErrorState, LoadingSkeleton, SearchBar, StatusBadge } from '@/components/ui';
+import { UserAvatar } from '@/features/auth/components/UserAvatar';
 import { formatDate } from '@/lib/utils/format';
 
 export const CONVERSATION_STATUS_LABELS = { open: 'Open', pending: 'Pending', resolved: 'Resolved' };
@@ -27,6 +28,8 @@ export function ConversationList({ filters, onFilters, owners, inbox, selectedId
         {rows.map((r) => (
           <li key={r.leadId}>
             <button type="button" className={`crm-inbox__item ${r.leadId === selectedId ? 'crm-inbox__item--active' : ''}`} onClick={() => onSelect(r.leadId)} aria-label={`Open conversation with ${r.leadName}`}>
+              <UserAvatar user={{ name: r.leadName }} size="2.5rem" />
+              <div className="crm-inbox__body">
               <div className="crm-cluster crm-cluster--between crm-cluster--nowrap">
                 <span className="crm-strong crm-truncate">{r.leadName}</span>
                 {r.unread ? (
@@ -51,6 +54,7 @@ export function ConversationList({ filters, onFilters, owners, inbox, selectedId
                 </span>
               </div>
               <div className="crm-small crm-muted crm-truncate">{r.ownerName ? `Assigned to ${r.ownerName}` : 'Unassigned'}</div>
+              </div>
             </button>
           </li>
         ))}
@@ -86,7 +90,7 @@ export function ConversationList({ filters, onFilters, owners, inbox, selectedId
               </option>
             ))}
           </Form.Select>
-          <Form.Check type="switch" id="inbox-unread" label="Unread only" checked={Boolean(filters.unread)} onChange={(e) => onFilters({ ...filters, unread: e.target.checked ? 'true' : '' })} />
+          <Form.Check type="switch" className="crm-filter-switch" id="inbox-unread" label="Unread only" checked={Boolean(filters.unread)} onChange={(e) => onFilters({ ...filters, unread: e.target.checked ? 'true' : '' })} />
         </div>
       </div>
       {list}

@@ -2,6 +2,7 @@
 import { useSearchParams } from 'react-router-dom';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
+import { UserAvatar } from '@/features/auth/components/UserAvatar';
 import { Button, EmptyState, Modal, NoticeBanner, PageHeader } from '@/components/ui';
 import { ConversationList, CONVERSATION_STATUS_LABELS } from '@/features/communications/components/ConversationList';
 import { LeadContextPanel } from '@/features/communications/components/LeadContextPanel';
@@ -66,7 +67,7 @@ export function InboxPage() {
   }
 
   return (
-    <div className="crm-stack crm-stack--lg">
+    <div className="crm-stack crm-stack--lg crm-inbox-page" data-view={selectedId ? 'thread' : 'list'}>
       <PageHeader title="Inbox" subtitle="WhatsApp and email conversations with your leads." />
       <NoticeBanner notice={notice} onClose={clear} />
       {canSend && can(permissions, 'lead:assign') ? <UnmatchedEmails onMessage={show} /> : null}
@@ -77,10 +78,19 @@ export function InboxPage() {
 
         <Card body className="crm-inbox__panel crm-inbox__panel--thread" as="section" aria-label="Conversation">
           {selectedId ? (
-            <div className="crm-stack">
-              <div className="crm-cluster crm-cluster--between">
-                <h2 className="crm-card-title crm-flush">{selected?.leadName ?? 'Conversation'}</h2>
-                <div className="crm-cluster">
+            <div className="crm-stack crm-inbox__conv">
+              <div className="crm-inbox__thead">
+                <div className="crm-inbox__who">
+                  <Button size="sm" className="crm-inbox__back" onClick={() => setSelectedId(null)} aria-label="Back to conversations">
+                    ←
+                  </Button>
+                  <UserAvatar user={{ name: selected?.leadName }} size="2.5rem" />
+                  <div className="crm-inbox__id">
+                    <h2 className="crm-card-title crm-flush crm-inbox__name">{selected?.leadName ?? 'Conversation'}</h2>
+                    {selected ? <span className="crm-inbox__sub">Lead · {CONVERSATION_STATUS_LABELS[selected.status] ?? selected.status}</span> : null}
+                  </div>
+                </div>
+                <div className="crm-cluster crm-inbox__actions">
                 {canSend && can(permissions, 'lead:update') && selected ? (
                   <Button size="sm" onClick={() => setLinking(true)}>
                     Link to another lead

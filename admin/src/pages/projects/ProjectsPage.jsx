@@ -6,7 +6,6 @@ import { PlusLg } from 'react-bootstrap-icons';
 import { Button, EmptyState, ErrorState, LoadingSkeleton, NoticeBanner, PageHeader, Pagination, SearchBar, StatusBadge } from '@/components/ui';
 import { projectDetailPath } from '@/constants/routePaths';
 import { PROJECT_STATUSES, PROJECT_TYPES, ProjectFormModal, projectStatusLabel, projectTypeLabel } from '@/features/projects/components/ProjectFormModal';
-import { UnitStats } from '@/features/projects/components/UnitStats';
 import { useUserOptions } from '@/features/leads/hooks/useLeads';
 import { useCreateProject, useProjects } from '@/features/projects/hooks/useProjects';
 import { useLookups } from '@/features/settings/hooks/useSettings';
@@ -102,7 +101,7 @@ export function ProjectsPage() {
                     {p.archivedAt ? <span className="crm-ms-2 crm-small crm-muted">Archived</span> : null}
                   </td>
                   <td>
-                    <UnitStats stats={p.stats} />
+                    {p.stats ? p.stats.total : <span className="crm-muted">—</span>}
                   </td>
                   <td className="text-nowrap">{priceRange(p.stats, currency)}</td>
                   <td>{p.managerName ?? <span className="crm-muted">—</span>}</td>

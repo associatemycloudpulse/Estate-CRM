@@ -31,3 +31,16 @@
   gap: var(--crm-space-2);
   margin-top: var(--crm-space-3);
 }
+
+/* Long drawer content scrolls in the body; the action row stays reachable at the bottom edge. */
+.crm-drawer .offcanvas-body {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+
+.crm-drawer__footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--crm-surface);
+}

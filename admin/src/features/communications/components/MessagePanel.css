@@ -75,3 +75,200 @@
   font-weight: 600;
   color: var(--bs-warning-text-emphasis);
 }
+
+/* Message box: the text area and the Send button share one rounded box, like a chat app. */
+.crm-compose {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.75rem;
+  background: var(--bs-body-bg);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.crm-compose:focus-within {
+  border-color: var(--crm-accent-solid, var(--bs-primary));
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--crm-accent-solid, var(--bs-primary)) 20%, transparent);
+}
+
+.crm-compose > textarea.form-control {
+  min-height: 4.5rem;
+  max-height: 12rem;
+  padding: 0.75rem 0.9rem 0.25rem;
+  border: 0;
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: transparent;
+  box-shadow: none;
+  resize: none;
+  field-sizing: content; /* grows with the text where supported */
+}
+
+.crm-compose__bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem 0.6rem;
+}
+
+.crm-compose__bar .btn {
+  border-radius: 999px;
+  padding-inline: 1rem;
+}
+
+.crm-compose > textarea.form-control {
+  min-height: 3.5rem;
+}
+
+.crm-compose__bar {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.crm-compose__bar > .crm-send,
+.crm-compose__bar > .btn {
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 1.25rem;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+}
+
+.crm-send svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* ===== Composer card: tabs + channel + template on top, message in the middle, attach + send at the bottom ===== */
+.crm-inbox__conv .crm-msgpanel__composer,
+.crm-msgpanel__composer {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--crm-border);
+  border-radius: 1rem;
+  background: var(--crm-surface);
+}
+
+.crm-composer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.crm-composer__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-composer__opts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.crm-composer__opts .crm-form-field {
+  margin: 0;
+}
+
+.crm-composer__channel.form-select {
+  width: auto;
+  min-width: 8.5rem;
+  border-radius: 0.6rem;
+  padding-block: 0.4rem;
+  font-weight: 600;
+}
+
+/* "Use a template" reads as a pill next to the channel menu. */
+.crm-composer__tpl.form-check.form-switch {
+  margin: 0;
+  min-height: 0;
+  gap: 0.6rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.6rem;
+  background: var(--bs-body-bg);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.crm-composer__tpl .form-check-input {
+  width: 2.1rem;
+  height: 1.15rem;
+}
+
+.crm-composer__main {
+  padding: 0.75rem;
+}
+
+.crm-composer__subject {
+  padding: 0.6rem 0.75rem 0;
+}
+
+.crm-composer__error {
+  margin: 0 0.75rem 0.75rem;
+}
+
+/* Reply / Internal note: a small segmented control. */
+.crm-composer__top .crm-inbox__modes {
+  display: inline-flex;
+  gap: 0.15rem;
+  padding: 0.2rem;
+  border: 1px solid var(--crm-border);
+  border-radius: 0.7rem;
+  background: var(--bs-body-bg);
+}
+
+.crm-composer__top .crm-inbox__mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.8rem;
+  border: 0;
+  border-radius: 0.5rem;
+  white-space: nowrap;
+}
+
+.crm-composer__top .crm-inbox__mode.is-active {
+  background: var(--crm-accent-bg);
+  color: var(--crm-text);
+}
+
+/* The message box sits flat inside the card. */
+.crm-composer .crm-compose {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.crm-composer .crm-compose:focus-within {
+  box-shadow: none;
+}
+
+.crm-composer .crm-compose > textarea.form-control {
+  min-height: 5rem;
+  padding: 0.85rem 1rem 0.25rem;
+}
+
+.crm-composer .crm-compose__bar {
+  align-items: center;
+  padding: 0.5rem 0.75rem 0.65rem;
+  border-top: 1px solid var(--crm-border);
+}
+
+.crm-composer .crm-compose__bar > .btn {
+  border-radius: 0.6rem;
+}

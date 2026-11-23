@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Form from 'react-bootstrap/Form';
+import { ArrowReturnLeft, Lock, Send } from 'react-bootstrap-icons';
 import { Button, EmptyState, ErrorState, FormField, LoadingSkeleton, StatusBadge } from '@/components/ui';
 import { AttachPicker } from '@/features/communications/components/AttachPicker';
 import { useAddNote, useLeadActivities } from '@/features/leads/hooks/useLeads';
@@ -16,7 +17,7 @@ export const CHANNELS = [
 const channelLabel = (value) => CHANNELS.find(([k]) => k === value)?.[1] ?? value;
 
 /** Sends one message to a lead: free text or an approved template, over WhatsApp or email. */
-function Composer({ leadId, onSent, replySubject }) {
+function Composer({ leadId, onSent, replySubject, tabs = null }) {
   const send = useSendMessage();
   const [channel, setChannel] = useState('whatsapp');
   const [useTemplate, setUseTemplate] = useState(false);
@@ -59,12 +60,21 @@ function Composer({ leadId, onSent, replySubject }) {
     }
   }
 
+  // In a free-text message the button sits inside the message box; with a template there is no box, so it sits below.
+  const sendButton = (
+    <Button variant="primary" className="crm-send" icon={<Send aria-hidden />} onClick={handleSend} loading={send.isPending}>
+      Send {channelLabel(channel)}
+    </Button>
+  );
+
   return (
-    <div className="crm-stack crm-stack--sm">
-      <div className="crm-grid crm-grid--sm">
-        <div className="crm-col-sm-4">
-          <FormField label="Channel" className="crm-form-field--flush">
+    <div className="crm-composer">
+      <div className="crm-composer__top">
+        {tabs}
+        <div className="crm-composer__opts">
+          <FormField label="Channel" hideLabel className="crm-form-field--flush">
             <Form.Select
+              className="crm-composer__channel"
               value={channel}
               onChange={(e) => {
                 setChannel(e.target.value);
@@ -81,11 +91,10 @@ function Composer({ leadId, onSent, replySubject }) {
               ))}
             </Form.Select>
           </FormField>
-        </div>
-        <div className="crm-col-sm-8 crm-cluster crm-cluster--bottom crm-cluster--nowrap">
           <Form.Check
             type="switch"
             id={`tpl-${leadId}`}
+            className="crm-composer__tpl"
             label="Use a template"
             checked={useTemplate}
             onChange={(e) => {
@@ -97,7 +106,7 @@ function Composer({ leadId, onSent, replySubject }) {
       </div>
 
       {useTemplate ? (
-        <>
+        <div className="crm-composer__main crm-stack crm-stack--sm">
           <FormField label="Template" className="crm-form-field--flush">
             <Form.Select value={templateId} onChange={(e) => setTemplateId(e.target.value)} disabled={templates.isLoading}>
               <option value="">{templates.isLoading ? 'Loading…' : 'Choose a template'}</option>
@@ -109,37 +118,45 @@ function Composer({ leadId, onSent, replySubject }) {
             </Form.Select>
           </FormField>
           {chosen ? <div className="crm-small crm-muted crm-prewrap">{chosen.subject ? `${chosen.subject}\n` : ''}{chosen.body}</div> : null}
-        </>
+          {channel === 'email' ? <AttachPicker key={channel} leadId={leadId} channel={channel} value={attachmentIds} onChange={setAttachmentIds} /> : null}
+          {error ? (
+            <div className="alert alert-danger crm-alert-tight crm-flush" role="alert">
+              {error}
+            </div>
+          ) : null}
+          <div className="crm-actions-end">{sendButton}</div>
+        </div>
       ) : (
         <>
           {channel === 'email' ? (
-            <FormField label="Subject" className="crm-form-field--flush">
-              <Form.Control value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} />
+            <FormField label="Subject" hideLabel className="crm-form-field--flush crm-composer__subject">
+              <Form.Control value={subject} maxLength={200} placeholder="Subject" onChange={(e) => setSubject(e.target.value)} />
             </FormField>
           ) : null}
-          <FormField label="Message" className="crm-form-field--flush">
-            <Form.Control as="textarea" rows={3} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} />
+          <FormField label="Message" hideLabel className="crm-form-field--flush">
+            {(controlProps) => (
+              <div className="crm-compose">
+                <Form.Control {...controlProps} as="textarea" rows={3} value={text} maxLength={2000} placeholder="Type your message…" onChange={(e) => setText(e.target.value)} />
+                <div className="crm-compose__bar">
+                  <AttachPicker key={channel} leadId={leadId} channel={channel} value={attachmentIds} onChange={setAttachmentIds} compact />
+                  {sendButton}
+                </div>
+              </div>
+            )}
           </FormField>
+          {error ? (
+            <div className="alert alert-danger crm-alert-tight crm-flush crm-composer__error" role="alert">
+              {error}
+            </div>
+          ) : null}
         </>
       )}
-
-      {channel === 'email' || !useTemplate ? <AttachPicker key={channel} leadId={leadId} channel={channel} value={attachmentIds} onChange={setAttachmentIds} /> : null}
-      {error ? (
-        <div className="alert alert-danger crm-alert-tight crm-flush" role="alert">
-          {error}
-        </div>
-      ) : null}
-      <div className="crm-actions-end">
-        <Button variant="primary" onClick={handleSend} loading={send.isPending}>
-          Send {channelLabel(channel)}
-        </Button>
-      </div>
     </div>
   );
 }
 
 /** An internal note: stored on the lead, shown in this thread, and never sent to the customer. */
-function NoteComposer({ leadId, onAdded }) {
+function NoteComposer({ leadId, onAdded, tabs = null }) {
   const addNote = useAddNote();
   const [text, setText] = useState('');
   const [visibility, setVisibility] = useState('team');
@@ -158,7 +175,9 @@ function NoteComposer({ leadId, onAdded }) {
   }
 
   return (
-    <div className="crm-stack crm-stack--sm">
+    <div className="crm-composer">
+      <div className="crm-composer__top">{tabs}</div>
+      <div className="crm-composer__main crm-stack crm-stack--sm">
       <FormField label="Internal note" className="crm-form-field--flush" help="Not sent to the customer.">
         <Form.Control as="textarea" rows={3} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} />
       </FormField>
@@ -176,6 +195,7 @@ function NoteComposer({ leadId, onAdded }) {
           {error}
         </div>
       ) : null}
+      </div>
     </div>
   );
 }
@@ -192,6 +212,14 @@ export function MessagePanel({ leadId, canSend, readOnly = false, onMessage, int
   const resend = useResendMessage();
   const [resending, setResending] = useState(null);
   const { mutate: markAsRead } = markRead;
+  const threadRef = useRef(null);
+  const shownCount = (messages.data?.data?.length ?? 0) + (activities.data?.data?.length ?? 0);
+
+  // Show the latest message when a conversation opens or a new one arrives.
+  useEffect(() => {
+    const el = threadRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [leadId, shownCount]);
 
   // Opening the conversation marks it read; a reply that arrives while it is open (live, over the socket) is read at
   // once too, so the unread badge never counts a message the person is looking at.
@@ -234,7 +262,7 @@ export function MessagePanel({ leadId, canSend, readOnly = false, onMessage, int
       ...notes.map((n) => ({ kind: 'note', at: new Date(n.occurredAt).getTime(), n })),
     ].sort((x, y) => x.at - y.at);
     body = (
-      <div className="crm-thread" role="log" aria-label="Messages">
+      <div className="crm-thread" role="log" ref={threadRef} aria-label="Messages">
         {items.map((item) => {
           if (item.kind === 'note') {
             const n = item.n;
@@ -297,22 +325,30 @@ export function MessagePanel({ leadId, canSend, readOnly = false, onMessage, int
   const lastEmail = (messages.data?.data ?? []).find((m) => m.channel === 'email' && m.subject);
   const replySubject = lastEmail ? `Re: ${lastEmail.subject.replace(/^(re:\s*)+/i, '')}`.slice(0, 200) : '';
   const showNoteTab = internalNotes && canNote && !readOnly;
+  const tabs = showNoteTab ? (
+    <div className="crm-inbox__modes" role="tablist" aria-label="Reply or add a note">
+      {[
+        ['reply', 'Reply', ArrowReturnLeft],
+        ['note', 'Internal note', Lock],
+      ].map(([key, label, Icon]) => (
+        <button key={key} type="button" role="tab" aria-selected={mode === key} className={`crm-inbox__mode ${mode === key ? 'is-active' : ''}`} onClick={() => setMode(key)}>
+          <Icon aria-hidden /> {label}
+        </button>
+      ))}
+    </div>
+  ) : null;
+  const composer =
+    showNoteTab && mode === 'note' ? (
+      <NoteComposer leadId={leadId} onAdded={onMessage} tabs={tabs} />
+    ) : canSend && !readOnly ? (
+      <Composer leadId={leadId} onSent={onMessage} replySubject={replySubject} tabs={tabs} />
+    ) : tabs ? (
+      <div className="crm-composer__top">{tabs}</div>
+    ) : null;
   return (
-    <div className="crm-stack">
+    <div className="crm-stack crm-msgpanel">
       {body}
-      {showNoteTab ? (
-        <div className="crm-inbox__modes" role="tablist" aria-label="Reply or add a note">
-          {[
-            ['reply', 'Reply'],
-            ['note', 'Internal note'],
-          ].map(([key, label]) => (
-            <button key={key} type="button" role="tab" aria-selected={mode === key} className={`crm-inbox__mode ${mode === key ? 'is-active' : ''}`} onClick={() => setMode(key)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-      {showNoteTab && mode === 'note' ? <NoteComposer leadId={leadId} onAdded={onMessage} /> : canSend && !readOnly ? <Composer leadId={leadId} onSent={onMessage} replySubject={replySubject} /> : null}
+      <div className="crm-msgpanel__composer">{composer}</div>
     </div>
   );
 }

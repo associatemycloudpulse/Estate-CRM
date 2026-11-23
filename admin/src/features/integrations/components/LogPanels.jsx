@@ -44,7 +44,7 @@ export function DeliveryLogsPanel() {
           <option value="whatsapp">WhatsApp</option>
           <option value="email">Email</option>
         </Form.Select>
-        <Form.Check type="switch" id="log-failures-only" label="Failures and retries only" checked={failuresOnly} onChange={(e) => { setFailuresOnly(e.target.checked); setPage(1); }} />
+        <Form.Check type="switch" className="crm-filter-switch" id="log-failures-only" label="Failures and retries only" checked={failuresOnly} onChange={(e) => { setFailuresOnly(e.target.checked); setPage(1); }} />
       </div>
       <DataTable
         caption="Delivery log"

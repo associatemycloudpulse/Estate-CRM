@@ -374,6 +374,7 @@ export function LeadPipelinePage() {
           <Form.Check
             type="switch"
             id="pipeline-stalled"
+            className="crm-filter-switch"
             label="Stalled only"
             checked={filters.stalled}
             onChange={(e) => setFilters((f) => ({ ...f, stalled: e.target.checked }))}
