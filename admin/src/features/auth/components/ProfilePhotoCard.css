@@ -14,3 +14,111 @@
   gap: var(--crm-space-2);
   min-width: 0;
 }
+
+/* Profile overview: a ring around the photo, then who this is, then the buttons. */
+.crm-photo-card .crm-avatar {
+  box-shadow: 0 0 0 3px var(--crm-surface), 0 0 0 5px var(--crm-accent-solid);
+}
+
+.crm-photo-card__who {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.crm-photo-card__name {
+  font-family: var(--crm-font-display);
+  font-size: 1.25rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.crm-photo-card__email {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--crm-text-muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.crm-photo-card__verified {
+  padding: 0.05rem 0.55rem;
+  border-radius: 999px;
+  background: var(--crm-success-bg, var(--crm-accent-bg));
+  color: var(--crm-success-text, var(--crm-accent-text));
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* ---- Photo card, as a profile header: big ringed photo with a camera badge, name + Verified, email, button ---- */
+.crm-photo-card {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--crm-space-5, 1.25rem);
+}
+
+@media (max-width: 420px) {
+  .crm-photo-card {
+    flex-wrap: wrap;
+  }
+}
+
+.crm-photo-card__avatar {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.crm-photo-card__camera {
+  position: absolute;
+  right: 0.15rem;
+  bottom: 0.15rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 2px solid var(--crm-surface);
+  border-radius: 50%;
+  background: var(--crm-accent-solid);
+  color: var(--crm-accent-on-solid);
+  line-height: 0;
+}
+
+.crm-photo-card__camera svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.crm-photo-card__namerow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.crm-photo-card__name {
+  font-size: 1.4rem;
+}
+
+.crm-photo-card__email {
+  font-size: 0.95rem;
+}
+
+.crm-photo-card__verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.crm-photo-card__verified svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.crm-photo-card .crm-avatar {
+  box-shadow: 0 0 0 4px var(--crm-surface), 0 0 0 6px var(--crm-accent-solid);
+}
+

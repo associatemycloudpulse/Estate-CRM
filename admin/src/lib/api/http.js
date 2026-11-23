@@ -27,6 +27,14 @@ function csrfToken() {
   }
 }
 
+/**
+ * True when this browser could hold a refresh session: the refresh call needs the CSRF token the server hands out at sign-in,
+ * so with none there is nothing to restore and no point asking the server (it would only answer 401).
+ */
+export function hasSessionHint() {
+  return Boolean(csrfToken());
+}
+
 function rememberCsrf(body) {
   try {
     const token = body?.data?.csrfToken;
@@ -78,7 +86,10 @@ async function refreshAccessToken() {
       if (!response.ok) {
         clearAccessToken();
         // Only a refused refresh (401) ends the session. A rate limit or a server error is temporary.
-        if (response.status === 401) notifySessionExpired(body?.details?.reason);
+        if (response.status === 401) {
+          forgetCsrf(); // the session is gone for good: the next page load need not ask again
+          notifySessionExpired(body?.details?.reason);
+        }
         throw new ApiError(body?.message || 'Session expired', { status: response.status, code: body?.code, details: body?.details });
       }
       const token = body?.data?.accessToken ?? body?.accessToken;

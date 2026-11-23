@@ -13,7 +13,7 @@ describe('ThemeSettingsPage', () => {
     expect(screen.getByRole('button', { name: /Espresso & Copper/ })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: /Cobalt & Ochre/ })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: /Pine & Terracotta/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Apply theme' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
   });
 
   it('only changes the app theme after Apply is pressed, and Reset throws the choice away', async () => {
@@ -24,11 +24,11 @@ describe('ThemeSettingsPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(screen.getByRole('button', { name: /Espresso & Copper/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Apply theme' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
 
     await userEvent.click(screen.getByRole('button', { name: /Pine & Terracotta/ }));
     await userEvent.click(screen.getByRole('button', { name: /^Dark/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Apply theme' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(useUiStore.getState().themeId).toBe('pine-dark');
     expect(await screen.findByText('Theme applied.')).toBeInTheDocument();
   });
@@ -52,7 +52,7 @@ describe('ThemeSettingsPage: custom colours', () => {
     await userEvent.click(screen.getByRole('button', { name: /Custom colours/ }));
     expect(screen.getByLabelText('Main colour picker')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Starting colours' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Apply theme' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled();
   });
 
   it('shows a live readability check for light and dark, whatever colour is chosen', async () => {
@@ -91,7 +91,7 @@ describe('ThemeSettingsPage: custom colours', () => {
     const second = screen.getByLabelText('Second colour');
     await userEvent.clear(second);
     await userEvent.type(second, '#0f766e');
-    await userEvent.click(screen.getByRole('button', { name: 'Apply theme' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(useUiStore.getState().customColors).toEqual({ accent: '#7c3aed', secondary: '#0f766e' });
   });
 
@@ -101,7 +101,7 @@ describe('ThemeSettingsPage: custom colours', () => {
     expect(useUiStore.getState().themeId).toBe('espresso-light');
     expect(useUiStore.getState().customColors).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: /^Dark/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Apply theme' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(useUiStore.getState().themeId).toBe('custom-dark');
     expect(useUiStore.getState().customColors).toEqual({ accent: '#1d5fb8', secondary: null });
     expect(window.localStorage.getItem('estate-crm-theme')).toBe('custom-dark');
@@ -114,12 +114,12 @@ describe('ThemeSettingsPage: custom colours', () => {
     renderWithProviders(<ThemeSettingsPage />);
     expect(screen.getByRole('button', { name: /Custom colours/ })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByLabelText('Main colour')).toHaveValue('#c2410c');
-    expect(screen.getByRole('button', { name: 'Apply theme' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Violet' }));
-    expect(screen.getByRole('button', { name: 'Apply theme' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled();
     await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(screen.getByLabelText('Main colour')).toHaveValue('#c2410c');
-    expect(screen.getByRole('button', { name: 'Apply theme' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
   });
 });
 

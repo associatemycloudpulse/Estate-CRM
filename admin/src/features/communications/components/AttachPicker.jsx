@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import Form from 'react-bootstrap/Form';
-import { FileEarmark, Folder, Paperclip, Upload } from 'react-bootstrap-icons';
+import { FileEarmark, Paperclip, Upload } from 'react-bootstrap-icons';
 import { Button } from '@/components/ui';
 import { ACCEPT, MAX_BYTES } from '@/features/leads/components/AttachmentsPanel';
 import { useLeadAttachments, useUploadAttachment } from '@/features/leads/hooks/useLeads';
@@ -75,11 +75,6 @@ export function AttachPicker({ leadId, value, onChange, channel = 'email', compa
                 {compact ? 'Attach' : 'Upload a file'}
               </Button>
             </>
-          ) : null}
-          {compact ? (
-            <span className="crm-attach__chip" title={hint}>
-              <Folder aria-hidden /> Lead files ({list.length})
-            </span>
           ) : null}
           {chosen ? (
             <span className="crm-attach__count" aria-live="polite">

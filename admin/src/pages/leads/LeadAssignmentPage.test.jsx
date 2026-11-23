@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/http';
@@ -58,52 +58,41 @@ describe('LeadAssignmentPage (Part 7)', () => {
     expect(await screen.findByText(/something went wrong/i)).toBeInTheDocument();
   });
 
-  it('keeps Assign disabled until leads are selected, and supports select-all', async () => {
+  it('lists ID, lead, source, priority and waiting time, with an Assign menu on every row and no selection boxes', async () => {
     renderWithProviders(<LeadAssignmentPage />);
     await screen.findByText('Anita Rao');
-    const assign = screen.getByRole('button', { name: /^assign selected/i });
-    expect(assign).toBeDisabled();
-
-    await userEvent.click(screen.getByLabelText('Select Anita Rao'));
-    expect(screen.getByRole('button', { name: 'Assign selected (1)' })).toBeEnabled();
-    await userEvent.click(screen.getByLabelText('Select all leads on this page'));
-    expect(screen.getByRole('button', { name: 'Assign selected (3)' })).toBeEnabled();
-    await userEvent.click(screen.getByLabelText('Select all leads on this page'));
-    expect(screen.getByRole('button', { name: /^assign selected$/i })).toBeDisabled();
+    expect(screen.getByRole('columnheader', { name: 'ID' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Assign' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Assign Anita Rao' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Assign Bharat Singh' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Assign Chitra Nair' })).toBeInTheDocument();
   });
 
-  it('bulk-assigns the selected leads and reports what was skipped', async () => {
-    leadsApi.bulkAssign.mockResolvedValue({ data: { assigned: 2, skipped: [{ id: 'l3', reason: 'already_assigned' }] } });
+  it('assigns that one lead from its own agent menu', async () => {
+    leadsApi.bulkAssign.mockResolvedValue({ data: { assigned: 1, skipped: [] } });
     renderWithProviders(<LeadAssignmentPage />);
     await screen.findByText('Anita Rao');
-    await userEvent.click(screen.getByLabelText('Select Anita Rao'));
-    await userEvent.click(screen.getByLabelText('Select Bharat Singh'));
-    await userEvent.click(screen.getByLabelText('Select Chitra Nair'));
-    await userEvent.click(screen.getByRole('button', { name: 'Assign selected (3)' }));
-
-    const dialog = await screen.findByRole('dialog');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Assign' }));
-    expect(await within(dialog).findByText('Choose who should own this lead')).toBeInTheDocument();
-    expect(leadsApi.bulkAssign).not.toHaveBeenCalled();
-
-    await within(dialog).findByRole('option', { name: /Meera/ });
-    await userEvent.selectOptions(within(dialog).getByLabelText(/assign to/i), 'u1');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Assign' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Assign Bharat Singh' }));
+    await userEvent.click(await screen.findByText(/^Meera/, { selector: '.dropdown-item' }));
     await waitFor(() => expect(leadsApi.bulkAssign).toHaveBeenCalledTimes(1));
-    expect(leadsApi.bulkAssign.mock.calls[0][0]).toEqual({ leadIds: ['l1', 'l2', 'l3'], ownerId: 'u1', reason: undefined });
-    expect(await screen.findByText(/Assigned 2 lead\(s\)\. Skipped 1: already assigned/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^assign selected$/i })).toBeDisabled(); // selection cleared
+    expect(leadsApi.bulkAssign.mock.calls[0][0]).toEqual({ leadIds: ['l2'], ownerId: 'u1' });
+    expect(await screen.findByText('Assigned Bharat Singh.')).toBeInTheDocument();
   });
 
-  it('shows a server error inside the dialog', async () => {
+  it('reports when the lead was skipped', async () => {
+    leadsApi.bulkAssign.mockResolvedValue({ data: { assigned: 0, skipped: [{ id: 'l1', reason: 'already_assigned' }] } });
+    renderWithProviders(<LeadAssignmentPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Assign Anita Rao' }));
+    await userEvent.click(await screen.findByText(/^Meera/, { selector: '.dropdown-item' }));
+    expect(await screen.findByText(/Assigned 0 lead\(s\)\. Skipped 1: already assigned/)).toBeInTheDocument();
+  });
+
+  it('shows a server error as a toast', async () => {
     leadsApi.bulkAssign.mockRejectedValue(new ApiError('Choose an active user from your company', { status: 422 }));
     renderWithProviders(<LeadAssignmentPage />);
-    await userEvent.click(await screen.findByLabelText('Select Anita Rao'));
-    await userEvent.click(screen.getByRole('button', { name: 'Assign selected (1)' }));
-    const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('option', { name: /Meera/ });
-    await userEvent.selectOptions(within(dialog).getByLabelText(/assign to/i), 'u1');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Assign' }));
-    expect(await within(dialog).findByText('Choose an active user from your company')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Assign Anita Rao' }));
+    await userEvent.click(await screen.findByText(/^Meera/, { selector: '.dropdown-item' }));
+    expect(await screen.findByText('Choose an active user from your company')).toBeInTheDocument();
   });
 });

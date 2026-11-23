@@ -218,7 +218,7 @@
   margin-top: 0.5rem;
 }
 
-/* Compact picker in the message box footer: [Attach] [Lead files (n)] */
+/* Compact picker in the message box footer */
 .crm-attach--compact .crm-attach__head {
   justify-content: flex-start;
 }
@@ -239,17 +239,4 @@
 .crm-attach--compact .crm-attach__upload:hover {
   background: var(--bs-tertiary-bg);
   color: var(--bs-body-color);
-}
-
-.crm-attach__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0.7rem;
-  border: 1px solid var(--bs-border-color);
-  border-radius: 0.5rem;
-  background: var(--bs-tertiary-bg);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
 }

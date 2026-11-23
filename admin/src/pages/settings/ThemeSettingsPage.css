@@ -1,3 +1,11 @@
+.crm-theme-actions {
+  gap: var(--crm-space-2);
+}
+
+.crm-theme-actions .btn {
+  min-width: 6.5rem;
+}
+
 /* Equal cards: fixed width range, same height, previews share one 16:9 shape instead of stretching with the row. */
 .crm-theme-grid {
   display: grid;

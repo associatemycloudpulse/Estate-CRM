@@ -11,7 +11,7 @@ import { recordPrice, recordStatusEvent } from './property-history.service.js';
 
 const SORTABLE = ['title', 'unitNumber', 'priceMinor', 'createdAt', 'status', 'bedrooms'];
 const HELD = ['reserved', 'booked', 'sold'];
-const POPULATE = [{ path: 'projectId', select: 'name slug address.city' }];
+const POPULATE = [{ path: 'projectId', select: 'name slug address.city projectType' }];
 
 const notFound = () => new AppError('Property not found', { status: 404, code: 'NOT_FOUND' });
 const invalid = (path, message) =>
@@ -23,6 +23,7 @@ export function serializeProperty(p, { withHistory = false } = {}) {
     id: p._id.toString(),
     projectId: (project?._id ?? p.projectId)?.toString() ?? null,
     projectName: project?.name ?? null,
+    projectType: project?.projectType ?? null,
     unitNumber: p.unitNumber ?? null,
     title: p.title,
     slug: p.slug,

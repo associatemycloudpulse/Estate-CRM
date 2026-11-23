@@ -5,14 +5,23 @@ import { Button } from '@/components/ui/Button';
 import { FormField } from '@/components/forms/FormField';
 import { PasswordInput } from '@/components/forms/PasswordInput';
 import { ROUTES } from '@/constants/routePaths';
+import { useToast } from '@/hooks/useToast';
 import { login } from '@/lib/auth/session';
 import { safeReturnPath } from '@/lib/permissions/returnPath';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function welcomeName(user) {
+  const name = user?.name || user?.fullName || [user?.firstName, user?.lastName].filter(Boolean).join(' ');
+  if (name?.trim()) return name.trim().split(/\s+/)[0];
+  if (user?.email) return user.email.split('@')[0];
+  return '';
+}
+
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const toast = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -31,7 +40,9 @@ export function LoginPage() {
     if (Object.keys(found).length) return;
     setLoading(true);
     try {
-      await login({ email: email.trim(), password });
+      const user = await login({ email: email.trim(), password });
+      const first = welcomeName(user);
+      toast.success(first ? `Welcome back, ${first}!` : 'Welcome back!');
       navigate(safeReturnPath(location.state?.from), { replace: true });
     } catch (err) {
       setError(
@@ -46,7 +57,21 @@ export function LoginPage() {
 
   return (
     <Form onSubmit={handleSubmit} className="crm-stack" noValidate>
-      <h1 className="crm-auth__title crm-auth__title--center">Login</h1>
+      <p className="crm-auth__brand">
+        <img
+          src="/icons/icon-64.png"
+          srcSet="/icons/icon-64.png 1x, /icons/icon-128.png 2x"
+          width="36"
+          height="36"
+          alt=""
+          aria-hidden="true"
+        />
+        <span>Estate CRM</span>
+      </p>
+      <div className="crm-auth__header">
+        <h1 className="crm-auth__title">Login</h1>
+       {/* <p className="crm-auth__subtitle">Please enter your details</p> */}
+      </div>
       <FormField label="Work email" required error={fieldErrors.email}>
         <Form.Control
           type="email"
@@ -68,6 +93,9 @@ export function LoginPage() {
           }}
         />
       </FormField>
+      <div className="crm-auth__forgot">
+        <Link to={ROUTES.forgotPassword}>Forgot password?</Link>
+      </div>
       {location.state?.notice && !error ? (
         <div className="crm-success" role="status">
           {location.state.notice}
@@ -78,12 +106,9 @@ export function LoginPage() {
           {error}
         </div>
       ) : null}
-      <Button type="submit" variant="primary" loading={loading}>
+      <Button type="submit" variant="primary" className="crm-auth__submit" loading={loading}>
         Sign in
       </Button>
-      <Link to={ROUTES.forgotPassword} className="crm-small">
-        Forgot password?
-      </Link>
     </Form>
   );
 }

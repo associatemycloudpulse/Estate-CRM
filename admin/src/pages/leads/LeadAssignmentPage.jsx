@@ -1,6 +1,6 @@
 ﻿import { useState } from 'react';
 import Card from 'react-bootstrap/Card';
-import Form from 'react-bootstrap/Form';
+import Dropdown from 'react-bootstrap/Dropdown';
 import Table from 'react-bootstrap/Table';
 import { Link } from 'react-router-dom';
 import {
@@ -14,10 +14,9 @@ import {
   StatusBadge,
 } from '@/components/ui';
 import { companySettingsPath, leadDetailPath } from '@/constants/routePaths';
-import { blockedLabel } from '@/features/agents/agentFormat';
+import { blockedLabel, workloadLabel } from '@/features/agents/agentFormat';
 import { WorkloadBar } from '@/features/agents/components/WorkloadBar';
 import { useAgentWorkload } from '@/features/agents/hooks/useAgents';
-import { AssignModal } from '@/features/leads/components/AssignModal';
 import { useBulkAssign, useLeads, useUserOptions } from '@/features/leads/hooks/useLeads';
 import { useLookups } from '@/features/settings/hooks/useSettings';
 import './LeadAssignmentPage.css';
@@ -36,12 +35,10 @@ const SKIP_TEXT = {
   reassign_forbidden: 'you cannot reassign it',
 };
 
-/** The unassigned queue: tick leads, pick an agent, assign in bulk. In automatic mode this holds only leads nobody could take. */
+/** The unassigned queue: each lead has its own Assign menu (pick an agent). In automatic mode this holds only leads nobody could take. */
 export function LeadAssignmentPage() {
   const permissions = useAuthStore((s) => s.permissions);
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState(() => new Set());
-  const [assigning, setAssigning] = useState(false);
   const { notice, show, clear } = useNotice();
 
   const queue = useLeads({ unassigned: true, archived: 'exclude', page, limit: PAGE_SIZE, sort: 'createdAt' });
@@ -52,41 +49,35 @@ export function LeadAssignmentPage() {
 
   const mode = lookups.data?.data.assignmentMode;
   const rows = queue.data?.data ?? [];
-  const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
+  const ownerList = owners.data?.data ?? [];
+  const byId = new Map((workload.data?.data.agents ?? []).map((a) => [a.id, a.workload]));
 
-  function toggle(id) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  function toggleAll() {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (allSelected) rows.forEach((r) => next.delete(r.id));
-      else rows.forEach((r) => next.add(r.id));
-      return next;
-    });
-  }
-
-  async function handleAssign(choice) {
-    const res = await bulkAssign.mutateAsync({ ...choice, leadIds: [...selected] });
-    const { assigned, skipped } = res.data;
-    setAssigning(false);
-    setSelected(new Set());
-    show(
-      skipped.length
-        ? `Assigned ${assigned} lead(s). Skipped ${skipped.length}: ${[...new Set(skipped.map((s) => SKIP_TEXT[s.reason] ?? s.reason))].join(', ')}.`
-        : `Assigned ${assigned} lead${assigned === 1 ? '' : 's'}.`,
-    );
+  async function handleAssign(lead, ownerId, { allowUnavailable = false } = {}) {
+    try {
+      const res = await bulkAssign.mutateAsync({
+        ownerId,
+        leadIds: [lead.id],
+        ...(allowUnavailable ? { allowUnavailable: true } : {}),
+      });
+      const { assigned, skipped } = res.data;
+      show(
+        skipped.length
+          ? `Assigned ${assigned} lead(s). Skipped ${skipped.length}: ${[...new Set(skipped.map((s) => SKIP_TEXT[s.reason] ?? s.reason))].join(', ')}.`
+          : `Assigned ${lead.name}.`,
+      );
+    } catch (error) {
+      if (error.code === 'AGENT_UNAVAILABLE') {
+        const ok = window.confirm(`${error.message.replace(/\s*Confirm to assign anyway\.?$/, '')}\n\nAssign anyway?`);
+        if (ok) return handleAssign(lead, ownerId, { allowUnavailable: true });
+        return;
+      }
+      show(error.message || 'Could not assign the lead.', 'danger');
+    }
   }
 
   let body;
   if (queue.isLoading) {
-    body = <LoadingSkeleton variant="table" count={5} columns={5} label="Loading unassigned leads" />;
+    body = <LoadingSkeleton variant="table" count={5} columns={6} label="Loading unassigned leads" />;
   } else if (queue.isError) {
     body = (
       <ErrorState
@@ -109,46 +100,71 @@ export function LeadAssignmentPage() {
   } else {
     body = (
       <>
+        <Card className="crm-queue-card">
         <div className="table-responsive">
-          <Table hover className="crm-table">
+          <Table hover className="crm-table crm-queue">
             <thead>
               <tr>
-                <th scope="col" className="crm-col-check">
-                  <Form.Check type="checkbox" aria-label="Select all leads on this page" checked={allSelected} onChange={toggleAll} />
-                </th>
+                <th scope="col">ID</th>
                 <th scope="col">Lead</th>
                 <th scope="col">Source</th>
                 <th scope="col">Priority</th>
                 <th scope="col">Waiting since</th>
+                <th scope="col" className="crm-queue__assign">
+                  Assign
+                </th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((lead) => (
-                <tr key={lead.id}>
-                  <td>
-                    <Form.Check
-                      type="checkbox"
-                      aria-label={`Select ${lead.name}`}
-                      checked={selected.has(lead.id)}
-                      onChange={() => toggle(lead.id)}
-                    />
-                  </td>
-                  <td>
-                    <Link to={leadDetailPath(lead.id)} className="crm-strong crm-link">
-                      {lead.name}
-                    </Link>
-                    <div className="crm-small crm-muted">{lead.leadCode}</div>
-                  </td>
-                  <td>{lead.sourceName ?? '—'}</td>
-                  <td>
-                    <StatusBadge domain="leadPriority" value={lead.priority} size="sm" />
-                  </td>
-                  <td className="crm-muted">{formatDate(lead.createdAt)}</td>
-                </tr>
-              ))}
+              {rows.map((lead) => {
+                const [day, time] = formatDate(lead.createdAt).split(', ');
+                return (
+                  <tr key={lead.id}>
+                    <td className="crm-muted crm-nowrap">{lead.leadCode}</td>
+                    <td>
+                      <Link to={leadDetailPath(lead.id)} className="crm-strong crm-link">
+                        {lead.name}
+                      </Link>
+                    </td>
+                    <td>{lead.sourceName ?? '—'}</td>
+                    <td>
+                      <StatusBadge domain="leadPriority" value={lead.priority} size="sm" />
+                    </td>
+                    <td className="crm-nowrap">
+                      <div>{day}</div>
+                      {time ? <div className="crm-small crm-muted">{time}</div> : null}
+                    </td>
+                    <td className="crm-queue__assign">
+                      <Dropdown align="end">
+                        <Dropdown.Toggle size="sm" variant="outline-secondary" id={`assign-${lead.id}`} aria-label={`Assign ${lead.name}`} disabled={bulkAssign.isPending || !ownerList.length}>
+                          Assign
+                        </Dropdown.Toggle>
+                        <Dropdown.Menu className="crm-assign-bar__menu">
+                          {!ownerList.length ? (
+                            <Dropdown.Item disabled>No agents available</Dropdown.Item>
+                          ) : (
+                            ownerList.map((o) => {
+                              const load = byId.get(o.id);
+                              const blocked = load && !load.canTakeLeads ? blockedLabel(load.blockedReason) : null;
+                              const detail = load ? `${workloadLabel(load)}${blocked ? ` · ${blocked}` : ''}` : o.roleName || '';
+                              return (
+                                <Dropdown.Item key={o.id} onClick={() => handleAssign(lead, o.id)} disabled={bulkAssign.isPending}>
+                                  {o.name}
+                                  {detail ? ` — ${detail}` : ''}
+                                </Dropdown.Item>
+                              );
+                            })
+                          )}
+                        </Dropdown.Menu>
+                      </Dropdown>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </Table>
         </div>
+        </Card>
         <Pagination meta={queue.data.meta} onPageChange={setPage} className="crm-mt-3" />
       </>
     );
@@ -236,28 +252,7 @@ export function LeadAssignmentPage() {
         )}
       </Card>
 
-      <div className="crm-cluster">
-        <Button variant="primary" disabled={selected.size === 0} onClick={() => setAssigning(true)}>
-          Assign selected{selected.size ? ` (${selected.size})` : ''}
-        </Button>
-        {selected.size ? (
-          <Button variant="link" onClick={() => setSelected(new Set())}>
-            Clear selection
-          </Button>
-        ) : null}
-      </div>
-
       {body}
-
-      {assigning ? (
-        <AssignModal
-          title={`Assign ${selected.size} lead${selected.size === 1 ? '' : 's'}`}
-          description="They all go to the same person. You can reassign any lead later."
-          owners={owners.data?.data ?? []}
-          onClose={() => setAssigning(false)}
-          onSubmit={handleAssign}
-        />
-      ) : null}
     </div>
   );
 }

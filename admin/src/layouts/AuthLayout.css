@@ -1,42 +1,232 @@
+/* Centered auth card over a lightly blurred real-estate hero. */
+
 .crm-auth-layout {
+  position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
+  overflow: hidden;
   padding: var(--crm-space-6);
+  background: var(--crm-canvas);
+  color: var(--crm-text);
+}
+
+.crm-auth-layout__hero {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.crm-auth-layout__hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: blur(8px) saturate(1.05);
+  transform: scale(1.1);
+  animation: crm-auth-hero-pan 18s ease-in-out infinite alternate;
+}
+
+.crm-auth-layout__hero-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 90% 80% at 50% 42%,
+      color-mix(in srgb, var(--crm-canvas) 18%, transparent) 0%,
+      color-mix(in srgb, var(--crm-canvas) 48%, transparent) 65%,
+      color-mix(in srgb, var(--crm-canvas) 68%, transparent) 100%
+    );
+}
+
+:root[data-mode='dark'] .crm-auth-layout__hero-veil {
+  background:
+    radial-gradient(
+      ellipse 90% 80% at 50% 42%,
+      color-mix(in srgb, var(--crm-canvas) 22%, transparent) 0%,
+      color-mix(in srgb, var(--crm-canvas) 55%, transparent) 68%,
+      color-mix(in srgb, var(--crm-canvas) 75%, transparent) 100%
+    );
+}
+
+.crm-auth-layout__stage {
+  position: relative;
+  z-index: 1;
+  width: min(420px, 100%);
 }
 
 .crm-auth-layout__panel {
-  width: min(420px, 100%);
-  padding: var(--crm-space-6);
-  border: 1px solid var(--crm-border);
-  border-radius: var(--crm-radius-xl);
-  background: var(--crm-surface);
-  box-shadow: var(--crm-shadow-md);
+  width: 100%;
+  padding: var(--crm-space-8) var(--crm-space-6);
+  border: 1px solid color-mix(in srgb, var(--crm-border-strong) 80%, transparent);
+  border-radius: calc(var(--crm-radius-xl) + 4px);
+  background: color-mix(in srgb, var(--crm-surface-raised) 88%, transparent);
+  backdrop-filter: blur(18px) saturate(1.15);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 8%, transparent) inset,
+    var(--crm-shadow-lg);
+  animation: crm-auth-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.crm-auth__eyebrow {
-  margin-bottom: var(--crm-space-2);
+:root[data-mode='dark'] .crm-auth-layout__panel {
+  background: color-mix(in srgb, var(--crm-surface-raised) 82%, transparent);
+  border-color: color-mix(in srgb, var(--crm-border-strong) 65%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 6%, transparent) inset,
+    0 24px 48px -20px rgba(0, 0, 0, 0.55);
 }
 
-.crm-auth__title {
-  margin: 0 0 var(--crm-space-4);
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-
-.crm-auth__title--center {
-  text-align: center;
-}
 .crm-auth__brand {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--crm-space-2);
+  margin: 0 0 var(--crm-space-5);
   font-family: var(--crm-font-display);
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   font-weight: 700;
+  letter-spacing: 0.01em;
   color: var(--crm-text);
 }
 
 .crm-auth__brand img {
   border-radius: var(--crm-radius-md);
+}
+
+.crm-auth__header {
+  text-align: center;
+  margin-bottom: var(--crm-space-5);
+}
+
+.crm-auth__title {
+  margin: 0 0 var(--crm-space-2);
+  font-family: var(--crm-font-display);
+  font-size: 1.625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--crm-text);
+  text-align: center;
+}
+
+.crm-auth__title--center {
+  text-align: center;
+}
+
+.crm-auth__subtitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--crm-text-muted);
+  text-align: center;
+}
+
+.crm-auth__forgot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: calc(var(--crm-space-2) * -1);
+  margin-bottom: var(--crm-space-1);
+}
+
+.crm-auth__forgot a {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  color: var(--crm-text-muted);
+  transition: color 0.15s ease;
+}
+
+.crm-auth__forgot a:hover {
+  color: var(--crm-accent-text);
+}
+
+.crm-auth-layout__panel .form-control {
+  min-height: 2.85rem;
+  border-radius: var(--crm-radius-md);
+  background: color-mix(in srgb, var(--crm-control-bg) 90%, transparent);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.crm-auth-layout__panel .form-control:focus {
+  background: var(--crm-control-bg);
+}
+
+.crm-auth__submit.btn-primary {
+  width: 100%;
+  margin-top: var(--crm-space-3);
+  min-height: 3rem;
+  border-radius: var(--crm-radius-pill);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 22%, transparent) inset,
+    0 10px 22px -10px rgba(var(--crm-accent-solid-rgb), 0.65);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease,
+    filter 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.crm-auth__submit.btn-primary:not(:disabled):not(.disabled):hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 26%, transparent) inset,
+    0 14px 28px -10px rgba(var(--crm-accent-solid-rgb), 0.75);
+  filter: brightness(1.04);
+}
+
+.crm-auth__submit.btn-primary:not(:disabled):not(.disabled):active {
+  transform: translateY(0) scale(0.98);
+}
+
+@keyframes crm-auth-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes crm-auth-hero-pan {
+  from {
+    transform: scale(1.08) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.12) translate3d(-1%, -0.5%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crm-auth-layout__panel,
+  .crm-auth-layout__hero-img {
+    animation: none;
+  }
+
+  .crm-auth-layout__hero-img {
+    transform: scale(1.08);
+  }
+
+  .crm-auth__submit.btn-primary:not(:disabled):not(.disabled):hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .crm-auth-layout {
+    padding: var(--crm-space-4);
+  }
+
+  .crm-auth-layout__panel {
+    padding: var(--crm-space-6) var(--crm-space-5);
+  }
 }

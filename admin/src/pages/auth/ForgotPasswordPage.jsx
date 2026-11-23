@@ -35,7 +35,10 @@ export function ForgotPasswordPage() {
 
   return (
     <Form onSubmit={handleSubmit} className="crm-stack" noValidate>
-      <h2>Forgot password</h2>
+      <div>
+        <h1 className="crm-auth__title">Forgot password</h1>
+        <p className="crm-auth__subtitle">Enter your work email and we will send a reset link</p>
+      </div>
       <FormField label="Work email" required error={fieldError}>
         <Form.Control
           type="email"

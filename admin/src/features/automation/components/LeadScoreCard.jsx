@@ -15,10 +15,10 @@ export function LeadScoreCard({ leadId }) {
   const data = score.data?.data;
 
   return (
-    <Card body>
-      <div className="crm-cluster crm-cluster--between">
+    <Card body className="crm-stack crm-lead-score-card">
+      <div className="crm-cluster crm-cluster--between crm-lead-score-card__head">
         <h2 className="crm-card-title crm-flush">Lead score</h2>
-        <Button size="sm" icon={<ArrowRepeat aria-hidden />} loading={refresh.isPending} onClick={() => refresh.mutate()} aria-label="Recalculate lead score">
+        <Button icon={<ArrowRepeat aria-hidden />} loading={refresh.isPending} onClick={() => refresh.mutate()} aria-label="Recalculate lead score">
           Recalculate
         </Button>
       </div>
@@ -27,15 +27,17 @@ export function LeadScoreCard({ leadId }) {
       ) : score.isError ? (
         <ErrorState error={score.error} onRetry={() => score.refetch()} />
       ) : data ? (
-        <div className="crm-stack crm-stack--sm crm-lead-score">
-          <div className="crm-cluster crm-cluster--between">
+        <div className="crm-stack crm-lead-score">
+          <div className="crm-cluster crm-cluster--between crm-lead-score__summary">
             <span className="crm-lead-score__value crm-mono">
               {data.value}
               <span className="crm-small crm-muted"> / 100</span>
             </span>
             <StatusBadge domain="leadScore" value={data.category} />
           </div>
-          <p className="crm-small crm-muted crm-flush">Advisory only. It does not change the stage or the Hot / Warm / Cold priority.</p>
+          <p className="crm-small crm-muted crm-flush crm-lead-score__note">
+            Advisory only. It does not change the stage or the Hot / Warm / Cold priority.
+          </p>
           <ul className="crm-lead-score__factors">
             {data.factors.map((f) => (
               <li key={f.key} className="crm-lead-score__factor">
@@ -52,7 +54,7 @@ export function LeadScoreCard({ leadId }) {
               </li>
             ))}
           </ul>
-          <span className="crm-small crm-muted">Last updated {formatDate(data.calculatedAt)}</span>
+          <span className="crm-small crm-muted crm-lead-score__updated">Last updated {formatDate(data.calculatedAt)}</span>
         </div>
       ) : null}
     </Card>

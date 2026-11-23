@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Camera, CheckLg, Image, Upload } from 'react-bootstrap-icons';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { Button, ConfirmDialog } from '@/components/ui';
@@ -51,13 +52,35 @@ export function ProfilePhotoCard({ user, onMessage }) {
 
   return (
     <Card body>
-      <h2 className="crm-card-title">Profile photo</h2>
+      <h2 className="crm-card-title crm-card-title--icon">
+        <span className="crm-card-title__icon">
+          <Image aria-hidden />
+        </span>
+        Profile photo
+      </h2>
       <div className="crm-photo-card">
-        <UserAvatar user={user} size="5rem" />
+        <span className="crm-photo-card__avatar">
+          <UserAvatar user={user} size="7.5rem" />
+          {/* A shortcut for the mouse; the "Upload photo" button beside it is the one for keyboards and screen readers. */}
+          <button type="button" className="crm-photo-card__camera" tabIndex={-1} aria-hidden="true" onClick={() => input.current?.click()}>
+            <Camera />
+          </button>
+        </span>
         <div className="crm-photo-card__actions">
+          <div className="crm-photo-card__who">
+            <span className="crm-photo-card__namerow">
+              <strong className="crm-photo-card__name">{user.name}</strong>
+              {user.emailVerifiedAt ? (
+                <span className="crm-photo-card__verified">
+                  <CheckLg aria-hidden /> Verified
+                </span>
+              ) : null}
+            </span>
+            <span className="crm-photo-card__email">{user.email}</span>
+          </div>
           <Form.Control ref={input} type="file" accept={AVATAR_ACCEPT} className="crm-hidden" onChange={handleChange} aria-label="Choose a profile photo" />
           <div className="crm-cluster">
-            <Button variant="primary" onClick={() => input.current?.click()}>
+            <Button variant="primary" icon={<Upload aria-hidden />} onClick={() => input.current?.click()}>
               {hasPhoto ? 'Change photo' : 'Upload photo'}
             </Button>
             {hasPhoto ? (

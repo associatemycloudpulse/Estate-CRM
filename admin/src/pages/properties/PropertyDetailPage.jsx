@@ -9,7 +9,8 @@ import { useCreateBooking } from '@/features/bookings/hooks/useBookings';
 import { useProjectOptions } from '@/features/projects/hooks/useProjects';
 import { PhotoGallery } from '@/features/media/components/PhotoGallery';
 import { ChangePriceModal } from '@/features/properties/components/ChangePriceModal';
-import { PropertyFormModal, typeLabel } from '@/features/properties/components/PropertyFormModal';
+import { PropertyInfoList } from '@/features/properties/components/PropertyInfoList';
+import { PropertyFormModal } from '@/features/properties/components/PropertyFormModal';
 import {
   useArchiveProperty,
   useChangePrice,
@@ -27,15 +28,6 @@ import { formatDate } from '@/lib/utils/format';
 import { formatMoney } from '@/lib/utils/money';
 import { useAuthStore } from '@/store/auth.store';
 import './PropertyDetailPage.css';
-
-function Field({ label, children }) {
-  return (
-    <div className="crm-col-sm-6 crm-col-lg-4">
-      <dt className="crm-small crm-muted crm-normal">{label}</dt>
-      <dd className="crm-flush">{children || '—'}</dd>
-    </div>
-  );
-}
 
 const statusLabel = (s) => s[0].toUpperCase() + s.slice(1);
 const EVENT_LABEL = { created: 'Listed', manual: 'Changed by hand', reserved: 'Reserved by a booking', booked: 'Booking confirmed', sold: 'Deal closed', released: 'Released by a booking' };
@@ -155,28 +147,12 @@ export function PropertyDetailPage() {
         <div className="crm-col-lg-8 crm-stack crm-stack--lg">
           <Card body>
             <h2 className="crm-card-title crm-card-title--spaced">Details</h2>
-            <dl className="crm-grid crm-flush">
-              <Field label="Price">
-                <span className="crm-strong">{formatMoney(p.priceMinor, currency)}</span>
-              </Field>
-              <Field label="Type">{typeLabel(p.type)}</Field>
-              <Field label="For">{p.listingPurpose === 'rent' ? 'Rent' : 'Sale'}</Field>
-              <Field label="Configuration">{p.configuration}</Field>
-              <Field label="Bedrooms / bathrooms">{p.bedrooms != null || p.bathrooms != null ? `${p.bedrooms ?? '—'} / ${p.bathrooms ?? '—'}` : null}</Field>
-              <Field label="Floor">{p.floor != null ? `${p.floor}${p.totalFloors != null ? ` of ${p.totalFloors}` : ''}` : null}</Field>
-              <Field label="Carpet area">{p.area.carpetSqFt ? `${p.area.carpetSqFt} sq ft` : null}</Field>
-              <Field label="Facing">{p.facing ? p.facing.replace('_', '-') : null}</Field>
-              <Field label="City">{p.address.city}</Field>
-              <div className="crm-col-12">
-                <dt className="crm-small crm-muted crm-normal">Amenities</dt>
-                <dd className="crm-flush">{p.amenities.length ? p.amenities.join(', ') : '—'}</dd>
+            <PropertyInfoList property={p} currency={currency} variant="full" showTitle={false} />
+            {p.projectId ? (
+              <div className="crm-mt-3">
+                <Link to={projectDetailPath(p.projectId)}>View project {p.projectName}</Link>
               </div>
-              {p.projectId ? (
-                <div className="crm-col-12">
-                  <Link to={projectDetailPath(p.projectId)}>View project {p.projectName}</Link>
-                </div>
-              ) : null}
-            </dl>
+            ) : null}
           </Card>
 
           <Card body>
@@ -336,7 +312,7 @@ export function PropertyDetailPage() {
       ) : null}
       {dialog === 'book' ? (
         <BookingFormModal
-          property={{ id: p.id, title: p.title, unitNumber: p.unitNumber, priceMinor: p.priceMinor }}
+          property={p}
           currency={currency}
           onClose={() => setDialog(null)}
           onSubmit={async (body) => {

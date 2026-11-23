@@ -129,18 +129,21 @@ export function CampaignEditorPage() {
     }
   }
 
-  async function saveAndExit() {
+  async function saveDraftOnly() {
     try {
       await saveDraft();
       show('Draft saved.');
-      navigate(ROUTES.campaigns);
     } catch (e) {
       setError(e.message);
     }
   }
 
+  function closeEditor() {
+    navigate(ROUTES.campaigns);
+  }
+
   return (
-    <div className="crm-stack crm-stack--lg">
+    <div className={`crm-stack crm-stack--lg crm-campaign-editor${step === 1 ? ' crm-campaign-editor--fit' : ''}`}>
       <PageHeader title={campaignId ? 'Edit campaign' : 'New campaign'} subtitle="Choose who gets what, check it, then send." />
       <ol className="crm-campaign-steps" aria-label="Steps">
         {STEPS.map((label, i) => (
@@ -175,20 +178,23 @@ export function CampaignEditorPage() {
             {error}
           </div>
         ) : null}
-        <div className="crm-cluster crm-cluster--between">
+        <div className="crm-actions-end">
           <div className="crm-cluster">
             <Button onClick={() => setStep((s) => Math.max(s - 1, 0))} disabled={step === 0}>
               Back
             </Button>
-            <Button variant="link" onClick={saveAndExit} disabled={form.name.trim().length < 2}>
-              Save draft and close
+            <Button variant="link" onClick={saveDraftOnly} disabled={form.name.trim().length < 2}>
+              Save draft
             </Button>
+            <Button variant="link" onClick={closeEditor}>
+              Close
+            </Button>
+            {step < STEPS.length - 1 ? (
+              <Button variant="primary" onClick={next} loading={create.isPending || update.isPending}>
+                Next
+              </Button>
+            ) : null}
           </div>
-          {step < STEPS.length - 1 ? (
-            <Button variant="primary" onClick={next} loading={create.isPending || update.isPending}>
-              Next
-            </Button>
-          ) : null}
         </div>
       </Card>
     </div>
