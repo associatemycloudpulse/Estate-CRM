@@ -33,6 +33,7 @@ export const env = {
     absoluteMs: raw.SESSION_ABSOLUTE_HOURS * 60 * 60 * 1000,
     idleMinutes: raw.SESSION_IDLE_MINUTES,
     absoluteHours: raw.SESSION_ABSOLUTE_HOURS,
+    refreshReuseGraceMs: raw.REFRESH_REUSE_GRACE_SECONDS * 1000,
   },
   rateLimit: {
     // Off under tests unless a test builds its own limiter.
