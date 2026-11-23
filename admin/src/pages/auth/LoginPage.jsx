@@ -3,6 +3,7 @@ import Form from 'react-bootstrap/Form';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { FormField } from '@/components/forms/FormField';
+import { PasswordInput } from '@/components/forms/PasswordInput';
 import { ROUTES } from '@/constants/routePaths';
 import { login } from '@/lib/auth/session';
 import { safeReturnPath } from '@/lib/permissions/returnPath';
@@ -58,8 +59,7 @@ export function LoginPage() {
         />
       </FormField>
       <FormField label="Password" required error={fieldErrors.password}>
-        <Form.Control
-          type="password"
+        <PasswordInput
           autoComplete="current-password"
           value={password}
           onChange={(event) => {

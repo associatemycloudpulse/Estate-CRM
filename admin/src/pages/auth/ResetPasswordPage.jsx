@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
+import { PasswordInput } from '@/components/forms/PasswordInput';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { FormField } from '@/components/forms/FormField';
@@ -65,10 +66,10 @@ export function ResetPasswordPage() {
     <Form onSubmit={handleSubmit} className="crm-stack" noValidate>
       <h2>Choose a new password</h2>
       <FormField label="New password" required error={errors.password} help={PASSWORD_HELP}>
-        <Form.Control type="password" autoComplete="new-password" value={values.password} onChange={set('password')} />
+        <PasswordInput autoComplete="new-password" value={values.password} onChange={set('password')} />
       </FormField>
       <FormField label="Confirm new password" required error={errors.confirm}>
-        <Form.Control type="password" autoComplete="new-password" value={values.confirm} onChange={set('confirm')} />
+        <PasswordInput autoComplete="new-password" value={values.confirm} onChange={set('confirm')} />
       </FormField>
       {error ? (
         <div className="crm-danger" role="alert">

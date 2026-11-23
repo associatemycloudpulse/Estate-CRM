@@ -1,6 +1,7 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
+import { PasswordInput } from '@/components/forms/PasswordInput';
 import { Button, FormField, NoticeBanner, PageHeader } from '@/components/ui';
 import { authApi } from '@/features/auth/api/auth.api';
 import { ProfilePhotoCard } from '@/features/auth/components/ProfilePhotoCard';
@@ -100,13 +101,13 @@ function PasswordForm({ onChanged }) {
           </div>
         ) : null}
         <FormField label="Current password" required error={errors.currentPassword} className="crm-form-field--flush">
-          <Form.Control type="password" value={values.currentPassword} onChange={set('currentPassword')} autoComplete="current-password" />
+          <PasswordInput value={values.currentPassword} onChange={set('currentPassword')} autoComplete="current-password" />
         </FormField>
         <FormField label="New password" required error={errors.newPassword} help={PASSWORD_HELP} className="crm-form-field--flush">
-          <Form.Control type="password" value={values.newPassword} onChange={set('newPassword')} autoComplete="new-password" />
+          <PasswordInput value={values.newPassword} onChange={set('newPassword')} autoComplete="new-password" />
         </FormField>
         <FormField label="Confirm new password" required error={errors.confirm} className="crm-form-field--flush">
-          <Form.Control type="password" value={values.confirm} onChange={set('confirm')} autoComplete="new-password" />
+          <PasswordInput value={values.confirm} onChange={set('confirm')} autoComplete="new-password" />
         </FormField>
         <p className="crm-small crm-muted crm-flush">You will be signed out everywhere and asked to sign in again.</p>
         <div>

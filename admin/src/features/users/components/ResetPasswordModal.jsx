@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import Form from 'react-bootstrap/Form';
+import { PasswordInput } from '@/components/forms/PasswordInput';
 import { FormField, Modal } from '@/components/ui';
 import { fieldErrorsFromApi } from '@/lib/api/query';
 
@@ -34,8 +34,7 @@ export function ResetPasswordModal({ user, onClose, onSubmit }) {
         </div>
       ) : null}
       <FormField label="New password" required error={errors.password}>
-        <Form.Control
-          type="password"
+        <PasswordInput
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="new-password"

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
+import { PasswordInput } from '@/components/forms/PasswordInput';
 import { Button, FormField, StatusBadge } from '@/components/ui';
 import { SenderDetails, WebhookHealth } from '@/features/integrations/components/ProviderDetails';
 import { formatDate } from '@/lib/utils/format';
@@ -206,11 +207,10 @@ export function IntegrationCard({ integration, onSave, onTest, onSendTest, onDis
                 {/* Function child: the field wiring (id, aria) must land on the input, not on the wrapper around it. */}
                 {(fieldProps) => (
                   <div className="crm-cluster crm-cluster--nowrap">
-                    <Form.Control
+                    <PasswordInput
                       {...fieldProps}
-                      type="password"
                       autoComplete="new-password"
-                      className="crm-grow"
+                      wrapperClassName="crm-grow"
                       value={secrets[key] ?? ''}
                       placeholder={set && !willClear ? '••••••••' : ''}
                       disabled={willClear || fromEnvironment}

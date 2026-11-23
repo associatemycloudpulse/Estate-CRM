@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
+import { PasswordInput } from '@/components/forms/PasswordInput';
 import { FormField, Modal } from '@/components/ui';
 import { listFrom } from '@/features/agents/agentFormat';
 import { fieldErrorsFromApi } from '@/lib/api/query';
@@ -113,7 +114,7 @@ export function UserFormModal({ mode = 'create', user, roles = [], teams = [], p
             error={errors.password}
             help="Share it securely; an admin can reset it later."
           >
-            <Form.Control type="password" value={values.password} onChange={set('password')} autoComplete="new-password" />
+            <PasswordInput value={values.password} onChange={set('password')} autoComplete="new-password" />
           </FormField>
         </>
       ) : null}
