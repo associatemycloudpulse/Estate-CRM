@@ -23,9 +23,11 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: 'Leads' })).toBeInTheDocument();
   });
 
-  it('shows the matching links when permissions are held', () => {
+  it('shows the matching links when permissions are held', async () => {
     renderWithProviders(<Sidebar />, { permissions: ['user:view', 'team:view'] });
-    // Only People is visible; it opens by default as the first group.
+    // Settings comes before People now, so Settings is the group open by default; open People to see its links.
+    expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'People' }));
     expect(screen.getByRole('button', { name: 'People' })).toHaveAttribute('aria-expanded', 'true');
     const people = screen.getByRole('heading', { name: 'People' }).closest('.crm-sidebar__group');
     expect(within(people).getByRole('link', { name: 'Users' })).toBeInTheDocument();

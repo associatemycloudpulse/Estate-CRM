@@ -247,7 +247,6 @@
   max-height: 22rem;
   overflow-y: auto;
   overscroll-behavior: auto;
-  scrollbar-width: thin;
 }
 
 
@@ -255,7 +254,6 @@
   max-height: 22rem;
   overflow: auto;
   overscroll-behavior: auto; /* at the end of the list the page itself keeps scrolling */
-  scrollbar-width: thin;
 }
 
 

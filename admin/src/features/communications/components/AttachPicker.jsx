@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import Form from 'react-bootstrap/Form';
-import { FileEarmark, Upload } from 'react-bootstrap-icons';
+import { FileEarmark, Folder, Paperclip, Upload } from 'react-bootstrap-icons';
 import { Button } from '@/components/ui';
 import { ACCEPT, MAX_BYTES } from '@/features/leads/components/AttachmentsPanel';
 import { useLeadAttachments, useUploadAttachment } from '@/features/leads/hooks/useLeads';
@@ -17,7 +17,7 @@ export const MAX_FILES_BY_CHANNEL = { email: 5, whatsapp: 1 };
  * Files to send with an email, picked from the lead's own file list (or uploaded there first). The server sends the
  * stored file itself, so what is attached is exactly what is on the lead.
  */
-export function AttachPicker({ leadId, value, onChange, channel = 'email' }) {
+export function AttachPicker({ leadId, value, onChange, channel = 'email', compact = false }) {
   const max = MAX_FILES_BY_CHANNEL[channel] ?? MAX_FILES;
   const permissions = useAuthStore((s) => s.permissions);
   const files = useLeadAttachments(leadId);
@@ -53,24 +53,38 @@ export function AttachPicker({ leadId, value, onChange, channel = 'email' }) {
   const hint = channel === 'whatsapp' ? 'Only one file, sent with your message as its caption' : `You can attach up to ${max} files, 10 MB in total`;
 
   return (
-    <fieldset className="crm-attach">
+    <fieldset className={`crm-attach${compact ? ' crm-attach--compact' : ''}`}>
       <legend className="visually-hidden">Attachments</legend>
       <div className="crm-attach__head">
-        <div className="crm-attach__title">
-          <div className="crm-attach__titles">
-            <span className="crm-strong">Attachments</span>
-            <span className="crm-small crm-muted">{hint}</span>
+        {compact ? (
+          <span className="visually-hidden">{hint}</span>
+        ) : (
+          <div className="crm-attach__title">
+            <Paperclip aria-hidden className="crm-attach__icon" />
+            <div className="crm-attach__titles">
+              <span className="crm-strong">Attachments</span>
+              <span className="crm-small crm-muted">{hint}</span>
+            </div>
           </div>
-        </div>
+        )}
         <div className="crm-attach__tools">
-          {chosen ? <span className="crm-attach__count" aria-live="polite">{chosen} of {max} selected</span> : null}
           {can(permissions, 'lead:update') ? (
             <>
               <input ref={input} type="file" accept={ACCEPT} hidden onChange={handleFile} aria-label="Upload a file to attach" />
-              <Button size="sm" icon={<Upload aria-hidden />} onClick={() => input.current?.click()} loading={upload.isPending}>
-                Upload a file
+              <Button size="sm" className="crm-attach__upload" icon={compact ? <Paperclip aria-hidden /> : <Upload aria-hidden />} onClick={() => input.current?.click()} loading={upload.isPending}>
+                {compact ? 'Attach' : 'Upload a file'}
               </Button>
             </>
+          ) : null}
+          {compact ? (
+            <span className="crm-attach__chip" title={hint}>
+              <Folder aria-hidden /> Lead files ({list.length})
+            </span>
+          ) : null}
+          {chosen ? (
+            <span className="crm-attach__count" aria-live="polite">
+              {chosen} of {max} selected
+            </span>
           ) : null}
         </div>
       </div>

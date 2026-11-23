@@ -48,8 +48,6 @@
   overflow-y: auto;
   overscroll-behavior: auto;
   padding-right: 0.25rem;
-  scrollbar-width: thin;
-  scrollbar-color: var(--crm-border-strong) transparent;
 }
 
 .crm-sessions__scroll:focus-visible {

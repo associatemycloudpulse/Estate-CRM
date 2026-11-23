@@ -49,8 +49,9 @@ describe('ProjectsPage (Part 11)', () => {
     renderWithProviders(<ProjectsPage />);
     expect(screen.getByRole('status', { name: /loading projects/i })).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Green Valley' })).toHaveAttribute('href', '/projects/p1');
-    expect(screen.getByText('3 units')).toBeInTheDocument();
-    expect(screen.getByText('2 available')).toBeInTheDocument();
+    // The Units column is just the number of units; the status breakdown lives on the project's own page.
+    expect(within(screen.getByRole('link', { name: 'Green Valley' }).closest('tr')).getByText('3')).toBeInTheDocument();
+    expect(screen.queryByText('2 available')).not.toBeInTheDocument();
     expect(projectsApi.list).toHaveBeenCalledWith(expect.objectContaining({ archived: 'exclude', page: 1, limit: 10 }));
     await userEvent.selectOptions(screen.getByLabelText('Filter by status'), 'ready_to_move');
     await waitFor(() => expect(projectsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ lifecycleStatus: 'ready_to_move', page: 1 })));
