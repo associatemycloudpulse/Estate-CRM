@@ -30,7 +30,7 @@ export function setRefreshCookie(res, rawToken, { expiresAt }) {
   res.cookie(COOKIE_NAME, rawToken, {
     httpOnly: true,
     secure: env.cookieSecure,
-    sameSite: 'lax',
+    sameSite: env.cookieSameSite,
     path: '/api/v1/auth',
     maxAge: Math.max(expiresAt.getTime() - Date.now(), 0),
   });
@@ -40,7 +40,7 @@ export function clearRefreshCookie(res) {
   res.clearCookie(COOKIE_NAME, {
     httpOnly: true,
     secure: env.cookieSecure,
-    sameSite: 'lax',
+    sameSite: env.cookieSameSite,
     path: '/api/v1/auth',
   });
 }
@@ -51,17 +51,19 @@ export function clearRefreshCookie(res) {
  * send the header.
  */
 export function setCsrfCookie(res, { expiresAt }) {
-  res.cookie(CSRF_COOKIE_NAME, randomBytes(32).toString('base64url'), {
+  const token = randomBytes(32).toString('base64url');
+  res.cookie(CSRF_COOKIE_NAME, token, {
     httpOnly: false,
     secure: env.cookieSecure,
-    sameSite: 'lax',
+    sameSite: env.cookieSameSite,
     path: '/',
     maxAge: Math.max(expiresAt.getTime() - Date.now(), 0),
   });
+  return token; // also sent in the sign-in / refresh response, for an admin that cannot read this cookie (another site)
 }
 
 export function clearCsrfCookie(res) {
-  res.clearCookie(CSRF_COOKIE_NAME, { httpOnly: false, secure: env.cookieSecure, sameSite: 'lax', path: '/' });
+  res.clearCookie(CSRF_COOKIE_NAME, { httpOnly: false, secure: env.cookieSecure, sameSite: env.cookieSameSite, path: '/' });
 }
 
 /**

@@ -26,6 +26,7 @@ export const env = {
   },
   jobIntervalMs: raw.FOLLOWUP_JOB_INTERVAL_MS,
   cookieSecure: raw.COOKIE_SECURE,
+  cookieSameSite: raw.COOKIE_SAMESITE,
   trustProxy: raw.TRUST_PROXY,
   session: {
     idleMs: raw.SESSION_IDLE_MINUTES * 60 * 1000,

@@ -40,11 +40,14 @@ async function loadUserWithRole(userId) {
   return user;
 }
 
-async function sessionResponse(user, role, accessToken, session) {
+async function sessionResponse(user, role, accessToken, session, csrfToken) {
   const { permissions, access } = await resolveAccess(user, role);
   return {
     data: {
       accessToken,
+      // The same value as the estate_csrf cookie. A page on another site cannot read that cookie, so it keeps this copy and
+      // echoes it in the X-CSRF-Token header; the API still requires the cookie to match, which only this browser can send.
+      ...(csrfToken ? { csrfToken } : {}),
       user: user.toSafeJSON(),
       permissions,
       access,
@@ -100,11 +103,11 @@ export async function login({ email, password, req, res }) {
   const { raw: refreshRaw, familyId, expiresAt } = await issueRefreshToken({ user, req });
   const accessToken = signAccessToken(buildAccessPayload(user, role, familyId));
   setRefreshCookie(res, refreshRaw, { expiresAt });
-  setCsrfCookie(res, { expiresAt });
+  const csrfToken = setCsrfCookie(res, { expiresAt });
   await recordLogin({ req, user, outcome: 'ok' });
   await writeAudit({ req, companyId: user.companyId, actor: user, action: 'auth.login', entityType: 'User', entityId: user._id, summary: 'Signed in' });
 
-  return sessionResponse(user, role, accessToken, { expiresAt });
+  return sessionResponse(user, role, accessToken, { expiresAt }, csrfToken);
 }
 
 export async function refresh({ req, res }) {
@@ -120,8 +123,8 @@ export async function refresh({ req, res }) {
   const role = user.roleId;
   const accessToken = signAccessToken(buildAccessPayload(user, role, rotated.familyId));
   setRefreshCookie(res, rotated.raw, { expiresAt: rotated.expiresAt });
-  setCsrfCookie(res, { expiresAt: rotated.expiresAt });
-  return sessionResponse(user, role, accessToken, { expiresAt: rotated.expiresAt });
+  const csrfToken = setCsrfCookie(res, { expiresAt: rotated.expiresAt });
+  return sessionResponse(user, role, accessToken, { expiresAt: rotated.expiresAt }, csrfToken);
 }
 
 export async function logout({ req, res }) {

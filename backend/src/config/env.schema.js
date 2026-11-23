@@ -67,6 +67,10 @@ export const envSchema = z.object({
   S3_FORCE_PATH_STYLE: bool,
   FOLLOWUP_JOB_INTERVAL_MS: int(1000, 3_600_000, 60_000),
   COOKIE_SECURE: bool,
+  // 'lax' when the admin and the API share a site (same domain, or the API is reached through the admin's own address).
+  // 'none' when they are on DIFFERENT sites (for example two *.onrender.com addresses): a Lax cookie is never sent on a
+  // cross-site request, so the session could not be restored after a reload. 'none' needs COOKIE_SECURE=true (HTTPS).
+  COOKIE_SAMESITE: z.enum(['lax', 'none']).default('lax'),
   // Server-enforced session limits. A session ends after SESSION_IDLE_MINUTES without real user activity (the admin sends a
   // heartbeat only for genuine input, never for background polling) and always after SESSION_ABSOLUTE_HOURS from sign-in,
   // whatever the activity. Both are checked against server timestamps.
@@ -134,6 +138,8 @@ export function parseEnv(source) {
   const problems = [];
   if (!result.success) {
     for (const issue of result.error.issues) problems.push(`${issue.path.join('.') || 'env'}: ${issue.message}`);
+  } else if (result.data.COOKIE_SAMESITE === 'none' && !result.data.COOKIE_SECURE) {
+    problems.push('COOKIE_SAMESITE=none needs COOKIE_SECURE=true (browsers refuse a cross-site cookie that is not Secure)');
   } else if (result.data.STORAGE_PROVIDER === 's3' && (!cleaned.S3_BUCKET || !cleaned.S3_ACCESS_KEY_ID || !cleaned.S3_SECRET_ACCESS_KEY)) {
     problems.push('STORAGE_PROVIDER=s3 needs S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY');
   }

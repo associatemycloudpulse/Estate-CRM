@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAccessToken, setAccessToken } from '@/lib/auth/accessToken';
 import { useAuthStore } from '@/store/auth.store';
-import { ApiError, apiRequest } from './http';
+import { ApiError, apiRequest, forgetCsrf } from './http';
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const user = { id: 'me', name: 'Me' };
@@ -102,5 +102,24 @@ describe('apiRequest: server-enforced session limits and CSRF', () => {
     await apiRequest('/auth/logout', { method: 'POST' });
     expect(out.mock.calls[0][1].headers['X-CSRF-Token']).toBe('token-123');
     document.cookie = 'estate_csrf=; path=/; max-age=0';
+  });
+});
+
+describe('apiRequest: admin and API on different sites', () => {
+  it('keeps the CSRF token the API sends at sign-in and echoes it on refresh when the cookie is not readable', async () => {
+    document.cookie = 'estate_csrf=; path=/; max-age=0';
+    localStorage.removeItem('estate_csrf');
+    const fn = vi.fn();
+    fn.mockResolvedValueOnce({ ok: true, status: 200, text: async () => JSON.stringify({ data: { accessToken: 'a1', csrfToken: 'from-body-1' } }) });
+    fn.mockResolvedValueOnce({ ok: true, status: 200, text: async () => JSON.stringify({ data: { accessToken: 'a2', csrfToken: 'from-body-2' } }) });
+    vi.stubGlobal('fetch', fn);
+    await apiRequest('/auth/login', { method: 'POST', auth: false, body: { email: 'a@b.c', password: 'x' } });
+    expect(localStorage.getItem('estate_csrf')).toBe('from-body-1');
+    await apiRequest('/auth/refresh', { method: 'POST', auth: false });
+    expect(fn.mock.calls[1][1].headers['X-CSRF-Token']).toBe('from-body-1'); // sent on the refresh, then replaced by the new one
+    expect(localStorage.getItem('estate_csrf')).toBe('from-body-2');
+    forgetCsrf();
+    expect(localStorage.getItem('estate_csrf')).toBeNull();
+    vi.unstubAllGlobals();
   });
 });

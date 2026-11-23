@@ -34,7 +34,7 @@ describe('what a sign-in returns and stores', () => {
     const text = JSON.stringify(res.body);
     expect(text).not.toMatch(/passwordHash|tokenHash|passwordReset|emailVerification|\$2[aby]\$/);
     expect(text).not.toContain('estate_refresh');
-    expect(Object.keys(res.body.data).sort()).toEqual(['access', 'accessToken', 'permissions', 'session', 'user']);
+    expect(Object.keys(res.body.data).sort()).toEqual(['access', 'accessToken', 'csrfToken', 'permissions', 'session', 'user']);
   });
 
   it('sets the refresh cookie HttpOnly, SameSite=Lax and limited to the auth path', async () => {
