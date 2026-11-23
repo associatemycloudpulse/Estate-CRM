@@ -17,6 +17,8 @@
 *.cer
 id_rsa*
 secrets.*
+# Source utility that encrypts integration credentials — not a credential dump.
+!backend/src/utils/secrets.js
 *.secret
 service-account*.json
 
