@@ -4,6 +4,7 @@
  * Map: features/auth/README.md
  */
 import { authApi } from '@/features/auth/api/auth.api';
+import { forgetCsrf } from '@/lib/api/http';
 import { clearAccessToken, getAccessToken, setAccessToken } from '@/lib/auth/accessToken';
 import { useAuthStore } from '@/store/auth.store';
 
@@ -37,6 +38,7 @@ export async function logout() {
   } catch {
     // Clear local session even if the network call fails.
   } finally {
+    forgetCsrf();
     clearAccessToken();
     useAuthStore.getState().clearSession();
   }

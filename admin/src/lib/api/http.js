@@ -9,12 +9,39 @@ let refreshPromise = null;
  * The refresh and logout calls are authenticated by the refresh cookie alone, so the API also wants the CSRF token it set in a
  * readable cookie at sign-in, echoed back in a header. A page on another site cannot read that cookie, so it cannot send it.
  */
+const CSRF_STORAGE_KEY = 'estate_csrf';
+
+/**
+ * The token comes from the readable cookie when the admin and the API share a site. On a different site that cookie is
+ * invisible to the page, so the copy the API sends with every sign-in and refresh is used instead (kept in localStorage so a
+ * reload or a second tab still has it). It is only half of the check: the API also needs the matching cookie, which only
+ * the real browser session can send.
+ */
 function csrfToken() {
   try {
     const hit = document.cookie.split('; ').find((c) => c.startsWith('estate_csrf='));
-    return hit ? decodeURIComponent(hit.slice('estate_csrf='.length)) : null;
+    if (hit) return decodeURIComponent(hit.slice('estate_csrf='.length));
+    return localStorage.getItem(CSRF_STORAGE_KEY);
   } catch {
     return null;
+  }
+}
+
+function rememberCsrf(body) {
+  try {
+    const token = body?.data?.csrfToken;
+    if (token) localStorage.setItem(CSRF_STORAGE_KEY, token);
+  } catch {
+    // storage can be blocked; the cookie route still works on one site
+  }
+}
+
+/** Called when the session ends, so a stale token is not kept. */
+export function forgetCsrf() {
+  try {
+    localStorage.removeItem(CSRF_STORAGE_KEY);
+  } catch {
+    // nothing to do
   }
 }
 const needsCsrf = (path) => /\/auth\/(refresh|logout)(\?|$)/.test(path);
@@ -55,6 +82,7 @@ async function refreshAccessToken() {
         throw new ApiError(body?.message || 'Session expired', { status: response.status, code: body?.code, details: body?.details });
       }
       const token = body?.data?.accessToken ?? body?.accessToken;
+      rememberCsrf(body);
       setAccessToken(token);
       return token;
     })().finally(() => {
@@ -92,6 +120,7 @@ export async function apiRequest(path, { method = 'GET', body, headers, auth = t
 
     // raw: hand the Response back untouched on success (file downloads); errors are still parsed.
     const parsed = raw && response.ok ? null : await parseBody(response);
+    if (response.ok && /\/auth\/(login|refresh)(\?|$)/.test(path)) rememberCsrf(parsed);
     return { response, parsed };
   }
 

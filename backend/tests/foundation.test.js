@@ -318,3 +318,12 @@ describe('graceful shutdown', () => {
     expect(exit).toHaveBeenCalledWith(1); // the impatient second signal
   });
 });
+
+describe('cookie SameSite (admin and API on different sites)', () => {
+  it('defaults to lax, accepts none only with Secure cookies, and refuses other values', () => {
+    expect(parseEnv({}).COOKIE_SAMESITE).toBe('lax');
+    expect(parseEnv({ COOKIE_SAMESITE: 'none', COOKIE_SECURE: 'true' }).COOKIE_SAMESITE).toBe('none');
+    expect(() => parseEnv({ COOKIE_SAMESITE: 'none' })).toThrow(/COOKIE_SAMESITE=none needs COOKIE_SECURE=true/);
+    expect(() => parseEnv({ COOKIE_SAMESITE: 'strict' })).toThrow(/COOKIE_SAMESITE/);
+  });
+});
