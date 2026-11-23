@@ -14,13 +14,45 @@ import { PURPOSES, TIMELINES, formatBudget, labelOf } from '@/features/leads/lea
 import { formatDate } from '@/lib/utils/format';
 import { useAuthStore } from '@/store/auth.store';
 
-const Row = ({ label, children }) => (
-  <tr>
-    <th scope="row">{label}</th>
-    <td>{children}</td>
-  </tr>
-);
 const dash = <span className="crm-muted">—</span>;
+
+// Small line icons (24px grid). Each tile gets its own tint so the panel is quick to scan.
+const ICONS = {
+  phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z',
+  altPhone: 'M6 3h12v18H6zM11 18h2',
+  email: 'M3 6h18v12H3zM3 7l9 7 9-7',
+  location: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11ZM12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z',
+  agent: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 20a8 8 0 0 1 16 0',
+  team: 'M9 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM2.5 19a6.5 6.5 0 0 1 13 0M16 6a3 3 0 0 1 0 5.5M18 14a6 6 0 0 1 3.5 5',
+  stage: 'M4 18a8 8 0 0 1 16 0M12 18l4-5M7 18h.01M17 18h.01',
+  priority: 'M6 21V4M6 5h11l-2 4 2 4H6',
+  purpose: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 12h.01',
+  budget: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM14.5 9.5c-.4-.9-1.4-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1.1 1.7 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1.1 0-2.1-.6-2.5-1.5M12 6.5V8M12 16v1.5',
+  timeline: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  followUp: 'M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 9v4l2.5 1.5M4 6l3-3M20 6l-3-3',
+  created: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h2M12 14h2M8 17h2',
+  consent: 'M12 3l8 3v6c0 4.5-3.3 7.8-8 9-4.7-1.2-8-4.5-8-9V6l8-3ZM8.5 12l2.5 2.5 4.5-5',
+  source: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3Z',
+};
+
+function Tile({ icon, label, tone, wide, children }) {
+  return (
+    <div className={`crm-lead-tile${wide ? ' crm-lead-tile--wide' : ''}`} data-tone={tone}>
+      <span className="crm-lead-tile__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d={ICONS[icon]} />
+        </svg>
+      </span>
+      <div className="crm-lead-tile__body">
+        <div className="crm-lead-tile__label">{label}</div>
+        <div className="crm-lead-tile__value">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+const initials = (name = '') =>
+  name.trim().split(/s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
 
 /** Right panel: who the customer is and where the lead stands, so an agent can reply without leaving the inbox. */
 export function LeadContextPanel({ leadId, onMessage }) {
@@ -47,80 +79,78 @@ export function LeadContextPanel({ leadId, onMessage }) {
   }
 
   return (
-    <div className="crm-stack crm-stack--sm">
-      <div>
-        <h2 className="crm-card-title crm-flush">{l.name}</h2>
-        <div className="crm-small crm-muted">{l.leadCode}</div>
-      </div>
-      <table className="crm-inbox__table" aria-label="Lead details">
-        <tbody>
-          <Row label="Phone">{l.phone || dash}</Row>
-          <Row label="Alt. phone">{l.altPhone || dash}</Row>
-          <Row label="Email">{l.email || dash}</Row>
-          <Row label="Location">{[l.location?.locality, l.location?.city].filter(Boolean).join(', ') || dash}</Row>
-          <Row label="Assigned agent">
-            <span className="crm-inbox__owner">
-              <span>{l.ownerName ?? 'Unassigned'}</span>
-              {canAssign ? (
-                <Button size="sm" onClick={() => setAssigning(true)}>
-                  {l.ownerName ? 'Reassign' : 'Assign'}
-                </Button>
-              ) : null}
-            </span>
-          </Row>
-          <Row label="Team">{l.teamName || dash}</Row>
-          <Row label="Stage">
+    <div className="crm-lead-panel">
+      <div className="crm-lead-head">
+        <span className="crm-lead-head__avatar" aria-hidden="true">
+          {initials(l.name)}
+        </span>
+        <div className="crm-lead-head__main">
+          <h2 className="crm-lead-head__name">{l.name}</h2>
+          <div className="crm-lead-head__code">{l.leadCode}</div>
+          <div className="crm-lead-head__badges">
             <StageBadge stageKey={l.stageKey} category={l.stageCategory} stages={lk.stages} />
-          </Row>
-          <Row label="Priority">
             <StatusBadge domain="leadPriority" value={l.priority} />
-          </Row>
-          <Row label="Purpose">{l.requirement?.purpose ? labelOf(PURPOSES, l.requirement.purpose) : dash}</Row>
-          <Row label="Budget">
-            {l.requirement?.budgetMinMinor != null || l.requirement?.budgetMaxMinor != null
-              ? formatBudget(l.requirement.budgetMinMinor, l.requirement.budgetMaxMinor, lk.currency)
-              : dash}
-          </Row>
-          <Row label="Timeline">{l.requirement?.timeline ? labelOf(TIMELINES, l.requirement.timeline) : dash}</Row>
-          <Row label="Next follow-up">{l.nextFollowUpAt ? `${formatDate(l.nextFollowUpAt)}${l.nextActionTitle ? ` · ${l.nextActionTitle}` : ''}` : 'None scheduled'}</Row>
-          <Row label="Source">
-            <SourceBadge lead={l} />
-            {l.campaignName ? <div className="crm-small crm-muted">Campaign: {l.campaignName}</div> : null}
-          </Row>
-          <Row label="Created">{l.createdAt ? formatDate(l.createdAt) : dash}</Row>
-          <Row label="Consent">
-            <div>WhatsApp: {l.consent?.whatsapp?.status ?? 'unknown'}</div>
-            <div>Email: {l.consent?.email?.status ?? 'unknown'}</div>
-          </Row>
-        </tbody>
-      </table>
-      <Button as={Link} size="sm" to={leadDetailPath(l.id)}>
+          </div>
+        </div>
+        {canAssign ? (
+          <Button variant="primary" size="sm" className="crm-lead-head__action" onClick={() => setAssigning(true)}>
+            {l.ownerName ? 'Reassign' : 'Assign'}
+          </Button>
+        ) : null}
+      </div>
+
+      <div className="crm-lead-tiles" role="group" aria-label="Lead details">
+        <Tile icon="phone" tone="blue" label="Mobile No">{l.phone || dash}</Tile>
+        <Tile icon="altPhone" tone="slate" label="Alt. phone">{l.altPhone || dash}</Tile>
+        <Tile icon="email" tone="blue" label="Email">{l.email || dash}</Tile>
+        <Tile icon="location" tone="amber" label="Location">{[l.location?.locality, l.location?.city].filter(Boolean).join(', ') || dash}</Tile>
+        <Tile icon="agent" tone="green" label="Assigned agent">{l.ownerName ?? 'Unassigned'}</Tile>
+        <Tile icon="team" tone="amber" label="Team">{l.teamName || dash}</Tile>
+        <Tile icon="stage" tone="teal" label="Stage">
+          <StageBadge stageKey={l.stageKey} category={l.stageCategory} stages={lk.stages} />
+        </Tile>
+        <Tile icon="priority" tone="blue" label="Priority">
+          <StatusBadge domain="leadPriority" value={l.priority} />
+        </Tile>
+        <Tile icon="purpose" tone="red" label="Purpose">{l.requirement?.purpose ? labelOf(PURPOSES, l.requirement.purpose) : dash}</Tile>
+        <Tile icon="budget" tone="amber" label="Budget">
+          {l.requirement?.budgetMinMinor != null || l.requirement?.budgetMaxMinor != null
+            ? formatBudget(l.requirement.budgetMinMinor, l.requirement.budgetMaxMinor, lk.currency)
+            : dash}
+        </Tile>
+        <Tile icon="timeline" tone="purple" label="Timeline">{l.requirement?.timeline ? labelOf(TIMELINES, l.requirement.timeline) : dash}</Tile>
+        <Tile icon="source" tone="pink" label="Source">
+          <SourceBadge lead={l} />
+          {l.campaignName ? <div className="crm-small crm-muted">Campaign: {l.campaignName}</div> : null}
+        </Tile>
+        <Tile icon="followUp" tone="red" label="Next follow-up">
+          {l.nextFollowUpAt ? `${formatDate(l.nextFollowUpAt)}${l.nextActionTitle ? ` · ${l.nextActionTitle}` : ''}` : 'None scheduled'}
+        </Tile>
+        <Tile icon="created" tone="blue" label="Created">{l.createdAt ? formatDate(l.createdAt) : dash}</Tile>
+        <Tile icon="consent" tone="green" label="Consent" wide>
+          WhatsApp: {l.consent?.whatsapp?.status ?? 'unknown'}, Email: {l.consent?.email?.status ?? 'unknown'}
+        </Tile>
+      </div>
+
+      <Button as={Link} className="crm-lead-open" to={leadDetailPath(l.id)}>
         Open full lead
       </Button>
 
-      <div>
-        <h3 className="crm-inbox__subhead">Recent activity</h3>
+      <section aria-label="Recent activity">
+        <h3 className="crm-lead-section">Recent activity</h3>
         {activities.isLoading ? (
           <LoadingSkeleton count={2} label="Loading activity" />
         ) : (
-          <table className="crm-inbox__table crm-inbox__table--activity" aria-label="Recent activity">
-            <thead>
-              <tr>
-                <th scope="col">Activity</th>
-                <th scope="col">When</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(activities.data?.data ?? []).map((a) => (
-                <tr key={a.id}>
-                  <td>{a.summary}</td>
-                  <td className="crm-inbox__when">{formatDate(a.occurredAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ol className="crm-lead-timeline">
+            {(activities.data?.data ?? []).map((a) => (
+              <li key={a.id} className="crm-lead-timeline__item">
+                <span className="crm-lead-timeline__text">{a.summary}</span>
+                <span className="crm-lead-timeline__when">{formatDate(a.occurredAt)}</span>
+              </li>
+            ))}
+          </ol>
         )}
-      </div>
+      </section>
 
       {assigning ? <AssignModal title={`Assign ${l.name}`} owners={owners.data?.data ?? []} currentOwnerId={l.ownerId} onClose={() => setAssigning(false)} onSubmit={handleAssign} /> : null}
     </div>
