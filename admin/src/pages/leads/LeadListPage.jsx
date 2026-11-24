@@ -16,15 +16,12 @@ import {
 } from '@/components/ui';
 import { ROUTES, leadDetailPath } from '@/constants/routePaths';
 import { AssignModal } from '@/features/leads/components/AssignModal';
-import { BulkPriorityModal, BulkStageModal, describeBulkResult } from '@/features/leads/components/BulkModals';
 import { ChangeStageModal } from '@/features/leads/components/ChangeStageModal';
 import { LEAD_COLUMNS, loadVisibleColumns, saveVisibleColumns } from '@/features/leads/leadColumns';
 import { stageShortName } from '@/features/leads/leadFormat';
 import {
   useArchiveLead,
   useAssignLead,
-  useBulkAssign,
-  useBulkLeads,
   useChangeLeadStage,
   useDeleteLead,
   useLeads,
@@ -74,7 +71,6 @@ export function LeadListPage() {
   const canDelete = can(permissions, 'lead:delete');
   const canExport = can(permissions, 'lead:export');
   const canImport = can(permissions, 'lead:import');
-  const canSelect = canUpdate || canAssign || canArchive;
 
   const { show } = useNotice();
   const [exporting, setExporting] = useState(false);
@@ -90,7 +86,6 @@ export function LeadListPage() {
     search: searchParams.get('search') ?? '', // from the header search box
   }));
   const [visible, setVisible] = useState(loadVisibleColumns);
-  const [selected, setSelected] = useState(() => new Set());
   const [dialog, setDialog] = useState(null); // { type, lead? }
 
   // Follow URL deep-links (?search=, ?stageKey=) when they change while this page is already open.
@@ -103,14 +98,6 @@ export function LeadListPage() {
     setParams((p) => ({ ...p, search: urlSearch, stageKey: urlStageKey, page: 1 }));
   }
 
-  // A selection belongs to the page of results it was made on, so changing the page, sort or filters clears it.
-  const viewKey = JSON.stringify(params);
-  const [seenViewKey, setSeenViewKey] = useState(viewKey);
-  if (seenViewKey !== viewKey) {
-    setSeenViewKey(viewKey);
-    if (selected.size) setSelected(new Set());
-  }
-
   const apiParams = useMemo(() => toApiParams(params), [params]);
   const leads = useLeads(apiParams);
   const lookups = useLookups();
@@ -119,8 +106,6 @@ export function LeadListPage() {
   const restoreLead = useRestoreLead();
   const changeStage = useChangeLeadStage();
   const assignLead = useAssignLead();
-  const bulkAssign = useBulkAssign();
-  const bulkLeads = useBulkLeads();
   const deleteLead = useDeleteLead();
 
   const stages = lookups.data?.data.stages ?? [];
@@ -132,8 +117,6 @@ export function LeadListPage() {
   const stageFilterLabel = params.stageKey ? stageShortName(stages, params.stageKey) : '';
   const columns = LEAD_COLUMNS.filter((c) => visible.includes(c.key));
   const rows = leads.data?.data ?? [];
-  const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
-  const selectedRows = rows.filter((r) => selected.has(r.id));
 
   function toggleColumn(key) {
     setVisible((current) => {
@@ -148,15 +131,6 @@ export function LeadListPage() {
   }
   const sortState = (field) => (params.sort === field ? 'ascending' : params.sort === `-${field}` ? 'descending' : 'none');
 
-  const toggleRow = (id) =>
-    setSelected((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)));
-
   async function handleExport() {
     setExporting(true);
     setExportError('');
@@ -169,17 +143,6 @@ export function LeadListPage() {
     } finally {
       setExporting(false);
     }
-  }
-
-  async function runBulk(verb, body) {
-    try {
-      const result = await bulkLeads.mutateAsync({ ...body, leadIds: selectedRows.map((r) => r.id) });
-      show(describeBulkResult(verb, result.data), result.data.failed.length ? 'warning' : 'success');
-      setSelected(new Set());
-    } catch (error) {
-      show(error.message, 'danger');
-    }
-    setDialog(null);
   }
 
   async function runSingle(action, success) {
@@ -226,11 +189,6 @@ export function LeadListPage() {
           <Table hover className="crm-table crm-table--scroll crm-leads-table">
             <thead>
               <tr>
-                {canSelect ? (
-                  <th scope="col" className="crm-leads-col--select">
-                    <Form.Check aria-label="Select all leads on this page" checked={allSelected} onChange={toggleAll} />
-                  </th>
-                ) : null}
                 {columns.map((col) => (
                   <th
                     key={col.key}
@@ -263,19 +221,23 @@ export function LeadListPage() {
               {rows.map((lead) => {
                 const archived = Boolean(lead.archivedAt);
                 return (
-                  <tr key={lead.id} className={selected.has(lead.id) ? 'table-active' : undefined}>
-                    {canSelect ? (
-                      <td className="crm-leads-col--select">
-                        <Form.Check
-                          aria-label={`Select ${lead.name}`}
-                          checked={selected.has(lead.id)}
-                          onChange={() => toggleRow(lead.id)}
-                        />
-                      </td>
-                    ) : null}
+                  <tr key={lead.id}>
                     {columns.map((col) => (
                       <td key={col.key} className={`crm-leads-col--${col.key}`}>
-                        <span className="crm-leads-cell">{col.render(lead, { stages, currency })}</span>
+                        <span className="crm-leads-cell">
+                          {col.key === 'owner' && !lead.ownerId && canAssign && !archived ? (
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              className="crm-leads-assign-btn"
+                              onClick={() => setDialog({ type: 'assign', lead })}
+                            >
+                              Assign
+                            </Button>
+                          ) : (
+                            col.render(lead, { stages, currency })
+                          )}
+                        </span>
                       </td>
                     ))}
                     <td className="crm-leads-col--actions">
@@ -473,20 +435,6 @@ export function LeadListPage() {
         </div>
       </div>
 
-      {selectedRows.length ? (
-        <div className="crm-toolbar" role="region" aria-label="Bulk actions">
-          <strong>{selectedRows.length} selected</strong>
-          <div className="crm-cluster">
-            {canAssign ? <Button onClick={() => setDialog({ type: 'bulk-assign' })}>Assign</Button> : null}
-            {canUpdate ? <Button onClick={() => setDialog({ type: 'bulk-stage' })}>Change stage</Button> : null}
-            {canUpdate ? <Button onClick={() => setDialog({ type: 'bulk-priority' })}>Set priority</Button> : null}
-            {canArchive ? <Button onClick={() => setDialog({ type: 'bulk-archive' })}>Archive</Button> : null}
-            {canArchive ? <Button onClick={() => setDialog({ type: 'bulk-restore' })}>Restore</Button> : null}
-            <Button onClick={() => setSelected(new Set())}>Clear selection</Button>
-          </div>
-        </div>
-      ) : null}
-
       {body}
 
       {dialog?.type === 'stage' ? (
@@ -512,51 +460,6 @@ export function LeadListPage() {
             show('Lead assigned.');
             setDialog(null);
           }}
-        />
-      ) : null}
-      {dialog?.type === 'bulk-assign' ? (
-        <AssignModal
-          title={`Assign ${selectedRows.length} lead${selectedRows.length === 1 ? '' : 's'}`}
-          description="Leads that already belong to the chosen person, or that you may not reassign, are skipped."
-          owners={owners.data?.data ?? []}
-          onClose={() => setDialog(null)}
-          onSubmit={async (b) => {
-            const res = await bulkAssign.mutateAsync({ ...b, leadIds: selectedRows.map((r) => r.id) });
-            show(
-              `Assigned ${res.data.assigned} lead${res.data.assigned === 1 ? '' : 's'}.${res.data.skipped.length ? ` ${res.data.skipped.length} skipped.` : ''}`,
-              res.data.skipped.length ? 'warning' : 'success',
-            );
-            setSelected(new Set());
-            setDialog(null);
-          }}
-        />
-      ) : null}
-      {dialog?.type === 'bulk-stage' ? (
-        <BulkStageModal
-          count={selectedRows.length}
-          lookups={lookups.data.data}
-          onClose={() => setDialog(null)}
-          onSubmit={(b) => runBulk('Updated', b)}
-        />
-      ) : null}
-      {dialog?.type === 'bulk-priority' ? (
-        <BulkPriorityModal count={selectedRows.length} onClose={() => setDialog(null)} onSubmit={(b) => runBulk('Updated', b)} />
-      ) : null}
-      {dialog?.type === 'bulk-archive' ? (
-        <ConfirmDialog
-          title={`Archive ${selectedRows.length} lead${selectedRows.length === 1 ? '' : 's'}?`}
-          description="Archived leads are hidden from the active list and become read-only. History is kept and you can restore them later."
-          confirmText="Archive"
-          onClose={() => setDialog(null)}
-          onConfirm={() => runBulk('Archived', { action: 'archive' })}
-        />
-      ) : null}
-      {dialog?.type === 'bulk-restore' ? (
-        <ConfirmDialog
-          title={`Restore ${selectedRows.length} lead${selectedRows.length === 1 ? '' : 's'}?`}
-          confirmText="Restore"
-          onClose={() => setDialog(null)}
-          onConfirm={() => runBulk('Restored', { action: 'restore' })}
         />
       ) : null}
       {dialog?.type === 'archive' ? (

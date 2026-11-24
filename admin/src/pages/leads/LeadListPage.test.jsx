@@ -48,7 +48,7 @@ describe('LeadListPage', () => {
     expect(screen.getByText('LD-000001')).toBeInTheDocument();
     expect(screen.getAllByText('+919811100001')[0]).toBeInTheDocument();
     expect(within(screen.getByRole('table')).getByText('New')).toBeInTheDocument();
-    expect(screen.getByText('Unassigned')).toBeInTheDocument();
+    expect(within(screen.getByRole('table')).getAllByRole('button', { name: 'Assign' }).length).toBeGreaterThan(0);
     expect(leadsApi.list).toHaveBeenCalledWith(
       expect.objectContaining({ page: 1, limit: 10, sort: '-createdAt', archived: 'exclude' }),
     );
@@ -129,6 +129,7 @@ describe('LeadListPage', () => {
         lead({
           location: { city: 'Gurugram', locality: 'Sector 54', preferredLocations: [] },
           requirement: { purpose: 'buy', configuration: '3 BHK', propertyTypes: ['apartment'], budgetMinMinor: 5_000_000, budgetMaxMinor: 9_000_000 },
+          ownerId: 'u1',
           ownerName: 'Meera',
           lastContactedAt: '2026-11-16T05:00:00.000Z',
           nextFollowUpAt: '2026-11-20T05:00:00.000Z',
@@ -186,44 +187,20 @@ describe('LeadListPage', () => {
     await waitFor(() => expect(leadsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ createdTo: '2026-11-30T23:59:59.999' })));
   });
 
-  it('selects rows and runs a bulk archive, reporting skipped leads', async () => {
-    leadsApi.list.mockResolvedValue({ data: [lead(), lead({ id: 'l2', leadCode: 'LD-000002', name: 'Bharat' })], meta: meta(2) });
-    leadsApi.bulk.mockResolvedValue({ data: { action: 'archive', requested: 2, succeeded: ['l1'], failed: [{ id: 'l2', code: 'NOT_FOUND', message: 'Lead not found' }] } });
+  it('assigns an unassigned lead from the Assigned agent column', async () => {
+    leadsApi.list.mockResolvedValue({ data: [lead(), lead({ id: 'l2', leadCode: 'LD-000002', name: 'Bharat', ownerId: 'u1', ownerName: 'Meera' })], meta: meta(2) });
+    leadsApi.assign.mockResolvedValue({ data: {} });
     renderWithProviders(<LeadListPage />);
     await screen.findByText('Anita Rao');
-    expect(screen.queryByRole('region', { name: /bulk actions/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/select all leads/i)).not.toBeInTheDocument();
+    const table = screen.getByRole('table');
+    expect(within(table).getAllByRole('button', { name: 'Assign' })).toHaveLength(1);
 
-    await userEvent.click(screen.getByLabelText('Select all leads on this page'));
-    const bar = screen.getByRole('region', { name: /bulk actions/i });
-    expect(within(bar).getByText('2 selected')).toBeInTheDocument();
-    await userEvent.click(within(bar).getByRole('button', { name: 'Archive' }));
+    await userEvent.click(within(table).getByRole('button', { name: 'Assign' }));
     const dialog = await screen.findByRole('dialog');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Archive' }));
-    await waitFor(() => expect(leadsApi.bulk).toHaveBeenCalledWith({ action: 'archive', leadIds: ['l1', 'l2'] }));
-    expect(await screen.findByText(/Archived 1 lead\. 1 skipped: Lead not found/)).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: /bulk actions/i })).not.toBeInTheDocument();
-  });
-
-  it('bulk-assigns the selected leads and sets their priority', async () => {
-    leadsApi.list.mockResolvedValue({ data: [lead(), lead({ id: 'l2', leadCode: 'LD-000002', name: 'Bharat' })], meta: meta(2) });
-    leadsApi.bulkAssign.mockResolvedValue({ data: { assigned: 2, skipped: [] } });
-    leadsApi.bulk.mockResolvedValue({ data: { action: 'priority', requested: 1, succeeded: ['l1'], failed: [] } });
-    renderWithProviders(<LeadListPage />);
-    await screen.findByText('Anita Rao');
-
-    await userEvent.click(screen.getByLabelText('Select all leads on this page'));
-    await userEvent.click(within(screen.getByRole('region', { name: /bulk actions/i })).getByRole('button', { name: 'Assign' }));
-    let dialog = await screen.findByRole('dialog');
     await userEvent.selectOptions(within(dialog).getByRole('combobox'), 'u1');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Assign' }));
-    await waitFor(() => expect(leadsApi.bulkAssign).toHaveBeenCalledWith(expect.objectContaining({ ownerId: 'u1', leadIds: ['l1', 'l2'] })));
-
-    await userEvent.click(screen.getByLabelText('Select Anita Rao'));
-    await userEvent.click(within(screen.getByRole('region', { name: /bulk actions/i })).getByRole('button', { name: 'Set priority' }));
-    dialog = await screen.findByRole('dialog');
-    await userEvent.selectOptions(within(dialog).getByLabelText('New priority'), 'cold');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Set priority' }));
-    await waitFor(() => expect(leadsApi.bulk).toHaveBeenCalledWith({ action: 'priority', priority: 'cold', leadIds: ['l1'] }));
+    await waitFor(() => expect(leadsApi.assign).toHaveBeenCalledWith('l1', expect.objectContaining({ ownerId: 'u1' })));
   });
 
   it('offers row actions that follow the permissions, and archives a single lead', async () => {

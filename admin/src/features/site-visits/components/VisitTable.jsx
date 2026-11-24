@@ -1,11 +1,27 @@
 import Dropdown from 'react-bootstrap/Dropdown';
 import Table from 'react-bootstrap/Table';
-import { ThreeDots } from 'react-bootstrap-icons';
+import { Calendar3, ClockFill, ThreeDots } from 'react-bootstrap-icons';
 import { Link } from 'react-router-dom';
-import { Button, StatusBadge } from '@/components/ui';
+import { Button, StatusBadge, TypeTile } from '@/components/ui';
 import { leadDetailPath, siteVisitDetailPath } from '@/constants/routePaths';
-import { formatDate } from '@/lib/utils/format';
+import { splitDateTime } from '@/lib/utils/format';
 import './VisitTable.css';
+
+function WhenCell({ at }) {
+  const { date, time } = splitDateTime(at);
+  return (
+    <td data-label="When" className="crm-visit-when">
+      <div className="crm-visit-when__line">
+        <Calendar3 aria-hidden="true" /> <strong>{date || '—'}</strong>
+      </div>
+      {time ? (
+        <div className="crm-visit-when__line crm-visit-when__line--time">
+          <ClockFill aria-hidden="true" /> {time}
+        </div>
+      ) : null}
+    </td>
+  );
+}
 
 /**
  * Visit rows with the actions that make sense for each status. Terminal visits (completed, cancelled,
@@ -38,11 +54,17 @@ export function VisitTable({ items, canManage, showLead = true, onAction, now = 
             return (
               <tr key={v.id}>
                 <td data-label="Visit">
-                  <Link to={siteVisitDetailPath(v.id)} className="crm-strong crm-link">
-                    {v.visitCode}
-                  </Link>
-                  {v.rescheduleHistory.length ? <div className="crm-small crm-muted">Rescheduled {v.rescheduleHistory.length}×</div> : null}
-                  {v.outcome ? <div className="crm-small crm-muted">Interest: {v.outcome.interestLevel}</div> : null}
+                  <div className="crm-visit-head">
+                    <TypeTile type="site_visit" size={showLead ? 'md' : 'sm'} title="Site visit" />
+                    <div className="crm-visit-head__main">
+                      <div className="crm-small crm-muted crm-visit-head__type">Site visit</div>
+                      <Link to={siteVisitDetailPath(v.id)} className="crm-strong crm-link">
+                        {v.visitCode}
+                      </Link>
+                      {v.rescheduleHistory.length ? <div className="crm-small crm-muted">Rescheduled {v.rescheduleHistory.length}×</div> : null}
+                      {v.outcome ? <div className="crm-small crm-muted">Interest: {v.outcome.interestLevel}</div> : null}
+                    </div>
+                  </div>
                 </td>
                 {showLead ? (
                   <td data-label="Lead">
@@ -56,7 +78,7 @@ export function VisitTable({ items, canManage, showLead = true, onAction, now = 
                   {v.projectName ?? '—'}
                   {v.unitNumber ? <div className="crm-small crm-muted">Unit {v.unitNumber}</div> : null}
                 </td>
-                <td data-label="When">{formatDate(v.scheduledAt)}</td>
+                <WhenCell at={v.scheduledAt} />
                 <td data-label="Agent">{v.agentName ?? '—'}</td>
                 <td data-label="Status">
                   <StatusBadge domain="siteVisit" value={v.status} size="sm" />

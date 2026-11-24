@@ -1,8 +1,7 @@
 import { PlusLg } from 'react-bootstrap-icons';
-import { Button, EmptyState, ErrorState, LoadingSkeleton } from '@/components/ui';
+import { Button, EmptyState, ErrorState, LoadingSkeleton, StackedWhen } from '@/components/ui';
 import { FollowUpTable } from '@/features/follow-ups/components/FollowUpTable';
 import { useFollowUpDialogs } from '@/features/follow-ups/components/useFollowUpDialogs';
-import { formatDate } from '@/lib/utils/format';
 import { useFollowUps } from '@/features/follow-ups/hooks/useFollowUps';
 import './LeadFollowUps.css';
 
@@ -11,9 +10,9 @@ function FollowUpSummary({ lead, items }) {
   const pending = items.filter((f) => f.status === 'pending');
   const overdue = pending.filter((f) => f.isOverdue).length;
   const facts = [
-    ['Next follow-up', lead.nextFollowUpAt ? formatDate(lead.nextFollowUpAt) : 'None scheduled'],
-    ['Last contacted', lead.lastContactedAt ? formatDate(lead.lastContactedAt) : 'Not yet'],
-    ['Last attempt', lead.lastContactAttemptAt ? formatDate(lead.lastContactAttemptAt) : 'None'],
+    ['Next follow-up', lead.nextFollowUpAt ? <StackedWhen value={lead.nextFollowUpAt} /> : 'None scheduled'],
+    ['Last contacted', lead.lastContactedAt ? <StackedWhen value={lead.lastContactedAt} /> : 'Not yet'],
+    ['Last attempt', lead.lastContactAttemptAt ? <StackedWhen value={lead.lastContactAttemptAt} /> : 'None'],
     ['Next action', lead.nextActionTitle ?? 'None planned'],
   ];
   return (

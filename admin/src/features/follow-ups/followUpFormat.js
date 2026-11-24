@@ -1,3 +1,5 @@
+import { formatTimeOfDay } from '@/lib/utils/format';
+
 export const FOLLOW_UP_TYPES = [
   ['call', 'Call'],
   ['whatsapp', 'WhatsApp'],
@@ -40,7 +42,7 @@ export function localDayKey(iso) {
 }
 
 export function formatTime(iso) {
-  return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return formatTimeOfDay(iso);
 }
 
 /** The 6-week grid (Monday first) that covers the month containing `anchor`. */

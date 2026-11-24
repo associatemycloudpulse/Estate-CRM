@@ -24,6 +24,6 @@ describe('followUpFormat', () => {
     expect(localDayKey(new Date(2026, 10, 5, 23, 59).toISOString())).toBe('2026-11-05');
     expect(typeLabel('site_visit')).toBe('Site visit');
     expect(typeLabel('mystery')).toBe('mystery');
-    expect(formatTime(new Date(2026, 10, 5, 9, 5).toISOString())).toBe('09:05');
+    expect(formatTime(new Date(2026, 10, 5, 9, 5).toISOString())).toBe('9:05 AM');
   });
 });

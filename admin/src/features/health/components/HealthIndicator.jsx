@@ -1,5 +1,6 @@
 import Dropdown from 'react-bootstrap/Dropdown';
 import { useHealth } from '@/features/health/hooks/useHealth';
+import { formatTimeOfDay } from '@/lib/utils/format';
 import './HealthIndicator.css';
 
 const SHORT = { checking: 'Checking', online: 'Online', degraded: 'Degraded', offline: 'Offline' };
@@ -44,7 +45,7 @@ export function HealthIndicator() {
         </div>
         <div className="crm-health__row">
           <span className="crm-muted">Checked</span>
-          <span>{health.checkedAt ? health.checkedAt.toLocaleTimeString() : '—'}</span>
+          <span>{health.checkedAt ? formatTimeOfDay(health.checkedAt) : '—'}</span>
         </div>
         <button type="button" className="btn btn-sm btn-outline-secondary crm-mt-2 crm-block" onClick={() => health.refetch()} disabled={health.isFetching}>
           {health.isFetching ? 'Checking…' : 'Check again'}

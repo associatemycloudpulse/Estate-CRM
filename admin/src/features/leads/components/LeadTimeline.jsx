@@ -1,9 +1,148 @@
 import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
-import { Button, EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from '@/components/ui';
+import Table from 'react-bootstrap/Table';
+import { Button, EmptyState, ErrorState, LoadingSkeleton, StackedWhen, StatusBadge, TypeTile } from '@/components/ui';
 import { useAddNote, useDeleteNote, useLeadActivities } from '@/features/leads/hooks/useLeads';
 import { formatDate } from '@/lib/utils/format';
 import './LeadTimeline.css';
+
+const ACTIVITY_LABELS = {
+  created: 'Created',
+  updated: 'Updated',
+  stage_changed: 'Stage change',
+  priority_changed: 'Priority',
+  assigned: 'Assigned',
+  note: 'Note',
+  archived: 'Archived',
+  restored: 'Restored',
+  merged: 'Merged',
+  follow_up: 'Follow-up',
+  attachment: 'Attachment',
+  site_visit: 'Site visit',
+  booking: 'Booking',
+  payment: 'Payment',
+  message: 'Message',
+  bulk_update: 'Bulk update',
+  purged: 'Purged',
+};
+
+/** Backend `fmt` writes UTC as `2026-11-20 04:30` — turn that into a Date for StackedWhen. */
+const RAW_TS = /\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z)?/;
+function parseRawTimestamp(raw) {
+  if (!raw) return null;
+  const normalized = raw.includes('T') ? raw : raw.replace(' ', 'T');
+  const withZone = /Z$|[+-]\d{2}:?\d{2}$/.test(normalized) ? normalized : `${normalized}Z`;
+  const date = new Date(withZone);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function activityLabel(a) {
+  if (a.type === 'note' && a.visibility === 'private') return 'Private note';
+  const s = a.summary ?? '';
+  if (a.type === 'follow_up') {
+    if (s.startsWith('Follow-up scheduled')) return 'Scheduled';
+    if (s.startsWith('Follow-up rescheduled')) return 'Rescheduled';
+    if (s.startsWith('Follow-up completed')) return 'Completed';
+    if (s.startsWith('Follow-up cancelled')) return 'Cancelled';
+    if (s.startsWith('Outcome updated')) return 'Outcome';
+    if (s.startsWith('Note on follow-up')) return 'FU note';
+  }
+  if (a.type === 'site_visit') {
+    if (/scheduled for/.test(s)) return 'Visit scheduled';
+    if (/rescheduled to/.test(s)) return 'Visit rescheduled';
+  }
+  return ACTIVITY_LABELS[a.type] ?? a.type;
+}
+
+const TILEABLE = new Set(['site_visit', 'booking', 'payment', 'assigned', 'attachment', 'created', 'stage_changed', 'follow_up', 'note', 'message']);
+
+/** Map activity rows onto the shared TypeTile tones used in Follow-ups / Visits lists. */
+function activityTileType(a) {
+  if (a.type === 'message') {
+    const channel = a.data?.channel;
+    if (channel === 'email') return 'email';
+    if (channel === 'whatsapp') return 'whatsapp';
+    return 'message';
+  }
+  if (a.type === 'note') return 'note';
+  if (a.type === 'follow_up') {
+    const s = a.summary ?? '';
+    if (/whatsapp/i.test(s)) return 'whatsapp';
+    if (/email/i.test(s)) return 'email';
+    if (/call/i.test(s)) return 'call';
+    if (/visit|meeting/i.test(s)) return 'meeting';
+    return 'follow_up';
+  }
+  if (TILEABLE.has(a.type)) return a.type;
+  return 'task';
+}
+
+/** Break a dense activity summary into a title + optional due/when line so the Details cell stays readable. */
+function ActivityDetails({ activity }) {
+  const summary = activity.summary ?? '';
+  const dataWhen = activity.data?.to ?? activity.data?.dueAt ?? null;
+
+  let title = summary;
+  let when = dataWhen ? String(dataWhen) : null;
+  let matched = false;
+
+  let m = /^Follow-up scheduled:\s*(.+)\s+on\s+(\d{4}-\d{2}-\d{2} \d{2}:\d{2})\s*$/.exec(summary);
+  if (m) {
+    title = m[1];
+    when = when ?? m[2];
+    matched = true;
+  }
+  if (!matched) {
+    m = /^Follow-up rescheduled to\s+(\d{4}-\d{2}-\d{2} \d{2}:\d{2}):\s*(.+)\s*$/.exec(summary);
+    if (m) {
+      title = m[2];
+      when = when ?? m[1];
+      matched = true;
+    }
+  }
+  if (!matched) {
+    m = /^Follow-up (?:completed|cancelled):\s*(.+)$/.exec(summary);
+    if (m) {
+      title = m[1];
+      matched = true;
+    }
+  }
+  if (!matched) {
+    m = /^Site visit\s+(\S+)\s+scheduled for\s+(\d{4}-\d{2}-\d{2} \d{2}:\d{2})/.exec(summary);
+    if (m) {
+      title = m[1];
+      when = when ?? m[2];
+      matched = true;
+    }
+  }
+  if (!matched) {
+    m = /^Site visit\s+(\S+)\s+rescheduled to\s+(\d{4}-\d{2}-\d{2} \d{2}:\d{2}):\s*(.*)$/.exec(summary);
+    if (m) {
+      title = m[3] ? `${m[1]} — ${m[3]}` : m[1];
+      when = when ?? m[2];
+      matched = true;
+    }
+  }
+
+  if (!matched) {
+    // Soften any leftover raw timestamps inside free-form summaries.
+    title = summary.replace(new RegExp(RAW_TS.source, 'g'), (raw) => formatDate(parseRawTimestamp(raw)) || raw);
+  }
+
+  const whenIso = when ? parseRawTimestamp(when) ?? when : null;
+
+  return (
+    <div className={`crm-timeline-table__details${activity.type === 'note' ? ' crm-prewrap' : ''}`}>
+      <div className="crm-timeline-table__details-title">{title}</div>
+      {whenIso ? (
+        <div className="crm-timeline-table__details-when">
+          <span className="crm-small crm-muted">Due</span>
+          <StackedWhen value={whenIso} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 function NoteComposer({ leadId, visibility, onError }) {
   const [text, setText] = useState('');
@@ -59,30 +198,54 @@ function NoteComposer({ leadId, visibility, onError }) {
 const ALL = { page: 1, limit: 100 };
 const isPrivateNote = (a) => a.type === 'note' && a.visibility === 'private';
 
-function NoteList({ items, canAddNotes, readOnly, onDelete }) {
+function NoteList({ items, canAddNotes, readOnly, onDelete, label = 'Activity' }) {
   return (
-    <ol className="crm-list crm-stack">
-      {items.map((a) => (
-        <li key={a.id} className={`crm-timeline__item ${a.type === 'note' ? 'is-note' : ''}`}>
-          <div className={a.type === 'note' ? 'crm-prewrap' : undefined}>{a.summary}</div>
-          <div className="crm-small crm-muted crm-cluster">
-            <span>
-              {a.actorName ?? 'System'} · {formatDate(a.occurredAt)}
-            </span>
-            {a.type === 'note' ? (
-              <StatusBadge tone={a.visibility === 'private' ? 'warning' : 'info'} size="sm" dot={false}>
-                {a.visibility === 'private' ? 'Private note' : 'Note'}
-              </StatusBadge>
-            ) : null}
-            {a.type === 'note' && a.isMine && canAddNotes && !readOnly ? (
-              <Button size="sm" variant="link" className="crm-timeline__delete" onClick={() => onDelete(a.id)}>
-                Delete
-              </Button>
-            ) : null}
-          </div>
-        </li>
-      ))}
-    </ol>
+    <div className="crm-timeline-wrap">
+      <Table className="crm-timeline-table" aria-label={label}>
+        <thead>
+          <tr>
+            <th scope="col">Activity</th>
+            <th scope="col">Details</th>
+            <th scope="col">Performed By</th>
+            <th scope="col">Date &amp; Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((a) => {
+            const canDelete = a.type === 'note' && a.isMine && canAddNotes && !readOnly;
+            return (
+              <tr key={a.id}>
+                <td>
+                  <div className="crm-timeline-table__activity">
+                    <TypeTile type={activityTileType(a)} size="sm" title={activityLabel(a)} />
+                    <div className="crm-timeline-table__activity-text">
+                      <span>{activityLabel(a)}</span>
+                      {a.type === 'note' ? (
+                        <StatusBadge tone={a.visibility === 'private' ? 'warning' : 'info'} size="sm" dot={false}>
+                          {a.visibility === 'private' ? 'Private' : 'Team'}
+                        </StatusBadge>
+                      ) : null}
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <ActivityDetails activity={a} />
+                  {canDelete ? (
+                    <Button size="sm" variant="link" className="crm-timeline__delete" onClick={() => onDelete(a.id)}>
+                      Delete
+                    </Button>
+                  ) : null}
+                </td>
+                <td>{a.actorName ?? 'System'}</td>
+                <td>
+                  <StackedWhen value={a.occurredAt} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </Table>
+    </div>
   );
 }
 
@@ -117,7 +280,11 @@ export function LeadTimeline({ leadId, canAddNotes, readOnly = false }) {
   else if (activities.isError) body = <ErrorState compact onRetry={() => activities.refetch()} />;
   else {
     const items = activities.data.data.filter((a) => !isPrivateNote(a));
-    body = items.length ? <NoteList items={items} canAddNotes={canAddNotes} readOnly={readOnly} onDelete={remove} /> : <EmptyState compact title="No activity yet" />;
+    body = items.length ? (
+      <NoteList items={items} canAddNotes={canAddNotes} readOnly={readOnly} onDelete={remove} label="Activity" />
+    ) : (
+      <EmptyState compact title="No activity yet" />
+    );
   }
   return (
     <div>
@@ -137,7 +304,13 @@ export function PrivateNotes({ leadId, canAddNotes, readOnly = false }) {
   else {
     const items = activities.data.data.filter(isPrivateNote);
     body = items.length ? (
-      <NoteList items={items} canAddNotes={canAddNotes} readOnly={readOnly} onDelete={remove} />
+      <NoteList
+        items={items}
+        canAddNotes={canAddNotes}
+        readOnly={readOnly}
+        onDelete={remove}
+        label="Private notes"
+      />
     ) : (
       <EmptyState compact title="No private notes" description="Notes you keep here are visible only to you." />
     );

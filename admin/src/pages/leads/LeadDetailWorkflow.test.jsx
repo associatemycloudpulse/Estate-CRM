@@ -212,9 +212,9 @@ describe('assignment (Part 7)', () => {
     leadsApi.assign.mockResolvedValue({ data: lead() });
     renderPage();
     expect(await screen.findByText('Meera', { selector: 'strong' })).toBeInTheDocument();
-    const row = screen.getByText('Meera', { selector: 'strong' }).closest('tr');
-    expect(row).toHaveTextContent('Automatic');
-    expect(row).toHaveTextContent('Admin');
+    const entry = screen.getByText('Meera', { selector: 'strong' }).closest('li');
+    expect(entry).toHaveTextContent('Automatic');
+    expect(entry).toHaveTextContent('Admin');
 
     await userEvent.click(screen.getByRole('button', { name: 'Reassign' }));
     const dialog = await screen.findByRole('dialog');

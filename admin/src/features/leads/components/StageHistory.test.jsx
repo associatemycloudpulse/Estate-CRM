@@ -30,8 +30,8 @@ beforeEach(() => {
 describe('StageHistory', () => {
   it('lists every move newest first with who, when, how it happened and how long the lead stayed', async () => {
     renderWithProviders(<StageHistory leadId="l1" />);
-    const list = await screen.findByRole('table', { name: 'Stage history' });
-    const items = within(list).getAllByRole('row').slice(1);
+    const list = await screen.findByRole('list', { name: 'Stage history' });
+    const items = within(list).getAllByRole('listitem');
     expect(items).toHaveLength(3);
     expect(items[0]).toHaveTextContent('Contacted');
     expect(items[0]).toHaveTextContent('Lost');

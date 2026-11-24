@@ -14,6 +14,7 @@
     "seed:demo-users": "node src/scripts/seed-demo-users.js",
     "seed:password": "node src/scripts/set-admin-password.js",
     "seed:demo-conversations": "node src/scripts/demo-conversations.js",
+    "seed:demo-fill": "node src/scripts/demo-fill.js",
     "roles:reset-defaults": "node src/scripts/reset-system-roles.js",
     "pipeline:align": "node src/scripts/align-pipeline-stages.js",
     "verify:auth": "node src/scripts/verify-auth.js",

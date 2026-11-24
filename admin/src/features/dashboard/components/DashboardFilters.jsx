@@ -3,7 +3,7 @@ import Form from 'react-bootstrap/Form';
 import { Calendar3 } from 'react-bootstrap-icons';
 import { Button } from '@/components/ui';
 import { PERIOD_TABS } from '@/features/dashboard/dashboardFormat';
-import { toIsoDate } from '@/lib/utils/format';
+import { formatTimeOfDay, toIsoDate } from '@/lib/utils/format';
 import './DashboardFilters.css';
 
 /**
@@ -67,7 +67,7 @@ export function DashboardFilters({ filters, agents, teams, sources, updatedAt, c
             {refreshing
               ? 'Updating…'
               : updatedAt
-                ? `Live · updated ${new Date(updatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
+                ? `Live · updated ${formatTimeOfDay(updatedAt)}`
                 : 'Live'}
           </span>
         </div>
