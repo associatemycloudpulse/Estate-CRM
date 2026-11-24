@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import Card from 'react-bootstrap/Card';
 import { Grid, PlusLg } from 'react-bootstrap-icons';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, ErrorState, PageHeader, StatusBadge } from '@/components/ui';
+import { Button, EmptyState, ErrorState, PageHeader, StackedWhen, StatusBadge } from '@/components/ui';
 import { BarList, DonutChart, FunnelChart } from '@/components/charts/Charts';
 import { PRIORITY_COLORS, STAGE_COLORS } from '@/components/charts/chartColors';
 import { ROUTES } from '@/constants/routePaths';
@@ -24,7 +24,6 @@ import { useDashboardOverview, useDashboardSections } from '@/features/dashboard
 import { useUserOptions } from '@/features/leads/hooks/useLeads';
 import { useLookups } from '@/features/settings/hooks/useSettings';
 import { can, canAny } from '@/lib/permissions/can';
-import { formatDate } from '@/lib/utils/format';
 import { useAuthStore } from '@/store/auth.store';
 import './OverviewPage.css';
 
@@ -209,7 +208,7 @@ export function OverviewPage() {
                               {c.unread} new
                             </StatusBadge>
                           ) : (
-                            <span>{formatDate(c.last.createdAt)}</span>
+                            <StackedWhen value={c.last.createdAt} />
                           )}
                         </div>
                         </Link>

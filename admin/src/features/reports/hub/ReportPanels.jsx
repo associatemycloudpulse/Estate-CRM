@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Pagination } from '@/components/ui';
+import { Pagination, StackedWhen } from '@/components/ui';
 import { BarList, DonutChart, FunnelChart } from '@/components/charts/Charts';
 import { leadDetailPath } from '@/constants/routePaths';
 import { useReportHub, useReportLeadList } from '@/features/reports/hooks/useReports';
-import { formatDate } from '@/lib/utils/format';
 import { AdSpendPanel } from './AdSpendPanel';
 import { Kpi, KpiRow, ReportState, ReportTable, dash, minutesText, money, numText, pctText, periodLine } from './HubKit';
 
@@ -38,7 +37,7 @@ function LeadRecords({ params }) {
         { key: 'owner', label: 'Owner' },
         { key: 'source', label: 'Source' },
         { key: 'city', label: 'City' },
-        { key: 'createdAt', label: 'Created', render: (l) => formatDate(l.createdAt) },
+        { key: 'createdAt', label: 'Created', render: (l) => <StackedWhen value={l.createdAt} /> },
       ]}
       rows={rows}
       foot={list.data ? <Pagination meta={list.data.meta} onPageChange={setPage} /> : null}

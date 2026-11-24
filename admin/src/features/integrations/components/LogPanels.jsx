@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
-import { DataTable, Pagination, StatCard, StatusBadge } from '@/components/ui';
+import { DataTable, Pagination, StackedWhen, StatCard, StatusBadge } from '@/components/ui';
 import { useDeliveryLogs, useIntegrationUsage, useWebhookEvents } from '@/features/integrations/hooks/useIntegrations';
-import { formatDate } from '@/lib/utils/format';
 
 const CHANNEL = { whatsapp: 'WhatsApp', email: 'Email' };
 const PROVIDER = { whatsapp: 'WhatsApp', email: 'Email', meta_leads: 'Meta Lead Ads', google_leads: 'Google Ads' };
@@ -14,7 +13,7 @@ const PROVIDER_NAME = { whatsapp: 'WhatsApp', resend: 'Resend', smtp: 'SMTP', si
 const TABLE_HEIGHT = '32rem';
 
 const DELIVERY_COLUMNS = [
-  { key: 'at', header: 'When', render: (r) => formatDate(r.at), className: 'crm-nowrap' },
+  { key: 'at', header: 'When', render: (r) => <StackedWhen value={r.at} /> },
   { key: 'channel', header: 'Channel', render: (r) => `${CHANNEL[r.channel] ?? r.channel} · ${PROVIDER_NAME[r.provider] ?? r.provider}` },
   { key: 'event', header: 'Event', render: (r) => <StatusBadge domain="deliveryEvent" value={r.event} size="sm" /> },
   { key: 'lead', header: 'Lead', render: (r) => (r.lead ? `${r.lead.name} (${r.lead.code})` : '—') },
@@ -63,7 +62,7 @@ export function DeliveryLogsPanel() {
 }
 
 const WEBHOOK_COLUMNS = [
-  { key: 'at', header: 'Received', render: (r) => formatDate(r.at), className: 'crm-nowrap' },
+  { key: 'at', header: 'Received', render: (r) => <StackedWhen value={r.at} /> },
   { key: 'provider', header: 'Provider', render: (r) => PROVIDER[r.provider] ?? r.provider },
   { key: 'kind', header: 'Kind', render: (r) => ({ request: 'Whole call', message: 'Message', status: 'Delivery report', lead: 'Lead' })[r.kind] ?? r.kind },
   { key: 'result', header: 'Result', render: (r) => <StatusBadge domain="webhookEvent" value={r.result} size="sm" /> },

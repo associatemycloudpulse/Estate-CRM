@@ -696,5 +696,9 @@
 .crm-lead-timeline__when {
   color: var(--bs-secondary-color);
   font-size: 0.8125rem;
-  white-space: nowrap;
+  text-align: right;
+}
+
+.crm-lead-timeline__when .crm-stage-when {
+  text-align: right;
 }

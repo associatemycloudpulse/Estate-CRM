@@ -9,6 +9,7 @@ import {
   NoticeBanner,
   PageHeader,
   SearchBar,
+  StackedWhen,
   StatusBadge,
 } from '@/components/ui';
 import { ROUTES, leadDetailPath } from '@/constants/routePaths';
@@ -18,7 +19,6 @@ import { useChangeLeadStage, usePipelineBoard, useUserOptions } from '@/features
 import { useLookups } from '@/features/settings/hooks/useSettings';
 import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
-import { formatDate } from '@/lib/utils/format';
 import { useAuthStore } from '@/store/auth.store';
 import './LeadPipelinePage.css';
 
@@ -85,8 +85,8 @@ function LeadRow({ lead, stages, canMove, onDragStart, onDragEnd, onMove }) {
       <Cell label="Owner">{lead.ownerName ?? 'Unassigned'}</Cell>
       <Cell label="Location">{place}</Cell>
       <Cell label="Source">{source}</Cell>
-      <Cell label="In stage since">{lead.stageEnteredAt ? formatDate(lead.stageEnteredAt) : ''}</Cell>
-      <Cell label="Created">{lead.createdAt ? formatDate(lead.createdAt) : ''}</Cell>
+      <Cell label="In stage since">{lead.stageEnteredAt ? <StackedWhen value={lead.stageEnteredAt} /> : ''}</Cell>
+      <Cell label="Created">{lead.createdAt ? <StackedWhen value={lead.createdAt} /> : ''}</Cell>
       <Cell label="Tags">{(lead.tags ?? []).join(', ')}</Cell>
       <span className="crm-pipe__cell crm-pipe__action" data-label="Move to">
         {movable ? (

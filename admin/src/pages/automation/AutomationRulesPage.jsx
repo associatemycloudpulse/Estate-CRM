@@ -3,13 +3,12 @@ import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { ExclamationTriangle, Lightning, ListCheck, PlayCircle, PlusLg } from 'react-bootstrap-icons';
 import { Link } from 'react-router-dom';
-import { Button, ConfirmDialog, DataTable, PageHeader, StatCard, StatusBadge } from '@/components/ui';
+import { Button, ConfirmDialog, DataTable, PageHeader, StackedWhen, StatCard, StatusBadge } from '@/components/ui';
 import { ROUTES, automationEditPath } from '@/constants/routePaths';
 import { AutomationNav } from '@/features/automation/components/AutomationNav';
 import { useAutomationRules, useDeleteRule, useSetRuleEnabled } from '@/features/automation/hooks/useAutomation';
 import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
-import { formatDate } from '@/lib/utils/format';
 import { useAuthStore } from '@/store/auth.store';
 import './AutomationPages.css';
 
@@ -62,7 +61,7 @@ export function AutomationRulesPage() {
       ),
     },
     { key: 'week', header: 'Last 7 days', render: (r) => (r.stats.runs7d ? `${r.stats.runs7d} runs${r.stats.failed7d ? `, ${r.stats.failed7d} failed` : ''}` : 'No runs') },
-    { key: 'last', header: 'Last run', render: (r) => (r.stats.lastRunAt ? formatDate(r.stats.lastRunAt) : '—') },
+    { key: 'last', header: 'Last run', render: (r) => (r.stats.lastRunAt ? <StackedWhen value={r.stats.lastRunAt} /> : '—') },
     {
       key: 'ops',
       header: '',

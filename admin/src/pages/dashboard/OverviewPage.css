@@ -54,8 +54,8 @@
 /* Priority + date: same lane widths on every row so Hot/Warm/Cold and dates line up. */
 .crm-feed__side--pair {
   display: grid;
-  grid-template-columns: 4.75rem 7.75rem;
-  align-items: center;
+  grid-template-columns: 4.75rem 6.5rem;
+  align-items: start;
   justify-items: end;
   gap: var(--crm-space-2);
 }
@@ -67,14 +67,29 @@
 
 /* Activity badges (Assignment, Stage, Site visit...) share one lane width. */
 .crm-feed__side--activity {
-  grid-template-columns: 5.75rem 8.5rem;
+  grid-template-columns: 5.75rem 6.5rem;
 }
 
 .crm-feed__meta {
   min-width: 0;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+}
+
+.crm-feed__meta .crm-stage-when,
+.crm-feed__side .crm-stage-when {
+  text-align: right;
+}
+
+.crm-feed__side--waiting {
+  display: grid;
+  justify-items: end;
+  gap: 0.15rem;
+  text-align: right;
+}
+
+.crm-feed__waiting-label {
+  font-size: 0.75rem;
 }
 
 /* Page rhythm */

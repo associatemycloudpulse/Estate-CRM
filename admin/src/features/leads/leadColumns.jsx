@@ -1,10 +1,9 @@
 import { Link } from 'react-router-dom';
-import { StatusBadge } from '@/components/ui';
+import { StackedWhen, StatusBadge } from '@/components/ui';
 import { leadDetailPath } from '@/constants/routePaths';
 import { SourceBadge } from '@/features/leads/components/SourceBadge';
 import { StageBadge } from '@/features/leads/components/StageBadge';
 import { PURPOSES, formatBudget, labelOf } from '@/features/leads/leadFormat';
-import { formatDate } from '@/lib/utils/format';
 
 const dash = <span className="crm-muted">—</span>;
 
@@ -81,21 +80,21 @@ export const LEAD_COLUMNS = [
     label: 'Created',
     sort: 'createdAt',
     defaultVisible: true,
-    render: (lead) => <span className="crm-muted">{formatDate(lead.createdAt)}</span>,
+    render: (lead) => <StackedWhen value={lead.createdAt} className="crm-muted" />,
   },
   {
     key: 'lastContactedAt',
     label: 'Last contacted',
     sort: 'lastContactedAt',
     defaultVisible: true,
-    render: (lead) => (lead.lastContactedAt ? <span className="crm-muted">{formatDate(lead.lastContactedAt)}</span> : dash),
+    render: (lead) => (lead.lastContactedAt ? <StackedWhen value={lead.lastContactedAt} className="crm-muted" /> : dash),
   },
   {
     key: 'nextFollowUpAt',
     label: 'Next follow-up',
     sort: 'nextFollowUpAt',
     defaultVisible: true,
-    render: (lead) => (lead.nextFollowUpAt ? <span className="crm-muted">{formatDate(lead.nextFollowUpAt)}</span> : dash),
+    render: (lead) => (lead.nextFollowUpAt ? <StackedWhen value={lead.nextFollowUpAt} className="crm-muted" /> : dash),
   },
 ];
 

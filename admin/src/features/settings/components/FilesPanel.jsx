@@ -2,9 +2,9 @@ import { useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { Database, Files, ShieldLock } from 'react-bootstrap-icons';
-import { DataTable, Pagination, StatCard, StatusBadge } from '@/components/ui';
+import { DataTable, Pagination, StackedWhen, StatCard, StatusBadge } from '@/components/ui';
 import { useFiles, usePlatformLimits, useStorageSummary } from '@/features/settings/hooks/useSettings';
-import { formatDate, formatFileSize } from '@/lib/utils/format';
+import { formatFileSize } from '@/lib/utils/format';
 
 const OWNERS = [['', 'Every record'], ['lead', 'Leads'], ['customer', 'Customers'], ['booking', 'Bookings'], ['payment', 'Payments'], ['site_visit', 'Site visits'], ['project', 'Projects'], ['property', 'Properties'], ['company', 'Company']];
 const PROVIDER = { local: 'Server disk', s3: 'S3-compatible bucket', custom: 'Custom' };
@@ -27,7 +27,11 @@ export function FilesPanel() {
     { key: 'owner', header: 'Attached to', render: (f) => f.ownerLabel },
     { key: 'size', header: 'Size', render: (f) => formatFileSize(f.size) },
     { key: 'by', header: 'Added by', render: (f) => f.uploadedByName ?? '—' },
-    { key: 'when', header: filters.deleted === 'true' ? 'Removed' : 'Added', render: (f) => formatDate(filters.deleted === 'true' ? f.deletedAt : f.createdAt) },
+    {
+      key: 'when',
+      header: filters.deleted === 'true' ? 'Removed' : 'Added',
+      render: (f) => <StackedWhen value={filters.deleted === 'true' ? f.deletedAt : f.createdAt} />,
+    },
   ];
 
   return (

@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
+import { StackedWhen } from '@/components/ui';
 import { campaignDetailPath } from '@/constants/routePaths';
 import { CHANNEL_LABELS, percent } from '@/features/campaigns/campaignFormat';
 import { formatMoney } from '@/lib/utils/money';
-import { formatDate } from '@/lib/utils/format';
 
 const dash = '—';
 const money = (minor, currency) => (minor == null ? dash : formatMoney(minor, currency));
@@ -44,7 +44,7 @@ export function CampaignResults({ title, data, currency, delay = 0.4 }) {
                     </Link>
                     <span className="ins-sub"> {CHANNEL_LABELS[r.channel]}</span>
                   </th>
-                  <td>{formatDate(r.startedAt)}</td>
+                  <td><StackedWhen value={r.startedAt} /></td>
                   <td className="ins-end">{r.messaged}</td>
                   <td className="ins-end">
                     {r.delivered} <span className="ins-sub">({percent(r.delivered, r.messaged)}%)</span>

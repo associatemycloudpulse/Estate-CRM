@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { Link, useParams } from 'react-router-dom';
-import { Button, EmptyState, ErrorState, LoadingSkeleton, NoticeBanner, PageHeader, StatusBadge } from '@/components/ui';
+import { Button, EmptyState, ErrorState, LoadingSkeleton, NoticeBanner, PageHeader, StackedWhen, StatusBadge } from '@/components/ui';
 import { ROUTES, followUpEditPath, leadDetailPath } from '@/constants/routePaths';
 import { FollowUpStatusBadge, PriorityBadge } from '@/features/follow-ups/components/FollowUpBadges';
 import { useFollowUpDialogs } from '@/features/follow-ups/components/useFollowUpDialogs';
@@ -101,7 +101,7 @@ function NotesAndHistory({ id, canManage, onMessage }) {
                     </StatusBadge>
                   </td>
                   <td>{e.actorName ?? '—'}</td>
-                  <td className="is-nowrap">{formatDate(e.at)}</td>
+                  <td><StackedWhen value={e.at} /></td>
                   <td className={e.type === 'note' ? 'crm-prewrap' : undefined}>{eventSummary(e) || '—'}</td>
                 </tr>
               ))}
@@ -235,12 +235,12 @@ export function FollowUpDetailPage() {
               </Field>
               <Field label="Assigned to">{f.ownerName}</Field>
               <Field label="Due">
-                {formatDate(f.dueAt)}
+                <StackedWhen value={f.dueAt} />
                 {f.isOverdue ? <span className="crm-danger crm-small"> · overdue by {f.overdueMinutes} min</span> : null}
               </Field>
               <Field label="Reminder">{f.reminderMinutesBefore === 0 ? 'At the due time' : `${f.reminderMinutesBefore} minutes before`}</Field>
               <Field label="Rescheduled">{f.rescheduleCount ? `${f.rescheduleCount} time${f.rescheduleCount > 1 ? 's' : ''}` : 'Never'}</Field>
-              <Field label="Created">{formatDate(f.createdAt)}</Field>
+              <Field label="Created"><StackedWhen value={f.createdAt} /></Field>
               <div className="crm-col-12">
                 <dt className="crm-small crm-muted crm-normal">Description</dt>
                 <dd className="crm-flush">{f.description || '—'}</dd>
@@ -260,7 +260,7 @@ export function FollowUpDetailPage() {
               </div>
               <dl className="crm-grid crm-flush crm-fu-fields">
                 <Field label="Result">{f.outcomeLabel ?? 'Not recorded'}</Field>
-                <Field label="Completed">{formatDate(f.completedAt)}</Field>
+                <Field label="Completed"><StackedWhen value={f.completedAt} /></Field>
                 <Field label="Contact with the customer">{f.contactConfirmed ? 'Confirmed' : 'Not confirmed'}</Field>
                 <Field label="Comment">{f.outcome}</Field>
               </dl>
