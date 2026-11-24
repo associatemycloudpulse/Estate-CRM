@@ -174,6 +174,7 @@ describe('Composer: email attachments', () => {
     expect(within(await screen.findByRole('group', { name: /Attachments/ })).getByText(/one file/)).toBeInTheDocument(); // WhatsApp is the default channel: one file
     await userEvent.selectOptions(await within(await screen.findByRole('region', { name: 'Conversation' })).findByLabelText('Channel'), 'email');
     const group = await screen.findByRole('group', { name: /Attachments/ });
+    await userEvent.click(within(group).getByRole('button', { name: /^Attach/ }));
     await userEvent.click(within(group).getByLabelText('brochure.pdf (2.0 KB)'));
     await userEvent.type(screen.getByLabelText(/Subject/), 'Brochure');
     await userEvent.type(screen.getByLabelText('Message'), 'Attached');
@@ -195,15 +196,17 @@ describe('Composer: email attachments', () => {
     expect(leadsApi.uploadAttachment).toHaveBeenCalledTimes(1);
   });
 
-  it('shows attachments and the campaign tag on messages in the thread', async () => {
+  it('shows attachments on messages in the thread', async () => {
     communicationsApi.messages.mockResolvedValue({
       data: [message({ id: 'm5', direction: 'out', status: 'sent', channel: 'email', subject: 'Offer', body: 'See attached', campaignId: 'c1', attachments: [{ name: 'brochure.pdf', mime: 'application/pdf', size: 2048, stored: true }], sentByName: 'Asha' })],
       meta: { total: 1 },
     });
     await open();
     const thread = await screen.findByRole('log');
+    expect(within(thread).getByText('Offer')).toBeInTheDocument();
     expect(within(thread).getByRole('list', { name: 'Attachments' })).toHaveTextContent('brochure.pdf (2.0 KB)');
-    expect(within(thread).getByText('Campaign')).toBeInTheDocument();
+    expect(within(thread).queryByText('Campaign')).not.toBeInTheDocument();
+    expect(within(thread).queryByText(/by Asha/)).not.toBeInTheDocument();
   });
 });
 
@@ -284,6 +287,7 @@ describe('Thread: files and replying to an email', () => {
     await open();
     const group = await screen.findByRole('group', { name: /Attachments/ });
     expect(within(group).getByText(/one file, sent with your message as its caption/)).toBeInTheDocument();
+    await userEvent.click(within(group).getByRole('button', { name: /^Attach/ }));
     await userEvent.click(within(group).getByLabelText('plan.pdf (1.0 KB)'));
     await userEvent.click(within(group).getByLabelText('brochure.pdf (2.0 KB)')); // choosing another replaces the first
     expect(within(group).getByLabelText('plan.pdf (1.0 KB)')).not.toBeChecked();

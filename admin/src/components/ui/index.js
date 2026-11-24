@@ -20,4 +20,6 @@ export { NoticeBanner } from './NoticeBanner';
 export { ConfirmDialog } from './ConfirmDialog';
 export { DataTable } from './DataTable';
 export { Input, Select } from '../forms/Fields';
+export { StackedWhen } from './StackedWhen';
+export { TypeTile } from './TypeTile';
 export { ToastHost } from './ToastHost';

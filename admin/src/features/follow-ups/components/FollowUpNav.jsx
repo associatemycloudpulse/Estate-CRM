@@ -1,3 +1,4 @@
+import { Calendar3 } from 'react-bootstrap-icons';
 import { NavLink } from 'react-router-dom';
 import { ROUTES } from '@/constants/routePaths';
 import { useFollowUpCounts } from '@/features/follow-ups/hooks/useFollowUps';
@@ -22,8 +23,9 @@ export function FollowUpNav() {
     <nav aria-label="Follow-up pages" className="crm-fu-nav">
       {LINKS.map(([label, to, key]) => (
         <NavLink key={to} to={to} end className="crm-fu-nav__link">
+          {key ? null : <Calendar3 aria-hidden="true" />}
           {label}
-          {key && c?.[key] != null ? <span className="crm-fu-nav__count">{c[key]}</span> : null}
+          {key && c?.[key] != null ? <span className={`crm-fu-nav__count${key === 'overdue' && c[key] > 0 ? ' is-danger' : ''}`}>{c[key]}</span> : null}
         </NavLink>
       ))}
     </nav>

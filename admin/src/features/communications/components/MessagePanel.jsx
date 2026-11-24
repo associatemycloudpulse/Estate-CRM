@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import Form from 'react-bootstrap/Form';
-import { ArrowReturnLeft, Lock, Send } from 'react-bootstrap-icons';
-import { Button, EmptyState, ErrorState, FormField, LoadingSkeleton, StatusBadge } from '@/components/ui';
+import { ArrowReturnLeft, Check, CheckAll, Clock, ExclamationCircle, Lock, Send } from 'react-bootstrap-icons';
+import { Button, EmptyState, ErrorState, FormField, LoadingSkeleton } from '@/components/ui';
 import { AttachPicker } from '@/features/communications/components/AttachPicker';
 import { useAddNote, useLeadActivities } from '@/features/leads/hooks/useLeads';
 import { downloadFile } from '@/lib/api/download';
-import { formatFileSize } from '@/lib/utils/format';
+import { datePart } from '@/lib/utils/dateFormat';
+import { formatDate, formatFileSize, splitDateTime } from '@/lib/utils/format';
 import { useMarkRead, useMessages, useResendMessage, useSendMessage, useTemplates } from '@/features/communications/hooks/useCommunications';
-import { formatDate } from '@/lib/utils/format';
 import './MessagePanel.css';
 
 export const CHANNELS = [
@@ -15,6 +15,60 @@ export const CHANNELS = [
   ['email', 'Email'],
 ];
 const channelLabel = (value) => CHANNELS.find(([k]) => k === value)?.[1] ?? value;
+
+function sameCalendarDay(a, b) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+function dayKey(value) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+/** Chat-style day heading: Today, Yesterday, or the company date format. */
+function dayHeading(value) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (sameCalendarDay(d, today)) return 'Today';
+  if (sameCalendarDay(d, yesterday)) return 'Yesterday';
+  return datePart(d);
+}
+
+/** Small WhatsApp-style ticks beside the time (outbound only). */
+function DeliveryTicks({ status }) {
+  if (!status || status === 'received') return null;
+  if (status === 'failed' || status === 'bounced') {
+    return (
+      <span className="crm-bubble__ticks is-failed" aria-label="Failed" title="Failed">
+        <ExclamationCircle aria-hidden />
+      </span>
+    );
+  }
+  if (status === 'queued') {
+    return (
+      <span className="crm-bubble__ticks is-pending" aria-label="Sending" title="Sending">
+        <Clock aria-hidden />
+      </span>
+    );
+  }
+  if (status === 'delivered' || status === 'read') {
+    return (
+      <span className={`crm-bubble__ticks is-done${status === 'read' ? ' is-read' : ''}`} aria-label={status === 'read' ? 'Read' : 'Delivered'} title={status === 'read' ? 'Read' : 'Delivered'}>
+        <CheckAll aria-hidden />
+      </span>
+    );
+  }
+  // sent / simulated
+  return (
+    <span className="crm-bubble__ticks is-sent" aria-label={status === 'simulated' ? 'Simulated, not sent' : 'Sent'} title={status === 'simulated' ? 'Simulated, not sent' : 'Sent'}>
+      <Check aria-hidden />
+    </span>
+  );
+}
 
 /** Sends one message to a lead: free text or an approved template, over WhatsApp or email. */
 function Composer({ leadId, onSent, replySubject, tabs = null }) {
@@ -60,11 +114,19 @@ function Composer({ leadId, onSent, replySubject, tabs = null }) {
     }
   }
 
-  // In a free-text message the button sits inside the message box; with a template there is no box, so it sits below.
+  // Attach + Send stay in the same footer bar for free text and templates (compact Attach, not the full picker).
   const sendButton = (
     <Button variant="primary" className="crm-send" icon={<Send aria-hidden />} onClick={handleSend} loading={send.isPending}>
       Send {channelLabel(channel)}
     </Button>
+  );
+  const footerBar = (
+    <div className="crm-compose__bar">
+      {channel === 'email' || !useTemplate ? (
+        <AttachPicker key={channel} leadId={leadId} channel={channel} value={attachmentIds} onChange={setAttachmentIds} compact />
+      ) : null}
+      {sendButton}
+    </div>
   );
 
   return (
@@ -118,13 +180,12 @@ function Composer({ leadId, onSent, replySubject, tabs = null }) {
             </Form.Select>
           </FormField>
           {chosen ? <div className="crm-small crm-muted crm-prewrap">{chosen.subject ? `${chosen.subject}\n` : ''}{chosen.body}</div> : null}
-          {channel === 'email' ? <AttachPicker key={channel} leadId={leadId} channel={channel} value={attachmentIds} onChange={setAttachmentIds} /> : null}
           {error ? (
             <div className="alert alert-danger crm-alert-tight crm-flush" role="alert">
               {error}
             </div>
           ) : null}
-          <div className="crm-actions-end">{sendButton}</div>
+          <div className="crm-compose">{footerBar}</div>
         </div>
       ) : (
         <>
@@ -137,10 +198,7 @@ function Composer({ leadId, onSent, replySubject, tabs = null }) {
             {(controlProps) => (
               <div className="crm-compose">
                 <Form.Control {...controlProps} as="textarea" rows={3} value={text} maxLength={2000} placeholder="Type your message…" onChange={(e) => setText(e.target.value)} />
-                <div className="crm-compose__bar">
-                  <AttachPicker key={channel} leadId={leadId} channel={channel} value={attachmentIds} onChange={setAttachmentIds} compact />
-                  {sendButton}
-                </div>
+                {footerBar}
               </div>
             )}
           </FormField>
@@ -261,60 +319,82 @@ export function MessagePanel({ leadId, canSend, readOnly = false, onMessage, int
       ...messages.data.data.map((m) => ({ kind: 'message', at: new Date(m.createdAt).getTime(), m })),
       ...notes.map((n) => ({ kind: 'note', at: new Date(n.occurredAt).getTime(), n })),
     ].sort((x, y) => x.at - y.at);
+    let lastDay = '';
     body = (
       <div className="crm-thread" role="log" ref={threadRef} aria-label="Messages">
         {items.map((item) => {
+          const at = item.kind === 'note' ? item.n.occurredAt : item.m.createdAt;
+          const key = dayKey(at);
+          const showDay = key && key !== lastDay;
+          if (showDay) lastDay = key;
           if (item.kind === 'note') {
             const n = item.n;
+            const { time } = splitDateTime(n.occurredAt);
             return (
-              <div key={`note-${n.id}`} className="crm-bubble crm-bubble--note" aria-label="Internal note">
-                <div className="crm-bubble__label">{n.visibility === 'private' ? 'Private note · only you can see this' : 'Internal note · your team only'} · not sent to the customer</div>
-                <div>{n.summary}</div>
-                <div className="crm-bubble__meta">
-                  <span>{formatDate(n.occurredAt)}</span>
-                  {n.actorName ? <span>by {n.actorName}</span> : null}
+              <Fragment key={`note-${n.id}`}>
+                {showDay ? (
+                  <div className="crm-thread__day" role="separator">
+                    <span>{dayHeading(at)}</span>
+                  </div>
+                ) : null}
+                <div className="crm-bubble crm-bubble--note" aria-label="Internal note">
+                  <div className="crm-bubble__label">{n.visibility === 'private' ? 'Private note · only you can see this' : 'Internal note · your team only'} · not sent to the customer</div>
+                  <div>{n.summary}</div>
+                  <div className="crm-bubble__foot">
+                    <span className="crm-bubble__time">{time || formatDate(n.occurredAt)}</span>
+                  </div>
                 </div>
-              </div>
+              </Fragment>
             );
           }
+
           const m = item.m;
+          const { time } = splitDateTime(m.createdAt);
           return (
-            <div key={m.id} className={`crm-bubble crm-bubble--${m.direction}`}>
-              {m.subject ? <div className="crm-strong">{m.subject}</div> : null}
-              <div>{m.body}</div>
-              {m.attachments?.length ? (
-                <ul className="crm-bubble__files" aria-label="Attachments">
-                  {m.attachments.map((a, index) => (
-                    <li key={a.name}>
-                      {a.stored ? (
-                        <button type="button" className="crm-link crm-linklike" onClick={() => handleDownload(m, index, a)} aria-label={`Download ${a.name}`}>
-                          {a.name}
-                        </button>
-                      ) : (
-                        <span>{a.name}</span>
-                      )}{' '}
-                      <span className="crm-muted">({a.size ? formatFileSize(a.size) : 'size unknown'}{a.stored ? '' : ', not kept'})</span>
-                    </li>
-                  ))}
-                </ul>
+            <Fragment key={m.id}>
+              {showDay ? (
+                <div className="crm-thread__day" role="separator">
+                  <span>{dayHeading(at)}</span>
+                </div>
               ) : null}
-              <div className="crm-bubble__meta">
-                <span>{channelLabel(m.channel)}</span>
-                {m.campaignId ? <span className="crm-chip">Campaign</span> : null}
-                <span>{formatDate(m.createdAt)}</span>
-                {m.direction === 'out' ? <StatusBadge domain="message" value={m.status} size="sm" dot={false} /> : null}
-                {m.sentByName && m.direction === 'out' ? <span>by {m.sentByName}</span> : null}
-                {m.status === 'queued' && m.nextRetryAt ? (
-                  <span className="crm-muted">{m.unconfirmed ? 'Waiting for the provider to confirm it before trying again, so it is not sent twice.' : 'Will retry automatically.'}</span>
+              <div className={`crm-bubble crm-bubble--${m.direction}`}>
+                {m.subject ? <div className="crm-bubble__subject">{m.subject}</div> : null}
+                <div className="crm-bubble__body">{m.body}</div>
+                {m.attachments?.length ? (
+                  <ul className="crm-bubble__files" aria-label="Attachments">
+                    {m.attachments.map((a, index) => (
+                      <li key={a.name}>
+                        {a.stored ? (
+                          <button type="button" className="crm-link crm-linklike" onClick={() => handleDownload(m, index, a)} aria-label={`Download ${a.name}`}>
+                            {a.name}
+                          </button>
+                        ) : (
+                          <span>{a.name}</span>
+                        )}{' '}
+                        <span className="crm-muted">({a.size ? formatFileSize(a.size) : 'size unknown'}{a.stored ? '' : ', not kept'})</span>
+                      </li>
+                    ))}
+                  </ul>
                 ) : null}
-                {m.error ? <span className="crm-danger">{m.error}</span> : null}
+                <div className="crm-bubble__foot">
+                  <span className="crm-bubble__time">{time || formatDate(m.createdAt)}</span>
+                  {m.direction === 'out' ? <DeliveryTicks status={m.status} /> : null}
+                </div>
+                {m.status === 'queued' && m.nextRetryAt ? (
+                  <div className="crm-bubble__status crm-muted">
+                    {m.unconfirmed ? 'Waiting for the provider to confirm it before trying again, so it is not sent twice.' : 'Will retry automatically.'}
+                  </div>
+                ) : null}
+                {m.error ? <div className="crm-bubble__status crm-danger">{m.error}</div> : null}
                 {m.direction === 'out' && m.status === 'failed' && canSend && !readOnly ? (
-                  <Button size="sm" onClick={() => handleResend(m)} loading={resending === m.id} aria-label={`Send message again: ${m.body.slice(0, 40)}`}>
-                    Send again
-                  </Button>
+                  <div className="crm-bubble__actions">
+                    <Button size="sm" onClick={() => handleResend(m)} loading={resending === m.id} aria-label={`Send message again: ${m.body.slice(0, 40)}`}>
+                      Send again
+                    </Button>
+                  </div>
                 ) : null}
               </div>
-            </div>
+            </Fragment>
           );
         })}
       </div>

@@ -1,0 +1,64 @@
+.crm-stage-hist__now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+}
+
+.crm-stage-hist__now .crm-stage-when {
+  text-align: right;
+}
+
+.crm-stage-hist {
+  display: grid;
+  gap: var(--crm-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-stage-hist__entry {
+  min-width: 0;
+  padding: var(--crm-space-3);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md, 0.5rem);
+  background: var(--crm-surface-muted, rgb(127 127 127 / 0.04));
+}
+
+.crm-stage-hist__facts {
+  display: grid;
+  gap: var(--crm-space-3);
+  margin: 0;
+}
+
+.crm-stage-hist__fact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: var(--crm-space-3);
+  align-items: start;
+  min-width: 0;
+}
+
+.crm-stage-hist__fact > dt,
+.crm-stage-hist__fact > dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.crm-stage-hist__fact > dd {
+  text-align: right;
+  justify-self: end;
+}
+
+.crm-stage-hist__movement {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.crm-stage-hist__details {
+  display: grid;
+  gap: 0.15rem;
+  text-align: right;
+}

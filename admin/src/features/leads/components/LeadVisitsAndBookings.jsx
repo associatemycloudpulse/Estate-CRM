@@ -23,7 +23,7 @@ export function LeadSiteVisits({ lead, canManage, owners, onMessage }) {
   return (
     <div className="crm-stack">
       {editable ? (
-        <div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <Button icon={<PlusLg />} onClick={() => open('create')}>
             Schedule visit
           </Button>

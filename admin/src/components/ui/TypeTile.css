@@ -1,0 +1,53 @@
+/* Shared type / channel tiles — same language as the Follow-ups list. */
+.crm-type-tile {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.9rem;
+  background: #eef2ff;
+  color: #2563eb;
+}
+
+.crm-type-tile--md {
+  width: 2.9rem;
+  height: 2.9rem;
+  font-size: 1.35rem;
+}
+
+.crm-type-tile--sm {
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 0.55rem;
+  font-size: 0.95rem;
+}
+
+.crm-type-tile--call {
+  background: #eef2ff;
+  color: #2563eb;
+}
+
+.crm-type-tile--whatsapp {
+  background: #e7f8ee;
+  color: #16a34a;
+}
+
+.crm-type-tile--email {
+  background: #fff4e5;
+  color: #d97706;
+}
+
+.crm-type-tile--meeting {
+  background: #fdecef;
+  color: #e11d48;
+}
+
+.crm-type-tile--site_visit {
+  background: #fff0e6;
+  color: #ea580c;
+}
+
+.crm-type-tile--task {
+  background: #f1ebff;
+  color: #7c3aed;
+}

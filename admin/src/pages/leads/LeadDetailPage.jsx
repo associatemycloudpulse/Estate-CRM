@@ -2,7 +2,7 @@
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, FormField, LoadingSkeleton, Modal, NoticeBanner, PageHeader, StatusBadge } from '@/components/ui';
+import { Button, ErrorState, FormField, LoadingSkeleton, Modal, NoticeBanner, PageHeader, StackedWhen, StatusBadge } from '@/components/ui';
 import { LazyMount } from '@/components/ui/LazyMount';
 import { ROUTES } from '@/constants/routePaths';
 import { ConsentHistoryCard } from '@/features/leads/components/ConsentHistoryCard';
@@ -38,7 +38,7 @@ import {
 import { useLookups } from '@/features/settings/hooks/useSettings';
 import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
-import { formatDate } from '@/lib/utils/format';
+import { formatDate, splitDateTime } from '@/lib/utils/format';
 import { useAuthStore } from '@/store/auth.store';
 import './LeadDetailPage.css';
 
@@ -114,9 +114,9 @@ function Field({ label, children }) {
   );
 }
 
-function MetaRow({ label, children, actions }) {
+function MetaRow({ label, children, actions, inline = false }) {
   return (
-    <div className="crm-lead-meta__row">
+    <div className={`crm-lead-meta__row${inline ? ' crm-lead-meta__row--inline' : ''}`}>
       <dt className="crm-small crm-muted crm-normal">{label}</dt>
       <dd className={actions ? 'crm-lead-meta__value' : undefined}>
         {actions ? (
@@ -128,6 +128,22 @@ function MetaRow({ label, children, actions }) {
           children || '—'
         )}
       </dd>
+    </div>
+  );
+}
+
+function CreatedByRow({ name, createdAt }) {
+  const { date, time } = splitDateTime(createdAt);
+  return (
+    <div className="crm-lead-meta__row crm-lead-meta__created">
+      <div className="crm-lead-meta__created-side">
+        <dt className="crm-small crm-muted crm-normal">Created by</dt>
+        <dd className="crm-small crm-muted crm-lead-meta__created-sub">{date || '—'}</dd>
+      </div>
+      <div className="crm-lead-meta__created-side crm-lead-meta__created-side--end">
+        <dd>{name ?? 'System'}</dd>
+        <dd className="crm-small crm-muted crm-lead-meta__created-sub">{time || null}</dd>
+      </div>
     </div>
   );
 }
@@ -476,7 +492,9 @@ export function LeadDetailPage() {
                 >
                   <StatusBadge domain="leadPriority" value={l.priority} />
                 </MetaRow>
-                <MetaRow label="In this stage since">{formatDate(l.stageEnteredAt)}</MetaRow>
+                <MetaRow label="In this stage since" inline>
+                  <StackedWhen value={l.stageEnteredAt} />
+                </MetaRow>
                 {l.stageCategory === 'lost' ? (
                   <MetaRow label="Lost reason">
                     {lostReason}
@@ -504,15 +522,19 @@ export function LeadDetailPage() {
                 >
                   {l.ownerName ?? 'Unassigned'}
                 </MetaRow>
-                <MetaRow label="Team">{l.teamName}</MetaRow>
-                <MetaRow label="Assigned on">{l.assignedAt ? formatDate(l.assignedAt) : null}</MetaRow>
-                <MetaRow label="Created by">
-                  {l.createdByName ?? 'System'} · {formatDate(l.createdAt)}
+                <MetaRow label="Team" inline>
+                  {l.teamName}
                 </MetaRow>
-                <MetaRow label="Lead source">
-                  <SourceBadge lead={l} />
-                  {l.sourceDetail ? ` · ${l.sourceDetail}` : ''}
-                  {l.campaignName ? ` · Campaign: ${l.campaignName}` : ''}
+                <MetaRow label="Assigned on" inline>
+                  <StackedWhen value={l.assignedAt} />
+                </MetaRow>
+                <CreatedByRow name={l.createdByName} createdAt={l.createdAt} />
+                <MetaRow label="Lead source" inline>
+                  <div className="crm-lead-meta__source">
+                    <SourceBadge lead={l} />
+                    {l.sourceDetail ? <span className="crm-small crm-muted">{l.sourceDetail}</span> : null}
+                    {l.campaignName ? <span className="crm-small crm-muted">Campaign: {l.campaignName}</span> : null}
+                  </div>
                 </MetaRow>
               </dl>
             </Card>
@@ -534,10 +556,12 @@ export function LeadDetailPage() {
                         ) : null
                       }
                     >
-                      <StatusBadge tone={CONSENT_TONE[status]} dot={false}>
-                        {CONSENT_TEXT[status]}
-                      </StatusBadge>
-                      {consent?.updatedAt ? ` · ${formatDate(consent.updatedAt)}` : ''}
+                      <span className="crm-lead-meta__consent-value">
+                        <StatusBadge tone={CONSENT_TONE[status]} dot={false}>
+                          {CONSENT_TEXT[status]}
+                        </StatusBadge>
+                        <StackedWhen value={consent?.updatedAt} />
+                      </span>
                     </MetaRow>
                   );
                 })}

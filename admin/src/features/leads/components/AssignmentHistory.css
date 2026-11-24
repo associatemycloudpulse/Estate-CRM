@@ -1,0 +1,41 @@
+.crm-assign-hist {
+  display: grid;
+  gap: var(--crm-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-assign-hist__entry {
+  min-width: 0;
+  padding: var(--crm-space-3);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md, 0.5rem);
+  background: var(--crm-surface-muted, rgb(127 127 127 / 0.04));
+}
+
+.crm-assign-hist__facts {
+  display: grid;
+  gap: var(--crm-space-3);
+  margin: 0;
+}
+
+.crm-assign-hist__fact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--crm-space-3);
+  align-items: start;
+  min-width: 0;
+}
+
+.crm-assign-hist__fact > dt,
+.crm-assign-hist__fact > dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.crm-assign-hist__fact > dd {
+  text-align: right;
+  justify-self: end;
+}

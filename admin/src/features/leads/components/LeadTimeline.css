@@ -2,15 +2,111 @@
   margin-bottom: var(--crm-space-4);
 }
 
-.crm-timeline__item {
-  padding-left: var(--crm-space-3);
-  border-left: 2px solid var(--crm-border);
-}
-
-.crm-timeline__item.is-note {
-  border-left-color: var(--crm-accent-solid);
-}
-
 .crm-timeline__delete {
   padding: 0;
+  margin-top: 0.25rem;
+}
+
+.crm-timeline-wrap {
+  max-width: 100%;
+  overflow-x: hidden;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md, 0.5rem);
+}
+
+.crm-timeline-table {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  table-layout: fixed;
+  font-size: 0.875rem;
+}
+
+.crm-timeline-table > thead th {
+  padding: 0.6rem 0.75rem;
+  font-size: 0.75rem;
+  background: var(--crm-surface-muted, rgb(127 127 127 / 0.06));
+  vertical-align: bottom;
+}
+
+.crm-timeline-table > tbody td {
+  padding: 0.7rem 0.75rem;
+  vertical-align: top;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.crm-timeline-table > tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Fixed column shares so the table stays inside the card with no horizontal scroll. */
+.crm-timeline-table th:nth-child(1),
+.crm-timeline-table td:nth-child(1) {
+  width: 18%;
+}
+
+.crm-timeline-table th:nth-child(2) {
+  width: 42%;
+  text-align: center;
+}
+
+.crm-timeline-table td:nth-child(2) {
+  width: 42%;
+  text-align: left;
+}
+
+.crm-timeline-table th:nth-child(3),
+.crm-timeline-table td:nth-child(3) {
+  width: 22%;
+}
+
+.crm-timeline-table th:nth-child(4),
+.crm-timeline-table td:nth-child(4) {
+  width: 18%;
+}
+
+.crm-timeline-table__activity {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.crm-timeline-table__activity-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  min-width: 0;
+}
+
+.crm-timeline-table__details {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.crm-timeline-table__details-title {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.crm-timeline-table__details-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.35rem 0.75rem;
+}
+
+.crm-timeline-table__details-when .crm-stage-when {
+  text-align: left;
+}
+
+@media (max-width: 767.98px) {
+  .crm-timeline-table > thead th,
+  .crm-timeline-table > tbody td {
+    padding: 0.5rem 0.55rem;
+  }
 }

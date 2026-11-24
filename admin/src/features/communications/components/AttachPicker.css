@@ -2,10 +2,10 @@
 .crm-attach {
   min-width: 0;
   margin: 0;
-  padding: var(--crm-space-3) var(--crm-space-4);
-  border: 1px solid var(--bs-border-color);
-  border-radius: var(--bs-border-radius);
-  background: var(--bs-body-bg);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--crm-border, var(--bs-border-color));
+  border-radius: 0.75rem;
+  background: transparent;
 }
 
 .crm-attach__head {
@@ -13,38 +13,47 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--crm-space-3);
+  gap: 0.75rem 1rem;
 }
 
 .crm-attach__title {
   display: flex;
   align-items: center;
-  gap: var(--crm-space-3);
+  gap: 0.75rem;
   min-width: 0;
 }
 
 .crm-attach__icon {
   flex: none;
-  font-size: 1.15rem;
-  color: var(--bs-secondary-color);
+  font-size: 1.1rem;
+  color: var(--crm-text-muted, var(--bs-secondary-color));
 }
 
 .crm-attach__titles {
   display: grid;
+  gap: 0.15rem;
   min-width: 0;
+  line-height: 1.3;
 }
 
 .crm-attach__tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--crm-space-3);
+  gap: var(--crm-space-3, 0.75rem);
+}
+
+.crm-attach__tools .btn,
+.crm-attach__upload {
+  border-radius: 999px;
+  padding-inline: 0.9rem;
+  white-space: nowrap;
 }
 
 .crm-attach__count {
   padding: 0.15rem 0.6rem;
   border-radius: 999px;
-  background: var(--bs-tertiary-bg);
+  background: var(--crm-surface-muted, var(--bs-tertiary-bg));
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
@@ -52,20 +61,20 @@
 
 .crm-attach__list {
   display: grid;
-  gap: var(--crm-space-2);
-  margin: var(--crm-space-3) 0 0;
+  gap: 0.35rem;
+  margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
 }
 
 .crm-attach__item {
-  border: 1px solid var(--bs-border-color);
-  border-radius: var(--bs-border-radius);
+  border: 1px solid var(--crm-border, var(--bs-border-color));
+  border-radius: 0.5rem;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .crm-attach__item:hover {
-  background: var(--bs-tertiary-bg);
+  background: var(--crm-surface-muted, var(--bs-tertiary-bg));
 }
 
 .crm-attach__item.is-selected {
@@ -76,9 +85,9 @@
 .crm-attach__check {
   display: flex;
   align-items: center;
-  gap: var(--crm-space-3);
+  gap: var(--crm-space-3, 0.75rem);
   margin: 0;
-  padding: var(--crm-space-2) var(--crm-space-3);
+  padding: 0.4rem 0.65rem;
   min-height: 0;
 }
 
@@ -97,13 +106,13 @@
 .crm-attach__file {
   display: flex;
   align-items: center;
-  gap: var(--crm-space-2);
+  gap: 0.5rem;
   min-width: 0;
 }
 
 .crm-attach__file-icon {
   flex: none;
-  color: var(--bs-secondary-color);
+  color: var(--crm-text-muted, var(--bs-secondary-color));
 }
 
 .crm-attach__name {
@@ -117,126 +126,156 @@
 .crm-attach__size {
   flex: none;
   font-size: 0.8125rem;
-  color: var(--bs-secondary-color);
+  color: var(--crm-text-muted, var(--bs-secondary-color));
 }
 
 .crm-attach__empty {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--crm-space-2);
-  margin-top: var(--crm-space-3);
-  padding: var(--crm-space-4);
-  border: 1px dashed var(--bs-border-color);
-  border-radius: var(--bs-border-radius);
-  color: var(--bs-secondary-color);
-}
-
-/* Compact, roomy-but-light version: one tidy header row, a small empty state, nothing pressed against an edge. */
-.crm-attach {
-  padding: 0.75rem 1rem;
-  border-radius: 0.75rem;
-  background: transparent;
-}
-
-.crm-attach__title {
-  gap: 0.75rem;
-}
-
-.crm-attach__icon {
-  font-size: 1.1rem;
-}
-
-.crm-attach__titles {
-  gap: 0.15rem;
-  line-height: 1.3;
-}
-
-.crm-attach__head {
-  gap: 0.75rem 1rem;
-}
-
-.crm-attach__list {
-  margin-top: 0.75rem;
-}
-
-.crm-attach__empty {
   justify-content: flex-start;
+  gap: 0.5rem;
   margin-top: 0.75rem;
   padding: 0.6rem 0.9rem;
-  font-size: 0.875rem;
+  border: 1px dashed var(--crm-border, var(--bs-border-color));
   border-radius: 0.5rem;
+  color: var(--crm-text-muted, var(--bs-secondary-color));
+  font-size: 0.875rem;
 }
 
-.crm-attach__tools .btn {
+/* Compact: quiet paperclip control in the composer footer, beside Send. */
+.crm-attach--compact {
+  flex: 1 1 12rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.crm-attach__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.45rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.crm-attach--compact .crm-attach__upload.btn {
+  --bs-btn-padding-x: 0.55rem;
+  --bs-btn-padding-y: 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--crm-text-muted, var(--bs-secondary-color));
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: none;
+}
+
+.crm-attach--compact .crm-attach__upload.btn:hover,
+.crm-attach--compact .crm-attach__upload.btn:focus-visible,
+.crm-attach--compact .crm-attach__upload.is-open,
+.crm-attach--compact .crm-attach__upload.has-files {
+  background: color-mix(in srgb, var(--crm-text) 6%, transparent);
+  color: var(--crm-text);
+  text-decoration: none;
+}
+
+.crm-attach--compact .crm-attach__upload svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.crm-attach__caption {
+  margin: 0 0 0 0.55rem;
+  padding: 0;
+  max-width: 16rem;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--crm-text-muted, var(--bs-secondary-color));
+}
+
+.crm-attach__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 10.5rem;
+  min-width: 0;
+  padding: 0.28rem 0.4rem 0.28rem 0.5rem;
+  border: 1px solid var(--crm-border);
   border-radius: 999px;
-  padding-inline: 0.9rem;
+  background: var(--crm-surface);
+  color: var(--crm-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.crm-attach__chip:hover {
+  border-color: var(--bs-danger-border-subtle, #f3b4b0);
+  background: var(--bs-danger-bg-subtle, #fef3f2);
+  color: var(--bs-danger-text-emphasis, #b42318);
+}
+
+.crm-attach__chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Nothing attached yet: one quiet line instead of a second dashed box, so the composer stays short. */
-.crm-attach__empty {
-  margin-top: 0.4rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: 0.8125rem;
-}
-
-/* Inside the message box, beside Send: no card of its own, just the paperclip row (and files, once there are some). */
-.crm-attach--compact {
-  flex: 1 1 14rem;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-.crm-attach--compact .crm-attach__head {
-  flex-wrap: nowrap;
-}
-
-.crm-attach--compact .crm-attach__titles .crm-small {
-  display: none; /* the limit hint is long; the upload button and the file list say it all */
-}
-
-.crm-attach--compact .crm-strong {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--bs-secondary-color);
-}
-
-.crm-attach--compact .crm-attach__upload {
-  border-radius: 999px;
-  padding: 0.3rem 0.85rem;
-}
-
-.crm-attach--compact .crm-attach__empty {
-  margin-top: 0.25rem;
-}
-
 .crm-attach--compact .crm-attach__list {
-  margin-top: 0.5rem;
+  width: 100%;
+  max-width: 22rem;
+  max-height: 7.5rem;
+  margin: 0.25rem 0 0;
+  overflow-y: auto;
+  padding: 0.3rem;
+  border: 1px solid var(--crm-border);
+  border-radius: 0.65rem;
+  background: var(--crm-surface);
 }
 
-/* Compact picker in the message box footer */
-.crm-attach--compact .crm-attach__head {
-  justify-content: flex-start;
-}
-
-.crm-attach--compact .crm-attach__tools {
-  gap: 0.5rem;
-}
-
-.crm-attach--compact .crm-attach__upload {
-  border: 0;
+.crm-attach--compact .crm-attach__item {
+  border-color: transparent;
   background: transparent;
-  color: var(--bs-secondary-color);
-  font-weight: 600;
-  padding: 0.3rem 0.6rem;
-  border-radius: 0.5rem;
 }
 
-.crm-attach--compact .crm-attach__upload:hover {
-  background: var(--bs-tertiary-bg);
-  color: var(--bs-body-color);
+.crm-attach--compact .crm-attach__item:hover {
+  background: var(--crm-surface-muted);
+}
+
+.crm-attach--compact .crm-attach__item.is-selected {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--bs-primary) 10%, transparent);
+}
+
+.crm-attach__add-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.1rem 0 0 0.35rem;
+  padding: 0.15rem 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--crm-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.crm-attach__add-more:hover:not(:disabled) {
+  color: var(--crm-text);
+}
+
+.crm-attach__add-more:disabled {
+  opacity: 0.6;
 }

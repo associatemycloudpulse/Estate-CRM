@@ -261,3 +261,48 @@
 .crm-visit-table th:first-child {
   white-space: nowrap;
 }
+
+/* Stacked card: label on the left, code (with its notes) on the right; no hover highlight on the card. */
+.crm-visit-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.crm-visit-head__type {
+  line-height: 1.3;
+}
+
+.crm-visit-head__main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  text-align: left;
+  min-width: 0;
+}
+
+.crm-visit-when__line {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--crm-text);
+}
+
+.crm-visit-when__line svg {
+  color: var(--crm-text-muted);
+  font-size: 0.95rem;
+}
+
+.crm-visit-when__line--time {
+  margin-top: 0.15rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-visit-table > tbody > tr:hover > * {
+  --bs-table-hover-bg: transparent;
+  --bs-table-bg-state: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}

@@ -111,3 +111,10 @@
   width: 4.75rem;
   justify-content: center;
 }
+
+/* Inline "Assign" button in the Assigned agent column: compact so it fits the column, keeps the primary colour. */
+.crm-leads-table .crm-leads-assign-btn {
+  padding: 0.2rem 0.85rem;
+  font-size: 0.8rem;
+  line-height: 1.3;
+}

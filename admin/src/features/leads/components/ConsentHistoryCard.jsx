@@ -1,7 +1,6 @@
 import Card from 'react-bootstrap/Card';
-import { ErrorState, LoadingSkeleton, StatusBadge } from '@/components/ui';
+import { ErrorState, LoadingSkeleton, StackedWhen, StatusBadge } from '@/components/ui';
 import { useConsentHistory } from '@/features/settings/hooks/useSettings';
-import { formatDate } from '@/lib/utils/format';
 
 const SOURCE = {
   verbal: 'Told by the customer',
@@ -43,7 +42,7 @@ export function ConsentHistoryCard({ leadId }) {
                 {r.recordedByName ? ` · recorded by ${r.recordedByName}` : ''}
                 {r.note ? ` · ${r.note}` : ''}
               </span>
-              <span className="crm-small crm-muted">{formatDate(r.at)}</span>
+              <StackedWhen value={r.at} className="crm-small crm-muted" />
             </li>
           ))}
         </ul>

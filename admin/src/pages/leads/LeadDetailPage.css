@@ -28,6 +28,17 @@
   min-width: 0;
 }
 
+.crm-lead-meta__row--inline {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--crm-space-3);
+  align-items: center;
+}
+
+.crm-lead-meta__row--inline > dd {
+  text-align: right;
+  justify-self: end;
+}
+
 .crm-lead-meta__row > dt {
   margin: 0;
 }
@@ -66,4 +77,45 @@
   min-width: 6.75rem;
   max-width: 7.5rem;
   flex: none;
+}
+
+/* Created by: label + date on the left, name + time on the right (equal columns). */
+.crm-lead-meta__created {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--crm-space-3);
+  align-items: start;
+}
+
+.crm-lead-meta__created-side {
+  display: grid;
+  gap: var(--crm-space-1);
+  min-width: 0;
+}
+
+.crm-lead-meta__created-side--end {
+  text-align: right;
+  justify-items: end;
+}
+
+.crm-lead-meta__created-side > dt,
+.crm-lead-meta__created-side > dd {
+  margin: 0;
+}
+
+.crm-lead-meta__created-sub {
+  font-weight: 400;
+}
+
+.crm-lead-meta__source {
+  display: grid;
+  gap: 0.15rem;
+  justify-items: end;
+  text-align: right;
+}
+
+.crm-lead-meta__consent-value {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
 }

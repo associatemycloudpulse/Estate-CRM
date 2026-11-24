@@ -1,6 +1,7 @@
 import { datePart } from '@/lib/utils/dateFormat';
 
-const TIME_DISPLAY = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+/** 12-hour clock with AM/PM, e.g. `9:05 AM`. */
+const TIME_DISPLAY = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
 
 /** Formats an ISO date (YYYY-MM-DD) as `01 Nov 2026`. */
 export function formatDisplayDate(iso) {
@@ -43,9 +44,25 @@ export function matchesAccept(file, accept = []) {
   });
 }
 
-/** Formats a full ISO timestamp (from the API) in the company's date format, e.g. `01 Nov 2026, 14:30`. */
+/** Formats a time of day as 12-hour AM/PM, e.g. `9:05 AM`. */
+export function formatTimeOfDay(value) {
+  if (!value && value !== 0) return '';
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : TIME_DISPLAY.format(date);
+}
+
+/** Formats a full ISO timestamp in the company's date format, e.g. `01 Nov 2026, 9:05 AM`. */
 export function formatDate(value) {
-  if (!value) return "";
+  if (!value) return '';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : `${datePart(date)}, ${TIME_DISPLAY.format(date)}`;
+  if (Number.isNaN(date.getTime())) return '';
+  return `${datePart(date)}, ${formatTimeOfDay(date)}`;
+}
+
+/** Splits `formatDate` into `{ date, time }` so UIs can stack time under the date. */
+export function splitDateTime(value) {
+  const text = formatDate(value);
+  if (!text) return { date: '', time: '' };
+  const [date, ...rest] = text.split(', ');
+  return { date, time: rest.join(', ') };
 }

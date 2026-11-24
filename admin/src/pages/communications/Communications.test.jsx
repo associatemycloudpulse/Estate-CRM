@@ -260,8 +260,8 @@ describe('MessagePanel', () => {
     const log = await screen.findByRole('log', { name: 'Messages' });
     const bubbles = within(log).getAllByText(/First \(oldest\)|Customer reply|Third \(newest\)/).map((n) => n.textContent);
     expect(bubbles).toEqual(['First (oldest)', 'Customer reply', 'Third (newest)']);
-    expect(within(log).getByText('Delivered')).toBeInTheDocument();
-    expect(within(log).getByText('Failed')).toBeInTheDocument();
+    expect(within(log).getByLabelText('Delivered')).toBeInTheDocument();
+    expect(within(log).getByLabelText('Failed')).toBeInTheDocument();
     expect(within(log).getByText('Recipient not allowed')).toBeInTheDocument();
     expect(communicationsApi.messages).toHaveBeenCalledWith({ leadId: 'l1', limit: 50 });
     await waitFor(() => expect(communicationsApi.markRead).toHaveBeenCalledWith('l1'));
