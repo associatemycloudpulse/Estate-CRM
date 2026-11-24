@@ -1,5 +1,5 @@
 import { clearAccessToken, getAccessToken, setAccessToken } from '@/lib/auth/accessToken';
-import { notifySessionExpired } from '@/lib/auth/sessionEvents';
+import { inSignInGrace, notifySessionExpired } from '@/lib/auth/sessionEvents';
 
 export const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
 
@@ -84,6 +84,9 @@ async function refreshAccessToken() {
       });
       const body = await parseBody(response);
       if (!response.ok) {
+        // In the first seconds after sign-in a refused refresh is not trusted (a cross-site cookie may not be stored yet):
+        // keep the fresh token and the session, and just fail this one call.
+        if (inSignInGrace()) throw new ApiError(body?.message || 'Please try again', { status: response.status, code: body?.code, details: body?.details });
         clearAccessToken();
         // Only a refused refresh (401) ends the session. A rate limit or a server error is temporary.
         if (response.status === 401) {
@@ -138,7 +141,7 @@ export async function apiRequest(path, { method = 'GET', body, headers, auth = t
   let { response, parsed } = await once(auth ? getAccessToken() : null);
 
   // The server already says why: the session itself is over (idle, 8-hour limit, revoked). A refresh cannot help.
-  if (response.status === 401 && auth && parsed?.code === 'SESSION_EXPIRED') {
+  if (response.status === 401 && auth && parsed?.code === 'SESSION_EXPIRED' && !inSignInGrace()) {
     clearAccessToken();
     notifySessionExpired(parsed?.details?.reason);
     throw new ApiError(parsed?.message || 'Your session has ended', { status: 401, code: parsed.code, details: parsed.details });
@@ -149,7 +152,7 @@ export async function apiRequest(path, { method = 'GET', body, headers, auth = t
       const token = await refreshAccessToken();
       ({ response, parsed } = await once(token));
       // A fresh token that is refused straight away means the session was ended in between.
-      if (response.status === 401) notifySessionExpired(parsed?.details?.reason);
+      if (response.status === 401 && !inSignInGrace()) notifySessionExpired(parsed?.details?.reason);
     } catch (error) {
       if (error instanceof ApiError) throw error;
       throw new ApiError('Session expired', { status: 401 });
