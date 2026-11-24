@@ -54,7 +54,7 @@ export const LEAD_COLUMNS = [
     key: 'budget',
     label: 'Budget',
     defaultVisible: true,
-    render: (lead, { currency }) => formatBudget(lead.requirement?.budgetMinMinor, lead.requirement?.budgetMaxMinor, currency),
+    render: (lead, { currency }) => formatBudget(lead.requirement?.budgetMinMinor, lead.requirement?.budgetMaxMinor, currency, { compact: true }),
   },
   { key: 'source', label: 'Source', defaultVisible: true, render: (lead) => <SourceBadge lead={lead} /> },
   {
