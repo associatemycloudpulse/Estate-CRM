@@ -1,10 +1,9 @@
 import Card from 'react-bootstrap/Card';
 import Table from 'react-bootstrap/Table';
 import { Link } from 'react-router-dom';
-import { EmptyState, StatusBadge } from '@/components/ui';
+import { EmptyState, StackedWhen, StatusBadge } from '@/components/ui';
 import { ROUTES, bookingDetailPath, leadDetailPath } from '@/constants/routePaths';
 import { compactMoney, overdueText } from '@/features/dashboard/dashboardFormat';
-import { formatDate } from '@/lib/utils/format';
 
 function Panel({ title, action, children, className = '' }) {
   return (
@@ -61,7 +60,9 @@ export function RecentActivity({ items }) {
                 <StatusBadge tone="neutral" size="sm" dot={false}>
                   {ACTIVITY_LABELS[a.type] ?? a.type}
                 </StatusBadge>
-                <span className="crm-feed__meta">{formatDate(a.occurredAt)}</span>
+                <span className="crm-feed__meta">
+                  <StackedWhen value={a.occurredAt} />
+                </span>
               </div>
             </li>
           ))}
@@ -102,7 +103,7 @@ export function FollowUpList({ title, data, overdue = false, emptyTitle }) {
                 </span>
               </div>
               <div className={`crm-feed__side ${overdue ? 'is-overdue' : ''}`}>
-                {overdue ? overdueText(f.overdueMinutes) : formatDate(f.dueAt)}
+                {overdue ? overdueText(f.overdueMinutes) : <StackedWhen value={f.dueAt} />}
               </div>
             </li>
           ))}
@@ -132,7 +133,9 @@ export function RecentLeads({ items }) {
               </div>
               <div className="crm-feed__side crm-feed__side--pair">
                 <StatusBadge domain="leadPriority" value={l.priority} size="sm" dot={false} />
-                <span className="crm-feed__meta">{formatDate(l.createdAt)}</span>
+                <span className="crm-feed__meta">
+                  <StackedWhen value={l.createdAt} />
+                </span>
               </div>
             </li>
           ))}
@@ -168,8 +171,9 @@ export function UnassignedLeads({ data }) {
                   {l.sourceName ? ` · ${l.sourceName}` : ''}
                 </span>
               </div>
-              <div className="crm-feed__side">
-                <span>Waiting since {formatDate(l.createdAt)}</span>
+              <div className="crm-feed__side crm-feed__side--waiting">
+                <span className="crm-feed__waiting-label">Waiting since</span>
+                <StackedWhen value={l.createdAt} />
               </div>
             </li>
           ))}

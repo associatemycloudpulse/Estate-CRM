@@ -2,7 +2,7 @@
 import Card from 'react-bootstrap/Card';
 import Table from 'react-bootstrap/Table';
 import { Link, useParams } from 'react-router-dom';
-import { Button, ErrorState, LoadingSkeleton, Modal, NoticeBanner, PageHeader, StatusBadge } from '@/components/ui';
+import { Button, ErrorState, LoadingSkeleton, Modal, NoticeBanner, PageHeader, StackedWhen, StatusBadge } from '@/components/ui';
 import { ROUTES, bookingDetailPath, projectDetailPath } from '@/constants/routePaths';
 import { BookingFormModal } from '@/features/bookings/components/BookingFormModal';
 import { useCreateBooking } from '@/features/bookings/hooks/useBookings';
@@ -24,7 +24,6 @@ import {
 import { useLookups } from '@/features/settings/hooks/useSettings';
 import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
-import { formatDate } from '@/lib/utils/format';
 import { formatMoney } from '@/lib/utils/money';
 import { useAuthStore } from '@/store/auth.store';
 import './PropertyDetailPage.css';
@@ -182,7 +181,7 @@ export function PropertyDetailPage() {
                   <tbody>
                     {priceHistory.data.data.map((h) => (
                       <tr key={h.id}>
-                        <td className="text-nowrap">{formatDate(h.changedAt)}</td>
+                        <td><StackedWhen value={h.changedAt} /></td>
                         <td className="crm-end text-nowrap">
                           <span className="crm-strong">{formatMoney(h.toPriceMinor, currency)}</span>
                           {h.fromPriceMinor != null ? <div className="crm-small crm-muted">from {formatMoney(h.fromPriceMinor, currency)}</div> : null}
@@ -203,7 +202,7 @@ export function PropertyDetailPage() {
             <dl className="crm-grid crm-flush">
               <div className="crm-col-12">
                 <dt className="crm-small crm-muted crm-normal">Status since</dt>
-                <dd className="crm-flush">{formatDate(p.statusChangedAt)}</dd>
+                <dd className="crm-flush"><StackedWhen value={p.statusChangedAt} /></dd>
               </div>
               <div className="crm-col-12">
                 <dt className="crm-small crm-muted crm-normal">Website</dt>
@@ -253,7 +252,7 @@ export function PropertyDetailPage() {
                           ) : null}
                         </td>
                         <td>{e.actorName ?? '—'}</td>
-                        <td className="is-nowrap">{formatDate(e.occurredAt)}</td>
+                        <td><StackedWhen value={e.occurredAt} /></td>
                       </tr>
                     ))}
                   </tbody>

@@ -11,6 +11,7 @@ import {
   LoadingSkeleton,
   PageHeader,
   Pagination,
+  StackedWhen,
   StatusBadge,
 } from '@/components/ui';
 import { ROUTES, leadDetailPath, teamDetailPath } from '@/constants/routePaths';
@@ -26,7 +27,6 @@ import { UserFormModal, toUserPayload } from '@/features/users/components/UserFo
 import { useSetUserStatus, useUpdateUser } from '@/features/users/hooks/useUsers';
 import { useNotice } from '@/hooks/useNotice';
 import { can, canAny } from '@/lib/permissions/can';
-import { formatDate } from '@/lib/utils/format';
 import { useAuthStore } from '@/store/auth.store';
 
 function Stat({ label, value, tone }) {
@@ -164,7 +164,7 @@ export function AgentProfilePage() {
               </div>
               <div className="crm-col-12">
                 <dt className="crm-small crm-muted crm-normal">Last sign-in</dt>
-                <dd className="crm-flush">{a.lastLoginAt ? formatDate(a.lastLoginAt) : 'Never'}</dd>
+                <dd className="crm-flush">{a.lastLoginAt ? <StackedWhen value={a.lastLoginAt} /> : 'Never'}</dd>
               </div>
             </dl>
           </Card>
@@ -229,7 +229,7 @@ export function AgentProfilePage() {
                     <tbody>
                       {history.data.data.map((r) => (
                         <tr key={r.id}>
-                          <td className="crm-muted">{formatDate(r.createdAt)}</td>
+                          <td className="crm-muted"><StackedWhen value={r.createdAt} /></td>
                           <td>
                             {r.leadId ? (
                               <Link to={leadDetailPath(r.leadId)} className="crm-link">

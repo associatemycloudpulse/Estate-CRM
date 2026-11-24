@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { Link } from 'react-router-dom';
-import { Button, DataTable, Drawer, PageHeader, Pagination, StatusBadge, Tabs } from '@/components/ui';
+import { Button, DataTable, Drawer, PageHeader, Pagination, StackedWhen, StatusBadge, Tabs } from '@/components/ui';
 import { leadDetailPath } from '@/constants/routePaths';
 import { AutomationNav } from '@/features/automation/components/AutomationNav';
 import { useAutomationRules, useExecutionCounts, useExecutions, useRetryExecution } from '@/features/automation/hooks/useAutomation';
@@ -40,7 +40,7 @@ export function AutomationHistoryPage() {
   }
 
   const columns = [
-    { key: 'when', header: 'Time', render: (r) => formatDate(r.createdAt) },
+    { key: 'when', header: 'Time', render: (r) => <StackedWhen value={r.createdAt} /> },
     { key: 'rule', header: 'Rule', render: (r) => <span className="crm-strong">{r.ruleName ?? '—'}</span> },
     {
       key: 'lead',

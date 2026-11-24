@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, ErrorState, LoadingSkeleton, StatusBadge } from '@/components/ui';
+import { Button, ErrorState, LoadingSkeleton, StackedWhen, StatusBadge } from '@/components/ui';
 import { leadDetailPath } from '@/constants/routePaths';
 import { commKeys } from '@/features/communications/hooks/useCommunications';
 import { AssignModal } from '@/features/leads/components/AssignModal';
@@ -11,7 +11,6 @@ import { useAssignLead, useLead, useLeadActivities, useUserOptions } from '@/fea
 import { useLookups } from '@/features/settings/hooks/useSettings';
 import { can } from '@/lib/permissions/can';
 import { PURPOSES, TIMELINES, formatBudget, labelOf } from '@/features/leads/leadFormat';
-import { formatDate } from '@/lib/utils/format';
 import { useAuthStore } from '@/store/auth.store';
 
 const dash = <span className="crm-muted">—</span>;
@@ -124,9 +123,18 @@ export function LeadContextPanel({ leadId, onMessage }) {
           {l.campaignName ? <div className="crm-small crm-muted">Campaign: {l.campaignName}</div> : null}
         </Tile>
         <Tile icon="followUp" tone="red" label="Next follow-up">
-          {l.nextFollowUpAt ? `${formatDate(l.nextFollowUpAt)}${l.nextActionTitle ? ` · ${l.nextActionTitle}` : ''}` : 'None scheduled'}
+          {l.nextFollowUpAt ? (
+            <>
+              <StackedWhen value={l.nextFollowUpAt} />
+              {l.nextActionTitle ? <div className="crm-small crm-muted">{l.nextActionTitle}</div> : null}
+            </>
+          ) : (
+            'None scheduled'
+          )}
         </Tile>
-        <Tile icon="created" tone="blue" label="Created">{l.createdAt ? formatDate(l.createdAt) : dash}</Tile>
+        <Tile icon="created" tone="blue" label="Created">
+          {l.createdAt ? <StackedWhen value={l.createdAt} /> : dash}
+        </Tile>
         <Tile icon="consent" tone="green" label="Consent" wide>
           WhatsApp: {l.consent?.whatsapp?.status ?? 'unknown'}, Email: {l.consent?.email?.status ?? 'unknown'}
         </Tile>
@@ -145,7 +153,9 @@ export function LeadContextPanel({ leadId, onMessage }) {
             {(activities.data?.data ?? []).map((a) => (
               <li key={a.id} className="crm-lead-timeline__item">
                 <span className="crm-lead-timeline__text">{a.summary}</span>
-                <span className="crm-lead-timeline__when">{formatDate(a.occurredAt)}</span>
+                <span className="crm-lead-timeline__when">
+                  <StackedWhen value={a.occurredAt} />
+                </span>
               </li>
             ))}
           </ol>

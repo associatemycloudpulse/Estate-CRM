@@ -1,7 +1,6 @@
 import Form from 'react-bootstrap/Form';
-import { EmptyState, ErrorState, LoadingSkeleton, SearchBar, StatusBadge } from '@/components/ui';
+import { EmptyState, ErrorState, LoadingSkeleton, SearchBar, StackedWhen, StatusBadge } from '@/components/ui';
 import { UserAvatar } from '@/features/auth/components/UserAvatar';
-import { formatDate } from '@/lib/utils/format';
 
 export const CONVERSATION_STATUS_LABELS = { open: 'Open', pending: 'Pending', resolved: 'Resolved' };
 const STATUS_TONE = { open: 'info', pending: 'warning', resolved: 'success' };
@@ -43,7 +42,7 @@ export function ConversationList({ filters, onFilters, owners, inbox, selectedId
                 {r.last.body}
               </div>
               <div className="crm-inbox__foot crm-small crm-muted">
-                <span>{formatDate(r.last.at)}</span>
+                <StackedWhen value={r.last.at} />
                 <span className="crm-inbox__tags">
                   {r.channels.map((c) => CHANNEL_LABELS[c] ?? c).join(' · ')}
                   {r.status !== 'open' ? (

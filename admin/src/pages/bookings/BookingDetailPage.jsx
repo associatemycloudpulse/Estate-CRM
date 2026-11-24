@@ -3,7 +3,7 @@ import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { Link, useParams } from 'react-router-dom';
 import { ReasonModal } from '@/components/forms/ReasonModal';
-import { Button, ErrorState, LoadingSkeleton, Modal, NoticeBanner, PageHeader, StatusBadge } from '@/components/ui';
+import { Button, ErrorState, LoadingSkeleton, Modal, NoticeBanner, PageHeader, StackedWhen, StatusBadge } from '@/components/ui';
 import { ROUTES, leadDetailPath, propertyDetailPath } from '@/constants/routePaths';
 import { DEAL_STAGES, VERIFICATION_STATUSES, dealStageLabel, holdRemaining, nextDealStage } from '@/features/bookings/bookingFormat';
 import { ProjectDocuments } from '@/features/media/components/ProjectDocuments';
@@ -168,7 +168,7 @@ function DealHistory({ id }) {
             <tr key={e.id}>
               <td>{e.summary}</td>
               <td>{e.actorName ?? '—'}</td>
-              <td className="is-nowrap">{formatDate(e.at)}</td>
+              <td><StackedWhen value={e.at} /></td>
             </tr>
           ))}
         </tbody>
@@ -335,10 +335,10 @@ export function BookingDetailPage() {
                 <span className="crm-strong">{formatMoney(b.agreedPriceMinor, currency)}</span>
               </Field>
               <Field label="Booking amount">{formatMoney(b.bookingAmountMinor, currency)}</Field>
-              <Field label="Booked on">{formatDate(b.bookingDate)}</Field>
-              <Field label="Confirmed on">{b.confirmedAt ? formatDate(b.confirmedAt) : null}</Field>
+              <Field label="Booked on"><StackedWhen value={b.bookingDate} /></Field>
+              <Field label="Confirmed on">{b.confirmedAt ? <StackedWhen value={b.confirmedAt} /> : null}</Field>
               <Field label="Agreement">{VERIFICATION_STATUSES.find(([k]) => k === b.verification.agreementStatus)?.[1] ?? b.verification.agreementStatus}</Field>
-              <Field label="Closure date">{b.dealClosedAt ? formatDate(b.dealClosedAt) : null}</Field>
+              <Field label="Closure date">{b.dealClosedAt ? <StackedWhen value={b.dealClosedAt} /> : null}</Field>
               {b.discount ? (
                 <div className="crm-col-12">
                   <dt className="crm-small crm-muted crm-normal">Discount</dt>

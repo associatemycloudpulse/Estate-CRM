@@ -3,12 +3,11 @@ import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { PlusLg } from 'react-bootstrap-icons';
 import { Link } from 'react-router-dom';
-import { Button, DataTable, PageHeader, Pagination, StatusBadge } from '@/components/ui';
+import { Button, DataTable, PageHeader, Pagination, StackedWhen, StatusBadge } from '@/components/ui';
 import { CHANNEL_LABELS, progressOf } from '@/features/campaigns/campaignFormat';
 import { useCampaigns } from '@/features/campaigns/hooks/useCampaigns';
 import { ROUTES, campaignDetailPath } from '@/constants/routePaths';
 import { can } from '@/lib/permissions/can';
-import { formatDate } from '@/lib/utils/format';
 import { useAuthStore } from '@/store/auth.store';
 import './CampaignsPage.css';
 
@@ -67,7 +66,16 @@ export function CampaignsPage() {
     {
       key: 'when',
       header: 'Schedule',
-      render: (c) => (c.status === 'scheduled' ? `Starts ${formatDate(c.scheduledAt)}` : c.finishedAt ? `Finished ${formatDate(c.finishedAt)}` : c.startedAt ? `Started ${formatDate(c.startedAt)}` : `Created ${formatDate(c.createdAt)}`),
+      render: (c) => {
+        const label = c.status === 'scheduled' ? 'Starts' : c.finishedAt ? 'Finished' : c.startedAt ? 'Started' : 'Created';
+        const at = c.status === 'scheduled' ? c.scheduledAt : c.finishedAt || c.startedAt || c.createdAt;
+        return (
+          <div className="crm-campaign-when">
+            <span className="crm-small crm-muted">{label}</span>
+            <StackedWhen value={at} />
+          </div>
+        );
+      },
     },
     { key: 'by', header: 'Created by', render: (c) => c.createdByName ?? '—' },
   ];

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Dropdown from 'react-bootstrap/Dropdown';
 import { Bell, Clock } from 'react-bootstrap-icons';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui';
+import { Button, StackedWhen } from '@/components/ui';
 import './NotificationBell.css';
 import { ROUTES } from '@/constants/routePaths';
 import { notificationTarget } from '@/features/notifications/notificationLink';
@@ -13,7 +13,6 @@ import {
   useUnreadCount,
 } from '@/features/notifications/hooks/useNotifications';
 import { can } from '@/lib/permissions/can';
-import { formatDate } from '@/lib/utils/format';
 import { useAuthStore } from '@/store/auth.store';
 
 /**
@@ -87,7 +86,7 @@ export function NotificationBell() {
                   {n.body ? <span className="crm-bell__body">{n.body}</span> : null}
                   <span className="crm-bell__time">
                     <Clock aria-hidden="true" />
-                    {formatDate(n.createdAt)}
+                    <StackedWhen value={n.createdAt} />
                   </span>
                 </button>
               </li>

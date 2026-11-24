@@ -183,6 +183,12 @@
   font-size: 0.8125rem;
 }
 
+.crm-pipe__cell:has(.crm-stage-when) {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+}
+
 .crm-pipe__row:last-child {
   border-bottom: 0;
 }

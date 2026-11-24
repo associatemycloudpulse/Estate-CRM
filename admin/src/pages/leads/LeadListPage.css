@@ -69,19 +69,21 @@
 .crm-leads-table .crm-leads-col--email { width: 15.5rem; min-width: 15.5rem; max-width: 15.5rem; }
 .crm-leads-table .crm-leads-col--location { width: 9rem; min-width: 9rem; max-width: 9rem; }
 .crm-leads-table .crm-leads-col--requirement { width: 11rem; min-width: 11rem; max-width: 11rem; }
-.crm-leads-table .crm-leads-col--budget { width: 9rem; min-width: 9rem; max-width: 9rem; }
-.crm-leads-table .crm-leads-col--source { width: 8rem; min-width: 8rem; max-width: 8rem; }
+.crm-leads-table .crm-leads-col--budget { width: 9.5rem; min-width: 9.5rem; max-width: 9.5rem; }
+.crm-leads-table .crm-leads-col--source { width: 9rem; min-width: 9rem; max-width: 9rem; }
 .crm-leads-table .crm-leads-col--stage { width: 8.5rem; min-width: 8.5rem; max-width: 8.5rem; }
 .crm-leads-table .crm-leads-col--priority { width: 6.5rem; min-width: 6.5rem; max-width: 6.5rem; }
 .crm-leads-table .crm-leads-col--owner { width: 10rem; min-width: 10rem; max-width: 10rem; }
 .crm-leads-table .crm-leads-col--createdAt,
 .crm-leads-table .crm-leads-col--lastContactedAt,
-.crm-leads-table .crm-leads-col--nextFollowUpAt { width: 9.5rem; min-width: 9.5rem; max-width: 9.5rem; }
+.crm-leads-table .crm-leads-col--nextFollowUpAt { width: 7.5rem; min-width: 7.5rem; max-width: 7.5rem; }
 
 /* Long free text wraps onto the next line (nothing is cut) within a fixed lane. */
 .crm-leads-table td.crm-leads-col--email,
 .crm-leads-table td.crm-leads-col--location,
 .crm-leads-table td.crm-leads-col--requirement,
+.crm-leads-table td.crm-leads-col--budget,
+.crm-leads-table td.crm-leads-col--source,
 .crm-leads-table td.crm-leads-col--owner,
 .crm-leads-table td.crm-leads-col--name {
   white-space: normal;
@@ -92,6 +94,8 @@
 .crm-leads-table .crm-leads-col--email .crm-leads-cell,
 .crm-leads-table .crm-leads-col--location .crm-leads-cell,
 .crm-leads-table .crm-leads-col--requirement .crm-leads-cell,
+.crm-leads-table .crm-leads-col--budget .crm-leads-cell,
+.crm-leads-table .crm-leads-col--source .crm-leads-cell,
 .crm-leads-table .crm-leads-col--owner .crm-leads-cell,
 .crm-leads-table .crm-leads-col--name .crm-leads-cell {
   display: block;
@@ -99,7 +103,21 @@
 }
 
 .crm-leads-table .crm-leads-col--source .crm-leads-cell > span {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.crm-leads-table .crm-leads-col--createdAt .crm-leads-cell,
+.crm-leads-table .crm-leads-col--lastContactedAt .crm-leads-cell,
+.crm-leads-table .crm-leads-col--nextFollowUpAt .crm-leads-cell {
+  display: block;
+  max-width: 100%;
+}
+
+.crm-leads-table .crm-leads-col--createdAt .crm-stage-when,
+.crm-leads-table .crm-leads-col--lastContactedAt .crm-stage-when,
+.crm-leads-table .crm-leads-col--nextFollowUpAt .crm-stage-when {
+  white-space: normal;
 }
 
 /* Stage and priority pills share one width per column (the widest label sets it) so the column reads as a tidy stack. */

@@ -1,13 +1,13 @@
 ﻿import { Fragment, useState } from 'react';
 import Form from 'react-bootstrap/Form';
 import Table from 'react-bootstrap/Table';
-import { Button, EmptyState, ErrorState, LoadingSkeleton, PageHeader, Pagination, SearchBar } from '@/components/ui';
+import { Button, EmptyState, ErrorState, LoadingSkeleton, PageHeader, Pagination, SearchBar, StackedWhen } from '@/components/ui';
 import { useAuditActions, useAuditLogs } from '@/features/audit-logs/hooks/useAuditLogs';
 import { auditLogsApi } from '@/features/audit-logs/api/audit-logs.api';
 import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
 import { useAuthStore } from '@/store/auth.store';
-import { formatDate, toIsoDate } from '@/lib/utils/format';
+import { toIsoDate } from '@/lib/utils/format';
 import './AuditLogsPage.css';
 
 const EMPTY = { search: '', action: '', from: '', to: '' };
@@ -158,7 +158,7 @@ export function AuditLogsPage() {
                 return (
                   <Fragment key={e.id}>
                     <tr>
-                      <td className="text-nowrap">{formatDate(e.createdAt)}</td>
+                      <td><StackedWhen value={e.createdAt} /></td>
                       <td>{e.actorName ?? 'System'}</td>
                       <td>
                         <code>{e.action}</code>
