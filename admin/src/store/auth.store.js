@@ -11,7 +11,7 @@ export const useAuthStore = create((set) => ({
   permissions: [],
   // What the Super Admin has limited for this person: { restricted, readOnly, deniedPermissions, disabledModules, reason }.
   access: null,
-  status: 'idle', // idle | loading | authenticated | anonymous | expired (was signed in; the server ended the session)
+  status: 'idle', // idle | loading | authenticated | anonymous | expired (was signed in; the server ended the session) | unavailable (server unreachable while restoring: retry, not a sign-out)
   error: null,
   expiredReason: null, // why the server ended the session: idle | absolute | revoked
 
@@ -33,6 +33,11 @@ export const useAuthStore = create((set) => ({
 
   setStatus(status) {
     set({ status });
+  },
+
+  /** The server could not be reached while restoring the session. Not a sign-out: the route guard offers a retry. */
+  setUnavailable(error) {
+    set({ user: null, permissions: [], access: null, status: 'unavailable', error: error?.message ?? 'Cannot reach the server' });
   },
 
   setError(error) {
