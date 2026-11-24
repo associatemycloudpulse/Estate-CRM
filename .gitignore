@@ -119,3 +119,6 @@ desktop.ini
 *.docx
 *.doc
 *.dotx
+
+# Project documents stay local, not on GitHub
+docs/
