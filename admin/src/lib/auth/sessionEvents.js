@@ -16,26 +16,3 @@ export function setSessionExpiredHandler(fn) {
 export function notifySessionExpired(reason) {
   handler?.(reason);
 }
-
-/**
- * Right after a successful sign-in the server and the browser may still disagree for a moment (a cookie the browser has not
- * stored yet, a cross-site cookie that is blocked, a token that is still settling). A refused refresh in that short window must
- * not throw the person straight back to the sign-in page, so for SIGN_IN_GRACE_MS the session is treated as good.
- */
-export const SIGN_IN_GRACE_MS = 15 * 1000;
-let signedInAt = 0;
-
-/** Called by the sign-in action once the server has accepted the credentials. */
-export function markSignedIn() {
-  signedInAt = Date.now();
-}
-
-/** True during the first SIGN_IN_GRACE_MS after a successful sign-in. */
-export function inSignInGrace() {
-  return signedInAt > 0 && Date.now() - signedInAt < SIGN_IN_GRACE_MS;
-}
-
-/** Forget the sign-in time (on sign out), so the next session starts without a grace period. */
-export function clearSignedIn() {
-  signedInAt = 0;
-}

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAccessToken, setAccessToken } from '@/lib/auth/accessToken';
-import { SIGN_IN_GRACE_MS, clearSignedIn, markSignedIn } from '@/lib/auth/sessionEvents';
 import { useAuthStore } from '@/store/auth.store';
 import { ApiError, apiRequest, forgetCsrf } from './http';
 
@@ -122,29 +121,5 @@ describe('apiRequest: admin and API on different sites', () => {
     forgetCsrf();
     expect(localStorage.getItem('estate_csrf')).toBeNull();
     vi.unstubAllGlobals();
-  });
-});
-
-describe('apiRequest: 15-second grace after sign-in', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-    clearSignedIn();
-  });
-
-  it('a refused refresh right after sign-in keeps the session and the token', async () => {
-    markSignedIn();
-    fetchReturns(json(401, { message: 'expired' }), json(401, { message: 'No cookie' }));
-    await expect(apiRequest('/leads')).rejects.toBeInstanceOf(ApiError);
-    expect(useAuthStore.getState().status).toBe('authenticated');
-    expect(getAccessToken()).toBe('old-token');
-  });
-
-  it('after 15 seconds a refused refresh ends the session again', async () => {
-    vi.useFakeTimers();
-    markSignedIn();
-    vi.advanceTimersByTime(SIGN_IN_GRACE_MS + 1);
-    fetchReturns(json(401, { message: 'expired' }), json(401, { message: 'No cookie' }));
-    await expect(apiRequest('/leads')).rejects.toBeInstanceOf(ApiError);
-    expect(useAuthStore.getState().status).toBe('expired');
   });
 });
