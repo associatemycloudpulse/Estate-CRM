@@ -6,7 +6,7 @@ vi.mock('@/features/auth/api/auth.api', () => ({
   authApi: { me: vi.fn(), refresh: vi.fn(), login: vi.fn(), logout: vi.fn() },
 }));
 const { authApi } = await import('@/features/auth/api/auth.api');
-const { bootstrapSession } = await import('./session');
+const { bootstrapSession, retryRestoreSession } = await import('./session');
 
 const me = { data: { user: { id: 'u1', name: 'Asha' }, permissions: ['lead:view'] } };
 
@@ -88,6 +88,47 @@ describe('bootstrapSession', () => {
     authApi.refresh.mockResolvedValue({ data: {} });
     expect(await bootstrapSession()).toBeNull();
     expect(authApi.me).not.toHaveBeenCalled();
+  });
+
+  it('a network failure or a server error is not a sign-out: status "unavailable", the CSRF hint is kept, and a retry restores the session', async () => {
+    authApi.refresh.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    expect(await bootstrapSession()).toBeNull();
+    expect(useAuthStore.getState().status).toBe('unavailable');
+    expect(localStorage.getItem('estate_csrf')).toBe('csrf-token');
+
+    authApi.refresh.mockRejectedValueOnce(Object.assign(new Error('Bad gateway'), { status: 502 }));
+    await retryRestoreSession();
+    expect(useAuthStore.getState().status).toBe('unavailable');
+    expect(localStorage.getItem('estate_csrf')).toBe('csrf-token');
+
+    authApi.refresh.mockResolvedValue({ data: { accessToken: 'tok-5' } });
+    authApi.me.mockResolvedValue(me);
+    await retryRestoreSession();
+    expect(useAuthStore.getState()).toMatchObject({ status: 'authenticated', permissions: ['lead:view'] });
+  });
+
+  it('a refused refresh (401) still ends the restore for good, and a rate limit (429) does not', async () => {
+    authApi.refresh.mockRejectedValueOnce(Object.assign(new Error('Too many'), { status: 429 }));
+    await bootstrapSession();
+    expect(useAuthStore.getState().status).toBe('unavailable');
+
+    authApi.refresh.mockRejectedValueOnce(Object.assign(new Error('Refresh token revoked'), { status: 401, code: 'UNAUTHORIZED' }));
+    await bootstrapSession();
+    expect(useAuthStore.getState().status).toBe('anonymous');
+    expect(localStorage.getItem('estate_csrf')).toBeNull();
+  });
+
+  it('a server error while loading the user after a good refresh keeps the token for the retry', async () => {
+    authApi.refresh.mockResolvedValue({ data: { accessToken: 'tok-6' } });
+    authApi.me.mockRejectedValueOnce(Object.assign(new Error('down'), { status: 503 }));
+    await bootstrapSession();
+    expect(useAuthStore.getState().status).toBe('unavailable');
+    expect(getAccessToken()).toBe('tok-6');
+
+    authApi.me.mockResolvedValue(me);
+    await retryRestoreSession();
+    expect(authApi.refresh).toHaveBeenCalledTimes(1); // the retry reuses the token instead of spending the rotating cookie again
+    expect(useAuthStore.getState().status).toBe('authenticated');
   });
 
   it('can start again after a finished run', async () => {

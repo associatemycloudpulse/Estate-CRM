@@ -77,6 +77,16 @@ export function bootstrapSession() {
   return booting;
 }
 
+/** A failure that is about reaching the server, not about the session: no response (network), a server error, or a rate limit. */
+export function isTemporaryFailure(error) {
+  return error instanceof TypeError || error?.status === 429 || error?.status >= 500;
+}
+
+/** Retry button on the "cannot reach the server" screen: the same restore again (it skips the refresh if a token is held). */
+export function retryRestoreSession() {
+  return bootstrapSession();
+}
+
 async function restoreSession() {
   // Never signed in on this browser (or already signed out / expired): no refresh call, no waiting, straight to the sign-in page.
   if (!getAccessToken() && !hasSessionHint()) {
@@ -93,6 +103,12 @@ async function restoreSession() {
     }
     return applySessionPayload(await authApi.me());
   } catch (error) {
+    // The server could not be reached (offline, a sleeping free-tier instance, a 5xx, a rate limit): that says nothing about the
+    // session. Keep the CSRF hint and any token, show a retry screen, and never treat the person as signed out.
+    if (isTemporaryFailure(error)) {
+      useAuthStore.getState().setUnavailable(error);
+      return null;
+    }
     clearAccessToken();
     if (error?.status === 401) forgetCsrf(); // refused for good: later loads skip the call
     // A cookie that still arrives (a restored browser session, a tab left open) but whose session the server has ended: say why.

@@ -40,6 +40,20 @@ describe('session expired screen', () => {
     expect(await screen.findByText('Login page, returning to /leads?priority=hot')).toBeInTheDocument();
   });
 
+  it('keeps the query string and #hash of the page when sending an anonymous visitor to sign in', async () => {
+    app('/leads?priority=hot#notes', null);
+    expect(await screen.findByText('Login page, returning to /leads?priority=hot#notes')).toBeInTheDocument();
+  });
+
+  it('shows a retry screen, not the login page, while the server cannot be reached', async () => {
+    app('/leads?priority=hot');
+    useAuthStore.getState().setUnavailable(new TypeError('Failed to fetch'));
+    expect(await screen.findByText('Cannot reach the server')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
+    expect(screen.queryByText('Leads page')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Login page/)).not.toBeInTheDocument();
+  });
+
   it('is announced as an alert, and a plain logout still goes straight to login (no expiry screen)', async () => {
     app('/session-expired', null);
     expect(screen.getByRole('alert')).toHaveTextContent('Your session has ended');

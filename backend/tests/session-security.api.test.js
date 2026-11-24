@@ -365,6 +365,66 @@ describe('secure cookie settings', () => {
   });
 });
 
+describe('cross-site cookies (admin and API on different sites)', () => {
+  const crossSite = async (fn) => {
+    const was = { s: env.cookieSameSite, c: env.cookieSecure };
+    env.cookieSameSite = 'none';
+    env.cookieSecure = true;
+    try {
+      return await fn();
+    } finally {
+      env.cookieSameSite = was.s;
+      env.cookieSecure = was.c;
+    }
+  };
+
+  it('sets the refresh and CSRF cookies SameSite=None; Secure; Partitioned, the refresh one still HttpOnly', async () => {
+    const res = await crossSite(() => login(alice));
+    const cookies = res.headers['set-cookie'];
+    const refresh = cookies.find((c) => c.startsWith('estate_refresh='));
+    const csrf = cookies.find((c) => c.startsWith('estate_csrf='));
+    for (const c of [refresh, csrf]) {
+      expect(c).toMatch(/SameSite=None/i);
+      expect(c).toMatch(/;\s*Secure/i);
+      expect(c.match(/;\s*Partitioned/gi)).toHaveLength(1);
+    }
+    expect(refresh).toMatch(/HttpOnly/i);
+    expect(refresh).toMatch(/Path=\/api\/v1\/auth/);
+  });
+
+  it('clears the cookies with the same attributes on logout, so the partitioned copy is really removed', async () => {
+    const res = await crossSite(() => login(alice));
+    const out = await crossSite(() => logoutOf(res));
+    const cleared = out.headers['set-cookie'];
+    expect(cleared.find((c) => c.startsWith('estate_refresh='))).toMatch(/SameSite=None.*Partitioned|Partitioned.*SameSite=None/i);
+    expect(cleared.find((c) => c.startsWith('estate_refresh='))).toMatch(/Expires=Thu, 01 Jan 1970/i);
+  });
+
+  it('keeps a same-site (Lax) deployment free of the Partitioned attribute', async () => {
+    const res = await login(alice);
+    expect(res.headers['set-cookie'].join(';')).not.toMatch(/Partitioned/i);
+  });
+
+  it('answers a refresh that carries no cookie with 401 and a non-sensitive reason', async () => {
+    const out = await request(app).post('/api/v1/auth/refresh');
+    expect(out.status).toBe(401);
+    expect(out.body.details).toEqual({ reason: 'cookie_missing' });
+  });
+
+  it('rotates on every refresh, so ten reloads in a row all restore the session', async () => {
+    let res = await login(alice);
+    let cookies = cookiePairs(res);
+    let csrf = csrfOf(res);
+    for (let i = 0; i < 10; i += 1) {
+      res = await refreshOf(res, { cookies, csrf });
+      expect(res.status).toBe(200);
+      expect((await api('get', '/auth/me', res.body.data.accessToken)).status).toBe(200);
+      cookies = cookiePairs(res);
+      csrf = csrfOf(res);
+    }
+  });
+});
+
 describe('the session registry', () => {
   it('adopts a session that signed in before the registry existed, with its real history', async () => {
     const res = await login(alice);

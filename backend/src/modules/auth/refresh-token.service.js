@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { env } from '../../config/env.js';
+import { logger } from '../../config/logger.js';
 import { signRefreshToken, verifyRefreshToken } from '../../config/jwt.js';
 import { RefreshToken } from './refresh-token.model.js';
 import { sha256 } from '../../utils/crypto.js';
@@ -18,6 +19,23 @@ export function getCsrfCookieName() {
   return CSRF_COOKIE_NAME;
 }
 
+/**
+ * Cross-site deployments (admin and API on different sites, SameSite=None) use 'third-party' cookies. Chrome, Firefox and
+ * Edge refuse those when the user blocks third-party cookies, but still accept a Partitioned one (CHIPS: the cookie is kept
+ * per top-level site, so it can only be sent back to this API from this admin). Browsers that do not know the attribute
+ * ignore it, and it is never added for same-site (Lax) deployments. The cookie library in use does not write the attribute,
+ * so it is appended to the Set-Cookie line that was just added.
+ */
+function markPartitioned(res) {
+  if (env.cookieSameSite !== 'none' || !env.cookieSecure || typeof res.getHeader !== 'function') return;
+  const header = res.getHeader('Set-Cookie');
+  if (!header) return;
+  const lines = Array.isArray(header) ? [...header] : [String(header)];
+  const last = lines.length - 1;
+  if (!/;\s*partitioned/i.test(lines[last])) lines[last] += '; Partitioned';
+  res.setHeader('Set-Cookie', lines);
+}
+
 const sessionEnded = (reason) =>
   new AppError('Your session has ended', { status: 401, code: 'SESSION_EXPIRED', details: { reason } });
 
@@ -34,6 +52,7 @@ export function setRefreshCookie(res, rawToken, { expiresAt }) {
     path: '/api/v1/auth',
     maxAge: Math.max(expiresAt.getTime() - Date.now(), 0),
   });
+  markPartitioned(res);
 }
 
 export function clearRefreshCookie(res) {
@@ -43,6 +62,7 @@ export function clearRefreshCookie(res) {
     sameSite: env.cookieSameSite,
     path: '/api/v1/auth',
   });
+  markPartitioned(res);
 }
 
 /**
@@ -59,11 +79,13 @@ export function setCsrfCookie(res, { expiresAt }) {
     path: '/',
     maxAge: Math.max(expiresAt.getTime() - Date.now(), 0),
   });
+  markPartitioned(res);
   return token; // also sent in the sign-in / refresh response, for an admin that cannot read this cookie (another site)
 }
 
 export function clearCsrfCookie(res) {
   res.clearCookie(CSRF_COOKIE_NAME, { httpOnly: false, secure: env.cookieSecure, sameSite: env.cookieSameSite, path: '/' });
+  markPartitioned(res);
 }
 
 /**
@@ -102,17 +124,24 @@ export async function rotateRefreshToken(rawToken, req) {
   try {
     payload = verifyRefreshToken(rawToken);
   } catch {
-    throw new AppError('Invalid refresh token', { status: 401, code: 'UNAUTHORIZED' });
+    logger.warn({ event: 'auth.refresh.refused', reason: 'token_invalid' }, 'Refresh refused: token is invalid or expired');
+    throw new AppError('Invalid refresh token', { status: 401, code: 'UNAUTHORIZED', details: { reason: 'token_invalid' } });
   }
 
   const tokenHash = sha256(rawToken);
   const known = await RefreshToken.findOne({ tokenHash });
-  if (!known) throw new AppError('Refresh token revoked', { status: 401, code: 'UNAUTHORIZED' });
+  if (!known) {
+    logger.warn({ event: 'auth.refresh.refused', reason: 'token_unknown' }, 'Refresh refused: no matching token record');
+    throw new AppError('Refresh token revoked', { status: 401, code: 'UNAUTHORIZED', details: { reason: 'token_unknown' } });
+  }
 
   // The session's own limits come first: an idle or over-age session is refused here even though its cookie is still valid
   // (a browser restoring cookies after a restart, a tab left open overnight). Refreshing never counts as activity.
   const verdict = await checkSession(known.familyId);
-  if (!verdict.ok) throw sessionEnded(verdict.reason);
+  if (!verdict.ok) {
+    logger.warn({ event: 'auth.refresh.refused', reason: verdict.reason, sessionId: known.familyId }, 'Refresh refused: session has ended');
+    throw sessionEnded(verdict.reason);
+  }
 
   if (known.expiresAt.getTime() < Date.now()) throw sessionEnded('absolute');
 
@@ -136,6 +165,7 @@ export async function rotateRefreshToken(rawToken, req) {
     const current = await RefreshToken.findOne({ tokenHash }).select('revokedAt revokedReason familyId companyId subjectId sessionStartedAt createdAt').lean();
     const recent = current?.revokedReason === 'rotated' && current.revokedAt && Date.now() - current.revokedAt.getTime() <= env.session.refreshReuseGraceMs;
     if (recent) {
+      logger.info({ event: 'auth.refresh.concurrent', sessionId: current.familyId }, 'Refresh raced a rotation; issued a successor within the grace window');
       const expiresAt = verdict.session.absoluteExpiresAt;
       await RefreshToken.create({
         companyId: current.companyId,
@@ -152,11 +182,15 @@ export async function rotateRefreshToken(rawToken, req) {
       return { raw, userId: current.subjectId, companyId: current.companyId, familyId: current.familyId, expiresAt };
     }
     // Presenting an already-used token long after it was rotated means it may have been stolen: end the whole session.
+    logger.warn(
+      { event: 'auth.refresh.refused', reason: known.revokedReason === 'rotated' ? 'reuse_detected' : 'token_revoked', sessionId: known.familyId },
+      'Refresh refused: token was already used or revoked',
+    );
     if (known.revokedReason === 'rotated') {
       await endSessions({ sessionId: known.familyId, reason: 'reuse_detected' });
       await RefreshToken.updateMany({ familyId: known.familyId, revokedAt: null }, { $set: { revokedAt: new Date(), revokedReason: 'reuse_detected' } });
     }
-    throw new AppError('Refresh token revoked', { status: 401, code: 'UNAUTHORIZED' });
+    throw new AppError('Refresh token revoked', { status: 401, code: 'UNAUTHORIZED', details: { reason: 'token_revoked' } });
   }
 
   const expiresAt = verdict.session.absoluteExpiresAt; // rotation never extends the fixed session end

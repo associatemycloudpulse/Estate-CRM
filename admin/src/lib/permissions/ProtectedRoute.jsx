@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 import { ROUTES } from '@/constants/routePaths';
 import { can, canAny } from '@/lib/permissions/can';
+import { retryRestoreSession } from '@/lib/auth/session';
 import { safeReturnPath } from '@/lib/permissions/returnPath';
 import { useAuthStore } from '@/store/auth.store';
 
@@ -14,6 +17,9 @@ export function ProtectedRoute({ permission, anyPermission, superAdminOnly = fal
   const permissions = useAuthStore((s) => s.permissions);
   const roleKey = useAuthStore((s) => s.user?.roleKey);
   const location = useLocation();
+  const [retrying, setRetrying] = useState(false);
+  // The page they were on, with its query string and #hash, so signing in again brings them back to exactly the same place.
+  const here = `${location.pathname}${location.search}${location.hash}`;
 
   if (status === 'idle' || status === 'loading') {
     return (
@@ -25,11 +31,34 @@ export function ProtectedRoute({ permission, anyPermission, superAdminOnly = fal
 
   // The server ended a session that was in use: explain it, and remember the page so sign-in can return to it.
   if (status === 'expired') {
-    return <Navigate to={ROUTES.sessionExpired} replace state={{ from: `${location.pathname}${location.search}` }} />;
+    return <Navigate to={ROUTES.sessionExpired} replace state={{ from: here }} />;
+  }
+
+  // The server could not be reached while restoring the session (offline, waking up, a 5xx). That is not a sign-out, so the
+  // person stays on this URL and can retry. Nothing protected is shown without a verified session.
+  if (status === 'unavailable') {
+    return (
+      <div className="crm-pad-lg">
+        <ErrorState
+          kind="offline"
+          title="Cannot reach the server"
+          description="Your session is not lost. Check your connection and try again."
+          retrying={retrying}
+          onRetry={async () => {
+            setRetrying(true);
+            try {
+              await retryRestoreSession();
+            } finally {
+              setRetrying(false);
+            }
+          }}
+        />
+      </div>
+    );
   }
 
   if (status !== 'authenticated') {
-    return <Navigate to={ROUTES.login} replace state={{ from: location.pathname }} />;
+    return <Navigate to={ROUTES.login} replace state={{ from: here }} />;
   }
 
   if (superAdminOnly && roleKey !== 'super_admin') return <Navigate to={ROUTES.forbidden} replace />;

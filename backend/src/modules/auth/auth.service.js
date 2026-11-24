@@ -7,6 +7,7 @@ import { resolveAccess } from '../super-admin/effective-access.js';
 import { AppError } from '../../utils/AppError.js';
 import { writeAudit } from '../audit-logs/audit.service.js';
 import { env } from '../../config/env.js';
+import { logger } from '../../config/logger.js';
 import { recordLogin } from './sessions.service.js';
 import { endSessions, touchActivity } from './auth-session.service.js';
 import {
@@ -112,12 +113,17 @@ export async function login({ email, password, req, res }) {
 
 export async function refresh({ req, res }) {
   const raw = req.cookies?.[getRefreshCookieName()];
-  if (!raw) throw new AppError('Refresh token missing', { status: 401, code: 'UNAUTHORIZED' });
+  if (!raw) {
+    // The browser sent no cookie: it was never stored (third-party cookie blocking, wrong SameSite/Secure), expired, or cleared.
+    logger.warn({ event: 'auth.refresh.refused', reason: 'cookie_missing', origin: req.get('origin') }, 'Refresh refused: no refresh cookie was sent');
+    throw new AppError('Refresh token missing', { status: 401, code: 'UNAUTHORIZED', details: { reason: 'cookie_missing' } });
+  }
 
   const rotated = await rotateRefreshToken(raw, req);
   const user = await loadUserWithRole(rotated.userId);
   if (user.status !== 'active') {
-    throw new AppError('Account is not active', { status: 401, code: 'UNAUTHORIZED' });
+    logger.warn({ event: 'auth.refresh.refused', reason: 'account_inactive' }, 'Refresh refused: account is not active');
+    throw new AppError('Account is not active', { status: 401, code: 'UNAUTHORIZED', details: { reason: 'account_inactive' } });
   }
 
   const role = user.roleId;
