@@ -91,11 +91,36 @@ export function useNotificationPreferences() {
   return useQuery({ queryKey: [...notificationKeys.all, 'preferences'], queryFn: notificationsApi.preferences });
 }
 
+const PREFERENCES_KEY = [...notificationKeys.all, 'preferences'];
+
+/**
+ * Saves notification switches. The switch changes on screen at once (optimistic) and is put back if the server refuses.
+ * The server's saved list is only copied in when no other change is still in flight, so a slow answer to an earlier click
+ * can never flip a switch that was clicked after it.
+ */
 export function useUpdateNotificationPreferences() {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: PREFERENCES_KEY,
     mutationFn: (groups) => notificationsApi.updatePreferences(groups),
-    // The server answers with the full, saved list: that is what the screen shows afterwards.
-    onSuccess: (res) => qc.setQueryData([...notificationKeys.all, 'preferences'], res),
+    onMutate: async (groups) => {
+      await qc.cancelQueries({ queryKey: PREFERENCES_KEY });
+      const previous = qc.getQueryData(PREFERENCES_KEY);
+      if (previous?.data) {
+        qc.setQueryData(PREFERENCES_KEY, { ...previous, data: previous.data.map((g) => (g.key in groups && !g.locked ? { ...g, enabled: groups[g.key] } : g)) });
+      }
+      return { previous, groups };
+    },
+    onError: (error, groups, context) => {
+      // Undo only the switches of this request, keeping any other click that has happened since.
+      const current = qc.getQueryData(PREFERENCES_KEY);
+      if (current?.data && context?.previous?.data) {
+        const before = new Map(context.previous.data.map((g) => [g.key, g.enabled]));
+        qc.setQueryData(PREFERENCES_KEY, { ...current, data: current.data.map((g) => (g.key in groups ? { ...g, enabled: before.get(g.key) ?? g.enabled } : g)) });
+      }
+    },
+    onSuccess: (res) => {
+      if (qc.isMutating({ mutationKey: PREFERENCES_KEY }) <= 1) qc.setQueryData(PREFERENCES_KEY, res); // this is the last one in flight
+    },
   });
 }

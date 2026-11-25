@@ -12,17 +12,14 @@ export function NotificationPreferences() {
   const prefs = useNotificationPreferences();
   const update = useUpdateNotificationPreferences();
   const [error, setError] = useState('');
-  const [pending, setPending] = useState(null);
 
+  // The switch has already moved by the time this runs (optimistic); a refusal puts it back and shows the reason.
   async function toggle(group, enabled) {
     setError('');
-    setPending(group.key);
     try {
       await update.mutateAsync({ [group.key]: enabled });
     } catch (e) {
       setError(e.message);
-    } finally {
-      setPending(null);
     }
   }
 
@@ -39,7 +36,7 @@ export function NotificationPreferences() {
             id={`pref-${group.key}`}
             label={group.locked ? `${group.label} (always on)` : group.label}
             checked={group.enabled}
-            disabled={group.locked || pending === group.key}
+            disabled={group.locked}
             onChange={(e) => toggle(group, e.target.checked)}
           />
         ))}

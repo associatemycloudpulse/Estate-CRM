@@ -7,7 +7,7 @@
 }
 
 .crm-sessions__table > thead > tr > th {
-  padding: 0.55rem 0.75rem;
+  padding: 0.55rem 0.5rem;
   border-bottom: 1px solid var(--crm-border);
   color: var(--crm-text-muted);
   font-size: 0.75rem;
@@ -18,7 +18,7 @@
 }
 
 .crm-sessions__table > tbody > tr > td {
-  padding: 0.7rem 0.75rem;
+  padding: 0.7rem 0.5rem;
   vertical-align: middle;
   border-bottom: 1px solid var(--crm-border);
   font-size: 0.875rem;
@@ -41,7 +41,7 @@
 
 .crm-sessions__ip {
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  white-space: nowrap; /* an address never breaks in the middle */
 }
 
 .crm-sessions__head {
