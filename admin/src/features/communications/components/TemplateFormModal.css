@@ -1,0 +1,307 @@
+/* ---- Template modal: size, sticky header / footer, and its sections ---- */
+
+/* 800px on desktop, never wider than the screen minus a 16px gutter on each side. */
+.modal-dialog.crm-tpl-modal:not(.modal-xl) {
+  --bs-modal-width: 800px;
+  max-width: min(800px, calc(100vw - 32px));
+}
+
+@media (max-width: 575.98px) {
+  .modal-dialog.crm-tpl-modal {
+    margin-left: 16px;
+    margin-right: 16px;
+    max-width: calc(100vw - 32px);
+  }
+}
+
+/* Header and footer stay put; only the body scrolls (the flex chain is set up in components/ui/Modal.css). */
+.modal-dialog.crm-tpl-modal:not(.modal-fullscreen) .modal-content {
+  max-height: 90vh;
+  max-height: 90dvh;
+}
+
+.crm-tpl-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-4);
+}
+
+.crm-tpl-form .form-control,
+.crm-tpl-form .form-select {
+  width: 100%;
+}
+
+.crm-tpl-form .crm-form-field,
+.crm-tpl-form .mb-3 {
+  margin-bottom: 0;
+}
+
+/* The message box: tall enough to write in without scrolling inside it. */
+.crm-tpl-form__message {
+  min-height: 180px;
+  max-height: 320px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+/* ---- Variable picker ---- */
+.crm-ph {
+  padding: var(--crm-space-4);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-surface-muted);
+}
+
+.crm-ph__head {
+  margin-bottom: var(--crm-space-4);
+}
+
+.crm-ph__title {
+  margin: 0 0 0.15rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.crm-ph__groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--crm-space-4);
+}
+
+.crm-ph__group {
+  min-width: 0;
+  padding: var(--crm-space-3);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-surface);
+}
+
+.crm-ph__label {
+  margin-bottom: var(--crm-space-2);
+  color: var(--crm-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.crm-ph__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One chip = the insert button plus a small separate copy button. */
+.crm-ph__chip {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: stretch;
+  border: 1px solid var(--crm-border);
+  border-radius: 999px;
+  background: var(--crm-surface);
+  overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.crm-ph__chip:hover,
+.crm-ph__chip:focus-within {
+  border-color: var(--crm-accent, var(--bs-primary));
+  box-shadow: 0 0 0 2px var(--crm-accent-bg, rgba(13, 110, 253, 0.12));
+}
+
+.crm-ph__chip button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.crm-ph__insert {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.3rem 0.65rem 0.3rem 0.7rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.crm-ph__plus {
+  flex: none;
+  font-size: 0.7rem;
+  color: var(--crm-accent, var(--bs-primary));
+}
+
+/* A variable name stays on one line; the chips wrap, the names never break. */
+.crm-ph__token {
+  white-space: nowrap;
+  word-break: normal;
+}
+
+.crm-ph__chip .crm-ph__copy {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.6rem 0 0.5rem;
+  border-left: 1px solid var(--crm-border);
+  color: var(--crm-text-muted);
+  font-size: 0.8rem;
+}
+
+.crm-ph__insert:hover:not(:disabled),
+.crm-ph__insert:focus-visible {
+  background: var(--crm-accent-bg, var(--crm-surface-muted));
+}
+
+.crm-ph__copy:hover,
+.crm-ph__copy:focus-visible {
+  background: var(--crm-surface-muted);
+  color: var(--crm-text);
+}
+
+.crm-ph__insert:focus-visible,
+.crm-ph__copy:focus-visible {
+  outline: 2px solid var(--crm-accent, var(--bs-primary));
+  outline-offset: -2px;
+}
+
+.crm-ph__insert:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.crm-ph__note {
+  margin: var(--crm-space-4) 0 0;
+}
+
+.crm-ph .alert {
+  margin: var(--crm-space-3) 0 0;
+}
+
+/* ---- Email designer call-to-action ---- */
+.crm-tpl-design {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-3) var(--crm-space-4);
+  padding: var(--crm-space-3) var(--crm-space-4);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-surface);
+}
+
+.crm-tpl-design__icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: var(--crm-accent-bg, var(--crm-surface-muted));
+  color: var(--crm-accent, inherit);
+  font-size: 1.15rem;
+}
+
+.crm-tpl-design__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.crm-tpl-design__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.crm-tpl-design__action {
+  flex: none;
+  margin-left: auto;
+}
+
+/* ---- Preview ---- */
+.crm-tpl-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-2);
+}
+
+.crm-tpl-preview__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+/* The stage the message sits on, like a mail client's reading pane. */
+.crm-tpl-preview__stage {
+  padding: var(--crm-space-4);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-surface-muted);
+}
+
+/* Why the old preview looked squeezed: it reused the chat bubble, which is right-aligned and 85% wide. This one is full width up to 600px. */
+.crm-tpl-preview__mail {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  background: #fff;
+  color: #1f2937;
+  overflow: hidden;
+}
+
+.crm-tpl-preview__subject {
+  padding: 0.85rem 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f9fafb;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.crm-tpl-preview__text {
+  box-sizing: border-box;
+  padding: 1.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+/* WhatsApp: a single chat bubble, same width rules. */
+.crm-tpl-preview__mail--chat {
+  border-color: transparent;
+  border-radius: 1rem 1rem 0.25rem 1rem;
+  background: var(--crm-accent-bg, #dcf8c6);
+  color: inherit;
+}
+
+@media (max-width: 575.98px) {
+  .crm-tpl-design {
+    flex-wrap: wrap;
+  }
+
+  .crm-tpl-design__action,
+  .crm-tpl-design__action .btn {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .crm-ph__groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crm-tpl-preview__stage {
+    padding: var(--crm-space-2);
+  }
+
+  .crm-tpl-preview__text {
+    padding: 1rem;
+  }
+}

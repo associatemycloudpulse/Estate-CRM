@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Form from 'react-bootstrap/Form';
+import { Palette } from 'react-bootstrap-icons';
 import { Button, FormField, Modal } from '@/components/ui';
 import { CHANNELS } from '@/features/communications/components/MessagePanel';
+import { PlaceholderPanel } from '@/features/communications/components/PlaceholderPanel';
 import { EmailEditor } from '@/features/communications/email-editor/EmailEditor';
 import { designToHtml, designToText, normalizeDesign } from '@/features/communications/email-editor/blocks';
-import { FROM_RECORDS, PLACEHOLDERS, SAMPLE_VALUES, fillSample } from '@/features/communications/placeholders';
+import { PLACEHOLDERS, SAMPLE_VALUES, fillSample, insertAtCaret, unknownPlaceholders } from '@/features/communications/placeholders';
 import { fieldErrorsFromApi } from '@/lib/api/query';
+import './TemplateFormModal.css';
 
 export { PLACEHOLDERS, SAMPLE_VALUES, fillSample };
 
@@ -26,12 +29,27 @@ export function TemplateFormModal({ template, onClose, onSubmit }) {
   const [errors, setErrors] = useState({});
   const set = (key) => (e) => setValues((v) => ({ ...v, [key]: e.target.value }));
   const isEmail = values.channel === 'email';
+  const bodyRef = useRef(null);
+  const unknown = [...new Set([...unknownPlaceholders(values.body), ...(isEmail ? unknownPlaceholders(values.subject) : [])])];
+
+  /** Puts a placeholder where the cursor is in the message (at the end if it was never clicked), and keeps the cursor after it. */
+  function insertToken(token) {
+    const field = bodyRef.current;
+    const { value, caret } = insertAtCaret(field, values.body, token);
+    if (value.length > 2000) return; // the message limit is 2000 characters
+    setValues((v) => ({ ...v, body: value }));
+    requestAnimationFrame(() => {
+      field?.focus();
+      field?.setSelectionRange(caret, caret);
+    });
+  }
 
   async function handleSubmit() {
     const found = {};
     if (values.name.trim().length < 2) found.name = 'Enter a name (at least 2 characters)';
     if (isEmail && !values.subject.trim()) found.subject = 'Email templates need a subject';
     if (!values.body.trim()) found.body = 'Write the message text';
+    else if (unknown.length) found.body = `Unknown placeholder: ${unknown.map((u) => `{{${u}}}`).join(', ')}. Use the placeholders listed below.`;
     setErrors(found);
     if (Object.keys(found).length) return;
     try {
@@ -51,7 +69,8 @@ export function TemplateFormModal({ template, onClose, onSubmit }) {
   }
 
   return (
-    <Modal open title={editing ? `Edit ${template.name}` : 'New template'} onClose={onClose} onSubmit={handleSubmit} submitText={editing ? 'Save changes' : 'Create template'} size={isEmail && design ? 'xl' : undefined}>
+    <Modal open title={editing ? `Edit ${template.name}` : 'New template'} onClose={onClose} onSubmit={handleSubmit} submitText={editing ? 'Save changes' : 'Create template'} size={isEmail && design ? 'xl' : undefined} dialogClassName="crm-tpl-modal">
+      <div className="crm-tpl-form">
       {errors._form ? (
         <div className="alert alert-danger" role="alert">
           {errors._form}
@@ -60,7 +79,7 @@ export function TemplateFormModal({ template, onClose, onSubmit }) {
       <FormField label="Name" required error={errors.name}>
         <Form.Control value={values.name} maxLength={80} onChange={set('name')} />
       </FormField>
-      <FormField label="Channel" help={editing ? 'The channel cannot be changed after the template is created.' : undefined}>
+      <FormField label="Channel" help={editing ? 'The channel cannot be changed after the template is created.' : undefined} className="crm-form-field--flush">
         <Form.Select value={values.channel} onChange={set('channel')} disabled={editing}>
           {CHANNELS.map(([value, label]) => (
             <option key={value} value={value}>
@@ -74,9 +93,10 @@ export function TemplateFormModal({ template, onClose, onSubmit }) {
           <Form.Control value={values.subject} maxLength={200} onChange={set('subject')} />
         </FormField>
       ) : null}
-      <FormField label="Message" required error={errors.body} help={`Placeholders: ${PLACEHOLDERS.map((p) => `{{${p}}}`).join(', ')}. ${FROM_RECORDS.map((p) => `{{${p}}}`).join(', ')} are read from the lead’s visit, booking or payments; a message is not sent if the lead has none.`}>
-        <Form.Control as="textarea" rows={5} value={values.body} maxLength={2000} onChange={set('body')} />
+      <FormField label="Message" required error={errors.body} className="crm-form-field--flush">
+        <Form.Control as="textarea" ref={bodyRef} rows={8} className="crm-tpl-form__message" value={values.body} maxLength={2000} onChange={set('body')} />
       </FormField>
+      <PlaceholderPanel onInsert={insertToken} unknown={unknown} />
       {isEmail ? (
         <div className="crm-stack crm-stack--sm">
           {design ? (
@@ -98,29 +118,41 @@ export function TemplateFormModal({ template, onClose, onSubmit }) {
               />
             </>
           ) : (
-            <div className="crm-cluster crm-cluster--between">
-              <span className="crm-small crm-muted">Sent as plain text. Add a design for a branded email with buttons and images.</span>
-              <Button
-                size="sm"
-                onClick={() => {
-                  const blocks = normalizeDesign(null);
-                  setDesign({ editor: 'blocks', blocks, html: designToHtml(blocks) });
-                }}
-              >
-                Design this email
-              </Button>
-            </div>
+            <section className="crm-tpl-design" aria-label="Email design">
+              <span className="crm-tpl-design__icon" aria-hidden>
+                <Palette />
+              </span>
+              <div className="crm-tpl-design__text">
+                <h3 className="crm-tpl-design__title">Email design</h3>
+                <p className="crm-small crm-muted crm-flush">Create a branded email with your company logo, colors, images and buttons.</p>
+                <p className="crm-small crm-muted crm-flush">Without a design, the email is sent as plain text.</p>
+              </div>
+              <div className="crm-tpl-design__action">
+                <Button
+                  variant="primary"
+                  icon={<Palette aria-hidden />}
+                  onClick={() => {
+                    const blocks = normalizeDesign(null);
+                    setDesign({ editor: 'blocks', blocks, html: designToHtml(blocks) });
+                  }}
+                >
+                  Design this email
+                </Button>
+              </div>
+            </section>
           )}
         </div>
       ) : null}
       {values.body.trim() && !design ? (
-        <div className="crm-stack crm-stack--sm" aria-label="Preview">
-          <div className="crm-small crm-strong">Preview (example values)</div>
-          <div className="crm-bubble crm-bubble--out crm-prewrap">
-            {isEmail && values.subject.trim() ? <div className="crm-strong">{fillSample(values.subject)}</div> : null}
-            {fillSample(values.body)}
+        <section className="crm-tpl-preview" aria-label="Preview">
+          <h3 className="crm-tpl-preview__title">{isEmail ? 'Email preview' : 'Message preview'} <span className="crm-normal crm-muted crm-small">(example values)</span></h3>
+          <div className="crm-tpl-preview__stage">
+            <div className={`crm-tpl-preview__mail${isEmail ? '' : ' crm-tpl-preview__mail--chat'}`}>
+              {isEmail && values.subject.trim() ? <div className="crm-tpl-preview__subject">{fillSample(values.subject)}</div> : null}
+              <div className="crm-tpl-preview__text">{fillSample(values.body)}</div>
+            </div>
           </div>
-        </div>
+        </section>
       ) : null}
       {!isEmail ? (
         <div className="crm-grid crm-grid--sm">
@@ -137,6 +169,7 @@ export function TemplateFormModal({ template, onClose, onSubmit }) {
         </div>
       ) : null}
       <Form.Check type="switch" id="template-active" label="Active (can be used for sending)" checked={values.active} onChange={(e) => setValues((v) => ({ ...v, active: e.target.checked }))} />
+      </div>
     </Modal>
   );
 }
