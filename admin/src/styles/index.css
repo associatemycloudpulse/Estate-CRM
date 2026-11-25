@@ -937,3 +937,13 @@ code, kbd, samp, pre,
 .crm-input-icon > .form-control {
   padding-left: 2.5rem;
 }
+
+/* Row actions: the main action and a ⋯ menu on one line, right-aligned. */
+.crm-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 0.4rem;
+  white-space: nowrap;
+}

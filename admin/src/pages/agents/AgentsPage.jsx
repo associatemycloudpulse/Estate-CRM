@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
+import Dropdown from 'react-bootstrap/Dropdown';
 import Form from 'react-bootstrap/Form';
 import Table from 'react-bootstrap/Table';
 import { Link } from 'react-router-dom';
-import { PlusLg } from 'react-bootstrap-icons';
+import { PlusLg, ThreeDots } from 'react-bootstrap-icons';
 import {
   Button,
   ConfirmDialog,
@@ -143,28 +144,30 @@ export function AgentsPage() {
                     <StatusBadge domain="user" value={a.status} size="sm" />
                   </td>
                   <td className="crm-end">
-                    <div className="crm-cluster crm-cluster--inline">
+                    <div className="crm-row-actions">
                       <Button size="sm" as={Link} to={agentDetailPath(a.id)}>
                         Profile
                       </Button>
-                      {canAvailability && a.status === 'active' ? (
-                        <Button size="sm" onClick={() => setDialog({ type: 'availability', agent: a })}>
-                          Availability
-                        </Button>
-                      ) : null}
-                      {canManage ? (
-                        <>
-                          <Button size="sm" onClick={() => setDialog({ type: 'edit', agent: a })}>
-                            Edit
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant={a.status === 'active' ? 'danger-outline' : 'default'}
-                            onClick={() => setDialog({ type: a.status === 'active' ? 'deactivate' : 'activate', agent: a })}
-                          >
-                            {a.status === 'active' ? 'Deactivate' : 'Activate'}
-                          </Button>
-                        </>
+                      {(canAvailability && a.status === 'active') || canManage ? (
+                        <Dropdown align="end">
+                          <Dropdown.Toggle size="sm" variant="light" aria-label={`More actions for ${a.name}`} className="crm-visit-more">
+                            <ThreeDots aria-hidden="true" />
+                          </Dropdown.Toggle>
+                          <Dropdown.Menu>
+                            {canAvailability && a.status === 'active' ? (
+                              <Dropdown.Item onClick={() => setDialog({ type: 'availability', agent: a })}>Availability</Dropdown.Item>
+                            ) : null}
+                            {canManage ? <Dropdown.Item onClick={() => setDialog({ type: 'edit', agent: a })}>Edit</Dropdown.Item> : null}
+                            {canManage ? (
+                              <Dropdown.Item
+                                className={a.status === 'active' ? 'crm-danger' : undefined}
+                                onClick={() => setDialog({ type: a.status === 'active' ? 'deactivate' : 'activate', agent: a })}
+                              >
+                                {a.status === 'active' ? 'Deactivate' : 'Activate'}
+                              </Dropdown.Item>
+                            ) : null}
+                          </Dropdown.Menu>
+                        </Dropdown>
                       ) : null}
                     </div>
                   </td>
