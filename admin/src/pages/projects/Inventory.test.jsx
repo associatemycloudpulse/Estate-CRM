@@ -185,12 +185,49 @@ describe('PropertyInventoryPage (Part 11)', () => {
     renderWithProviders(<PropertyInventoryPage />);
     await userEvent.click(await screen.findByRole('button', { name: /add property/i }));
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('option', { name: 'Green Valley' });
-    await userEvent.selectOptions(within(dialog).getByLabelText(/^project/i), 'p1');
+    await userEvent.type(within(dialog).getByLabelText(/^project/i), 'Green Valley'); // an exact name picks that project
     await userEvent.click(within(dialog).getByRole('button', { name: /create property/i }));
     expect(await within(dialog).findByText('Units inside a project need a unit number')).toBeInTheDocument();
     expect(within(dialog).getByText('Enter a price greater than zero')).toBeInTheDocument();
     expect(within(dialog).getByText('Enter at least 2 characters')).toBeInTheDocument();
+    expect(propertiesApi.create).not.toHaveBeenCalled();
+  });
+
+  it('creates a new project from a typed name (asking for its city), then saves the property in it', async () => {
+    propertiesApi.list.mockResolvedValue({ data: [property()], meta: pagedMeta(1) });
+    projectsApi.create.mockResolvedValue({ data: { id: 'p9', name: 'Sunrise Heights' } });
+    propertiesApi.create.mockResolvedValue({ data: property() });
+    renderWithProviders(<PropertyInventoryPage />);
+    await userEvent.click(await screen.findByRole('button', { name: /add property/i }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText(/^project/i), 'Sunrise Heights');
+    expect(within(dialog).getByText(/will be created as a new project/i)).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText(/^unit number/i), 'A-101');
+    await userEvent.type(within(dialog).getByLabelText(/^title/i), 'Sunrise A-101');
+    await userEvent.type(within(dialog).getByLabelText(/price/i), '5000000');
+    await userEvent.click(within(dialog).getByRole('button', { name: /create property/i }));
+    expect(await within(dialog).findByText('Enter the city of the new project')).toBeInTheDocument();
+    expect(projectsApi.create).not.toHaveBeenCalled();
+
+    await userEvent.type(within(dialog).getByLabelText(/city of the new project/i), 'Pune');
+    await userEvent.click(within(dialog).getByRole('button', { name: /create property/i }));
+    await waitFor(() => expect(propertiesApi.create).toHaveBeenCalledTimes(1));
+    expect(projectsApi.create.mock.calls[0][0]).toEqual({ name: 'Sunrise Heights', address: { city: 'Pune' } });
+    expect(propertiesApi.create.mock.calls[0][0]).toMatchObject({ projectId: 'p9', unitNumber: 'A-101' });
+  });
+
+  it('does not create a project for someone without project:manage', async () => {
+    propertiesApi.list.mockResolvedValue({ data: [property()], meta: pagedMeta(1) });
+    renderWithProviders(<PropertyInventoryPage />, { permissions: ['property:view', 'property:manage'] });
+    await userEvent.click(await screen.findByRole('button', { name: /add property/i }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText(/^project/i), 'Brand New');
+    await userEvent.type(within(dialog).getByLabelText(/^unit number/i), 'B-1');
+    await userEvent.type(within(dialog).getByLabelText(/^title/i), 'Brand New B-1');
+    await userEvent.type(within(dialog).getByLabelText(/price/i), '4000000');
+    await userEvent.click(within(dialog).getByRole('button', { name: /create property/i }));
+    expect(await within(dialog).findByText(/you do not have permission to create a new one/i)).toBeInTheDocument();
+    expect(projectsApi.create).not.toHaveBeenCalled();
     expect(propertiesApi.create).not.toHaveBeenCalled();
   });
 

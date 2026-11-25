@@ -24,8 +24,10 @@ const intOk = (v) => v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0)
  * Create or edit a unit / listing. In create mode the price is entered here; in edit mode it is changed through
  * "Change price" so every change lands in the price history. `projects` fills the project picker; pass
  * `fixedProjectId` to lock it (adding a unit from a project page).
+ * In create mode the Project field can also be typed into: a name that is not in the list becomes a NEW project (asked for its
+ * city), created through `onCreateProject({ name, address: { city } })` before the property is saved. That needs `canCreateProject`.
  */
-export function PropertyFormModal({ mode = 'create', property, projects = [], fixedProjectId, currency = 'INR', onClose, onSubmit }) {
+export function PropertyFormModal({ mode = 'create', property, projects = [], fixedProjectId, currency = 'INR', canCreateProject = false, onCreateProject, onClose, onSubmit }) {
   const [values, setValues] = useState({
     projectId: property?.projectId ?? fixedProjectId ?? '',
     unitNumber: property?.unitNumber ?? '',
@@ -46,13 +48,31 @@ export function PropertyFormModal({ mode = 'create', property, projects = [], fi
     isPublished: property?.isPublished ?? false,
   });
   const [errors, setErrors] = useState({});
+  const [projectText, setProjectText] = useState(() => projects.find((p) => p.id === (property?.projectId ?? fixedProjectId))?.name ?? '');
+  const [newCity, setNewCity] = useState('');
+  const typing = mode === 'create' && !fixedProjectId; // the project can be typed (and created) only when adding a property
+  const typedName = projectText.trim();
+  const isNewProject = typing && typedName.length > 0 && !values.projectId;
   const set = (key) => (e) => setValues((v) => ({ ...v, [key]: e.target.value }));
   const locked = mode === 'edit' && Boolean(property?.activeBookingId);
+
+  /** Typing a name picks the project with exactly that name (ignoring case); anything else is a new project. */
+  function changeProjectText(event) {
+    const text = event.target.value;
+    const match = projects.find((p) => p.name.toLowerCase() === text.trim().toLowerCase());
+    setProjectText(text);
+    setValues((v) => ({ ...v, projectId: match?.id ?? '' }));
+  }
 
   async function handleSubmit() {
     const found = {};
     if (values.title.trim().length < 2) found.title = 'Enter at least 2 characters';
-    if (values.projectId && !values.unitNumber.trim()) found.unitNumber = 'Units inside a project need a unit number';
+    if ((values.projectId || isNewProject) && !values.unitNumber.trim()) found.unitNumber = 'Units inside a project need a unit number';
+    if (isNewProject && !canCreateProject) found.projectId = 'Choose a project from the list. You do not have permission to create a new one.';
+    if (isNewProject && canCreateProject) {
+      if (typedName.length < 2) found.projectId = 'A project name needs at least 2 characters';
+      if (newCity.trim().length < 2) found.newProjectCity = 'Enter the city of the new project';
+    }
     if (mode === 'create' && !isPositiveAmount(values.price)) found.priceMinor = 'Enter a price greater than zero';
     for (const key of ['bedrooms', 'bathrooms', 'floor', 'totalFloors']) if (!intOk(values[key])) found[key] = 'Whole number';
     if (values.floor !== '' && values.totalFloors !== '' && Number(values.floor) > Number(values.totalFloors)) found.floor = 'Floor cannot be above the total floors';
@@ -90,6 +110,18 @@ export function PropertyFormModal({ mode = 'create', property, projects = [], fi
       }
     }
     try {
+      if (isNewProject) {
+        let created;
+        try {
+          created = await onCreateProject({ name: typedName, address: { city: newCity.trim() } });
+        } catch (error) {
+          // Problems with the new project show beside the project fields (a duplicate name, a bad city).
+          const mapped = fieldErrorsFromApi(error);
+          setErrors({ ...mapped, projectId: mapped.name ?? mapped.projectId, newProjectCity: mapped['address.city'] ?? mapped.newProjectCity, _form: mapped._form });
+          return;
+        }
+        body.projectId = created.id;
+      }
       await onSubmit(body);
     } catch (error) {
       setErrors(fieldErrorsFromApi(error));
@@ -118,22 +150,56 @@ export function PropertyFormModal({ mode = 'create', property, projects = [], fi
       <div className="crm-stack">
         <div className="crm-grid">
           <div className="crm-col-sm-8">
-            <FormField label="Project" optional help="Leave empty for a standalone listing." error={errors.projectId} className="crm-form-field--flush">
-              <Form.Select value={values.projectId} onChange={set('projectId')} disabled={Boolean(fixedProjectId) || locked}>
-                <option value="">No project (standalone)</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </Form.Select>
-            </FormField>
+            {typing ? (
+              <FormField
+                label="Project"
+                optional
+                help={
+                  isNewProject
+                    ? canCreateProject
+                      ? `"${typedName}" is not in your projects yet. It will be created as a new project.`
+                      : 'Not in your projects. Choose one from the list; creating a project needs the project:manage permission.'
+                    : 'Pick a project or type a new name. Leave empty for a standalone listing.'
+                }
+                error={errors.projectId}
+                className="crm-form-field--flush"
+              >
+                {(aria) => (
+                  <>
+                    <Form.Control {...aria} value={projectText} onChange={changeProjectText} list="property-project-options" placeholder="Type or choose a project" maxLength={120} autoComplete="off" />
+                    <datalist id="property-project-options">
+                      {projects.map((p) => (
+                        <option key={p.id} value={p.name} />
+                      ))}
+                    </datalist>
+                  </>
+                )}
+              </FormField>
+            ) : (
+              <FormField label="Project" optional help="Leave empty for a standalone listing." error={errors.projectId} className="crm-form-field--flush">
+                <Form.Select value={values.projectId} onChange={set('projectId')} disabled={Boolean(fixedProjectId) || locked}>
+                  <option value="">No project (standalone)</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </Form.Select>
+              </FormField>
+            )}
           </div>
           <div className="crm-col-sm-4">
-            <FormField label="Unit number" required={Boolean(values.projectId)} error={errors.unitNumber} className="crm-form-field--flush">
+            <FormField label="Unit number" required={Boolean(values.projectId) || isNewProject} error={errors.unitNumber} className="crm-form-field--flush">
               <Form.Control value={values.unitNumber} onChange={set('unitNumber')} disabled={locked} />
             </FormField>
           </div>
+          {isNewProject && canCreateProject ? (
+            <div className="crm-col-sm-8">
+              <FormField label="City of the new project" required error={errors.newProjectCity} help="Needed to create the project. You can add its address and details later on the Projects page." className="crm-form-field--flush">
+                <Form.Control value={newCity} onChange={(e) => setNewCity(e.target.value)} maxLength={80} autoComplete="off" />
+              </FormField>
+            </div>
+          ) : null}
         </div>
 
         <FormField label="Title" required error={errors.title} className="crm-form-field--flush">

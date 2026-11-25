@@ -2,7 +2,7 @@
 import Form from 'react-bootstrap/Form';
 import { PlusLg } from 'react-bootstrap-icons';
 import { Button, EmptyState, ErrorState, LoadingSkeleton, NoticeBanner, PageHeader, Pagination, SearchBar, StatCard } from '@/components/ui';
-import { useProjectOptions } from '@/features/projects/hooks/useProjects';
+import { useCreateProject, useProjectOptions } from '@/features/projects/hooks/useProjects';
 import { FACINGS, PROPERTY_TYPES, PropertyFormModal } from '@/features/properties/components/PropertyFormModal';
 import { PropertyTable } from '@/features/properties/components/PropertyTable';
 import { useCreateProperty, useInventorySummary, useProperties } from '@/features/properties/hooks/useProperties';
@@ -30,6 +30,8 @@ export function PropertyInventoryPage() {
   const properties = useProperties(apiParams, { enabled: !priceBackwards });
   const summary = useInventorySummary({});
   const projects = useProjectOptions();
+  const createProject = useCreateProject();
+  const canCreateProject = can(useAuthStore((s) => s.permissions), 'project:manage');
   const lookups = useLookups();
   const create = useCreateProperty();
   const currency = lookups.data?.data.currency ?? 'INR';
@@ -160,7 +162,15 @@ export function PropertyInventoryPage() {
       ) : null}
       {body}
       {creating ? (
-        <PropertyFormModal mode="create" projects={projects.data?.data ?? []} currency={currency} onClose={() => setCreating(false)} onSubmit={handleCreate} />
+        <PropertyFormModal
+          mode="create"
+          projects={projects.data?.data ?? []}
+          currency={currency}
+          canCreateProject={canCreateProject}
+          onCreateProject={async (body) => (await createProject.mutateAsync(body)).data}
+          onClose={() => setCreating(false)}
+          onSubmit={handleCreate}
+        />
       ) : null}
     </div>
   );
