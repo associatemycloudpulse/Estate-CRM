@@ -407,34 +407,36 @@ export async function changeStage({ req, id, body, via = 'manual' }) {
   lead.lostReasonKey = lostReasonKey;
   lead.lostNote = target.category === 'lost' ? body.lostNote : undefined;
   await lead.save();
-  await recordStageChange({
-    companyId: req.companyId,
-    leadId: lead._id,
-    from: current ?? { key: from, name: from, category: undefined },
-    to: target,
-    enteredAt,
-    actor: req.user,
-    via,
-    lostReasonKey,
-    note: target.category === 'lost' ? body.lostNote : undefined,
-    now,
-  });
-
   const fromName = settings.pipelineStages.find((s) => s.key === from)?.name ?? from;
-  await logActivity(req, lead._id, 'stage_changed', `Stage changed from ${fromName} to ${target.name}`, {
-    from,
-    to: target.key,
-    lostReasonKey,
-  });
-  await writeAudit({
-    req,
-    action: 'lead.stage_change',
-    entityType: 'Lead',
-    entityId: lead._id,
-    summary: `Moved ${lead.leadCode} to ${target.name}`,
-    before: { stageKey: from },
-    after: { stageKey: target.key, lostReasonKey },
-  });
+  // The history row, timeline entry and audit entry do not depend on each other, so they are written together instead of one after another.
+  await Promise.all([
+    recordStageChange({
+      companyId: req.companyId,
+      leadId: lead._id,
+      from: current ?? { key: from, name: from, category: undefined },
+      to: target,
+      enteredAt,
+      actor: req.user,
+      via,
+      lostReasonKey,
+      note: target.category === 'lost' ? body.lostNote : undefined,
+      now,
+    }),
+    logActivity(req, lead._id, 'stage_changed', `Stage changed from ${fromName} to ${target.name}`, {
+      from,
+      to: target.key,
+      lostReasonKey,
+    }),
+    writeAudit({
+      req,
+      action: 'lead.stage_change',
+      entityType: 'Lead',
+      entityId: lead._id,
+      summary: `Moved ${lead.leadCode} to ${target.name}`,
+      before: { stageKey: from },
+      after: { stageKey: target.key, lostReasonKey },
+    }),
+  ]);
   return serializeLead(lead, ctxOf(req));
 }
 
