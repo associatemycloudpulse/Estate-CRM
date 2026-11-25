@@ -85,18 +85,18 @@ export function LostReasonsEditor({ reasons, canManage, onSave }) {
         ))}
       </ul>
       {canManage ? (
-        <div className="crm-cluster">
-          <Button icon={<PlusLg />} onClick={() => setRows((prev) => [...prev, { label: '', active: true, isNew: true }])}>
+        <div className="crm-form-actions">
+          <Button className="me-auto" icon={<PlusLg />} onClick={() => setRows((prev) => [...prev, { label: '', active: true, isNew: true }])}>
             Add reason
-          </Button>
-          <Button variant="primary" onClick={handleSave} loading={saving} disabled={!dirty}>
-            Save reasons
           </Button>
           {saved && !dirty ? (
             <span className="crm-small crm-success" role="status">
               Saved
             </span>
           ) : null}
+          <Button variant="primary" onClick={handleSave} loading={saving} disabled={!dirty}>
+            Save reasons
+          </Button>
         </div>
       ) : null}
     </Card>

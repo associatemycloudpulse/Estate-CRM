@@ -167,7 +167,7 @@ export function GeneralSettingsForm({ settings, canManage, onSave }) {
           </div>
         </fieldset>
         {canManage ? (
-          <div className="crm-mt-4">
+          <div className="crm-mt-4 crm-form-actions">
             <Button type="submit" variant="primary" loading={saving}>
               Save changes
             </Button>

@@ -322,18 +322,18 @@ export function PipelineStagesEditor({ stages, canManage, onSave, onDelete }) {
       </ol>
 
       {canManage ? (
-        <div className="crm-cluster">
-          <Button icon={<PlusLg />} onClick={addStage}>
+        <div className="crm-form-actions">
+          <Button className="me-auto" icon={<PlusLg />} onClick={addStage}>
             Add stage
-          </Button>
-          <Button variant="primary" onClick={handleSave} loading={saving} disabled={!dirty}>
-            Save pipeline
           </Button>
           {saved && !dirty ? (
             <span className="crm-small crm-success" role="status">
               Saved
             </span>
           ) : null}
+          <Button variant="primary" onClick={handleSave} loading={saving} disabled={!dirty}>
+            Save pipeline
+          </Button>
         </div>
       ) : null}
 

@@ -251,21 +251,21 @@ export function ThemeSettingsPage() {
         </div>
       </Card>
 
-      <div className="crm-cluster crm-theme-actions">
-        <Button variant="primary" size="lg" onClick={apply} disabled={!changed} icon={<Check2 aria-hidden />}>
-          Apply
-        </Button>
-        <Button size="lg" onClick={reset} disabled={!changed}>
-          Cancel
-        </Button>
-        <Button size="lg" onClick={reset} disabled={!changed}>
-          Reset
-        </Button>
+      <div className="crm-form-actions crm-theme-actions">
         {justApplied && !changed ? (
           <span className="crm-small crm-muted" role="status">
             Theme applied.
           </span>
         ) : null}
+        <Button size="lg" onClick={reset} disabled={!changed}>
+          Reset
+        </Button>
+        <Button size="lg" onClick={reset} disabled={!changed}>
+          Cancel
+        </Button>
+        <Button variant="primary" size="lg" onClick={apply} disabled={!changed} icon={<Check2 aria-hidden />}>
+          Apply
+        </Button>
       </div>
     </div>
   );

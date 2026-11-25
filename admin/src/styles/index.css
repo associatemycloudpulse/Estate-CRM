@@ -596,6 +596,16 @@ p {
 }
 
 /* Primary action buttons sit at the right edge of their card (send message, add note, schedule follow-up). */
+/* The row of buttons that ends a form (Save, Change password, Cancel...): always at the right edge, primary action last.
+   Wraps on a narrow screen without leaving the right side. A button that should stay on the left gets class "me-auto". */
+.crm-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--crm-space-2);
+}
+
 .crm-actions-end {
   display: flex;
   justify-content: flex-end;

@@ -552,15 +552,15 @@ export function LeadForm({ mode, lead, lookups, assignment, onSubmit, onCancel, 
         </fieldset>
       ) : null}
 
-      <div className="crm-cluster">
-        <Button type="submit" variant="primary" loading={saving}>
-          {submitText}
-        </Button>
+      <div className="crm-form-actions">
         {onCancel ? (
           <Button onClick={onCancel} disabled={saving}>
             Cancel
           </Button>
         ) : null}
+        <Button type="submit" variant="primary" loading={saving}>
+          {submitText}
+        </Button>
       </div>
     </Form>
   );
