@@ -12,6 +12,7 @@ import { Lead } from '../src/modules/leads/lead.model.js';
 import { LeadActivity } from '../src/modules/leads/lead-activity.model.js';
 import { outbox, setTestTransport } from '../src/modules/mail/mailer.service.js';
 import { Notification } from '../src/modules/notifications/notification.model.js';
+import { Role } from '../src/modules/roles/role.model.js';
 import { User } from '../src/modules/users/user.model.js';
 import { bearer, createCompanyAdmin, createLimitedUser, loginAs } from './helpers/factories.js';
 
@@ -215,6 +216,17 @@ describe('start, reschedule, cancel, notes and history', () => {
     expect((await api('get', `/follow-ups/${fu.id}/history`, tokenA)).body.data.some((h) => h.type === 'reassigned')).toBe(true);
     const own = (await create(tokenAgent, { type: 'task' })).body.data;
     expect((await api('patch', `/follow-ups/${own.id}`, tokenAgent).send({ ownerId: a.user._id.toString() })).status).toBe(403);
+  });
+
+  it('a task can never be assigned to the Super Admin, and the Super Admin is not in the user options', async () => {
+    const role = await Role.findOne({ companyId: a.company._id, key: 'super_admin' });
+    const boss = await User.create({ companyId: a.company._id, name: 'Owner Boss', email: 'boss-fu6@test.local', passwordHash: 'x', roleId: role._id, status: 'active' });
+    const lead = await makeLead(tokenA, sourceA);
+    const fu = (await create(tokenA, { leadId: lead.id })).body.data;
+    expect((await api('patch', `/follow-ups/${fu.id}`, tokenA).send({ ownerId: boss._id.toString() })).status).toBe(422);
+    expect((await create(tokenA, { leadId: lead.id, ownerId: boss._id.toString() })).status).toBe(422);
+    const options = (await api('get', '/users/options', tokenA)).body.data;
+    expect(options.some((u) => u.id === boss._id.toString())).toBe(false);
   });
 });
 
