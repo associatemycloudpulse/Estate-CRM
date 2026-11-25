@@ -37,7 +37,7 @@ export function PropertyTable({ items, currency = 'INR', showProject = true }) {
                 </div>
               </td>
               {showProject ? <td className="crm-center">{p.projectName ?? <span className="crm-muted">Standalone</span>}</td> : null}
-              <td className="crm-center">{typeLabel(p.type)}</td>
+              <td className="crm-center">{typeLabel(p.type, p.typeOther)}</td>
               <td className="crm-center text-nowrap">{compactMoney(p.priceMinor, currency)}</td>
               <td className="crm-center">
                 <StatusBadge domain="property" value={p.status} size="sm" />

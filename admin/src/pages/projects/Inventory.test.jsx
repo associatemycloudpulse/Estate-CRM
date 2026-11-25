@@ -216,6 +216,22 @@ describe('PropertyInventoryPage (Part 11)', () => {
     expect(propertiesApi.create.mock.calls[0][0]).toMatchObject({ projectId: 'p9', unitNumber: 'A-101' });
   });
 
+  it('shows a box to write the type in when "Other" is chosen, and sends it', async () => {
+    propertiesApi.list.mockResolvedValue({ data: [property()], meta: pagedMeta(1) });
+    propertiesApi.create.mockResolvedValue({ data: property() });
+    renderWithProviders(<PropertyInventoryPage />);
+    await userEvent.click(await screen.findByRole('button', { name: /add property/i }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByLabelText(/specify the type/i)).not.toBeInTheDocument();
+    await userEvent.selectOptions(within(dialog).getByLabelText(/^type/i), 'other');
+    await userEvent.type(within(dialog).getByLabelText(/specify the type/i), 'Penthouse');
+    await userEvent.type(within(dialog).getByLabelText(/^title/i), 'Luxury 4BHK Duplex Penthouse');
+    await userEvent.type(within(dialog).getByLabelText(/price/i), '9000000');
+    await userEvent.click(within(dialog).getByRole('button', { name: /create property/i }));
+    await waitFor(() => expect(propertiesApi.create).toHaveBeenCalledTimes(1));
+    expect(propertiesApi.create.mock.calls[0][0]).toMatchObject({ type: 'other', typeOther: 'Penthouse' });
+  });
+
   it('does not create a project for someone without project:manage', async () => {
     propertiesApi.list.mockResolvedValue({ data: [property()], meta: pagedMeta(1) });
     renderWithProviders(<PropertyInventoryPage />, { permissions: ['property:view', 'property:manage'] });
