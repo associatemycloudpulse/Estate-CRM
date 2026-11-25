@@ -244,7 +244,7 @@ export function LeadListPage() {
                       </td>
                     ))}
                     <td className="crm-leads-col--actions">
-                      <Dropdown align="end">
+                      <Dropdown align="end" drop="up">
                         <Dropdown.Toggle
                           variant="link"
                           size="sm"
