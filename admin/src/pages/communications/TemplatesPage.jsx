@@ -2,11 +2,12 @@
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import Table from 'react-bootstrap/Table';
-import { PlusLg } from 'react-bootstrap-icons';
+import { PlusLg, Search } from 'react-bootstrap-icons';
 import { Button, EmptyState, ErrorState, LoadingSkeleton, Modal, NoticeBanner, PageHeader, StatusBadge } from '@/components/ui';
 import { TemplateFormModal } from '@/features/communications/components/TemplateFormModal';
 import { useCheckTemplateStatus, useCreateTemplate, useDeleteTemplate, useTemplates, useUpdateTemplate } from '@/features/communications/hooks/useCommunications';
 import { useNotice } from '@/hooks/useNotice';
+import './TemplatesPage.css';
 import { can } from '@/lib/permissions/can';
 import { useAuthStore } from '@/store/auth.store';
 
@@ -23,7 +24,8 @@ export function TemplatesPage() {
   const remove = useDeleteTemplate();
   const check = useCheckTemplateStatus();
   const [checking, setChecking] = useState(null);
-  const [dialog, setDialog] = useState(null); // { kind: 'new' | 'edit' | 'delete', template }
+  const [search, setSearch] = useState('');
+  const [dialog, setDialog] = useState(null); // { kind: 'new' | 'edit' | 'delete' | 'view', template }
   const { notice, show, clear } = useNotice();
   const close = () => setDialog(null);
 
@@ -40,15 +42,28 @@ export function TemplatesPage() {
     }
   }
 
+  // Search is a UI filter over the loaded templates (name, subject and message); the channel filter still asks the server.
+  const needle = search.trim().toLowerCase();
+  const visible = (templates.data?.data ?? []).filter((t) => !needle || [t.name, t.subject, t.body].some((v) => v?.toLowerCase().includes(needle)));
+
   let body;
   if (templates.isLoading) body = <LoadingSkeleton count={4} label="Loading templates" />;
   else if (templates.isError) body = <ErrorState kind={templates.error?.status === 403 ? 'forbidden' : 'error'} onRetry={() => templates.refetch()} retrying={templates.isFetching} />;
   else if (!templates.data.data.length) {
     body = <EmptyState title="No templates yet" description="Create reusable messages for WhatsApp and email." />;
+  } else if (!visible.length) {
+    body = <EmptyState title="No templates match" description="Try a different search." />;
   } else {
     body = (
-      <div className="table-responsive">
-        <Table hover className="crm-table">
+      <div className="table-responsive crm-tpl-wrap">
+        <Table hover className={`crm-table crm-tpl${canManage ? ' crm-tpl--actions' : ''}`}>
+          <colgroup>
+            <col className="crm-tpl__name" />
+            <col className="crm-tpl__channel" />
+            <col />
+            <col className="crm-tpl__status" />
+            {canManage ? <col className="crm-tpl__actions" /> : null}
+          </colgroup>
           <thead>
             <tr>
               <th scope="col">Name</th>
@@ -59,13 +74,16 @@ export function TemplatesPage() {
             </tr>
           </thead>
           <tbody>
-            {templates.data.data.map((t) => (
+            {visible.map((t) => (
               <tr key={t.id}>
-                <td className="crm-strong">{t.name}</td>
+                <td className="crm-tpl__title">{t.name}</td>
                 <td>{channelLabel(t.channel)}</td>
-                <td className="crm-min-0">
+                <td className="crm-min-0 crm-tpl__cell-msg">
                   {t.subject ? <div className="crm-small crm-strong">{t.subject}</div> : null}
-                  <div className="crm-small crm-muted crm-truncate">{t.body}</div>
+                  <div className="crm-small crm-tpl__msg">{t.body}</div>
+                  <Button variant="link" size="sm" className="crm-tpl__more" onClick={() => setDialog({ kind: 'view', template: t })} aria-label={`View full message of ${t.name}`}>
+                    View full message
+                  </Button>
                   {t.whatsappTemplateName ? (
                     <div className="crm-small crm-muted crm-cluster crm-cluster--tight">
                       <span>WhatsApp template: {t.whatsappTemplateName} ({t.language})</span>
@@ -78,7 +96,7 @@ export function TemplatesPage() {
                   <StatusBadge tone={t.active ? 'success' : 'neutral'}>{t.active ? 'Active' : 'Off'}</StatusBadge>
                 </td>
                 {canManage ? (
-                  <td className="crm-end">
+                  <td className="crm-end crm-tpl__actions">
                     <div className="crm-cluster crm-cluster--inline">
                       {t.approval ? (
                         <Button size="sm" onClick={() => checkStatus(t)} loading={checking === t.id} aria-label={`Check WhatsApp status of ${t.name}`}>
@@ -117,14 +135,32 @@ export function TemplatesPage() {
       />
       <NoticeBanner notice={notice} onClose={clear} />
       <Card body className="crm-stack">
-        <Form.Select aria-label="Filter by channel" value={channel} onChange={(e) => setChannel(e.target.value)} className="crm-fit">
-          <option value="">All channels</option>
-          <option value="whatsapp">WhatsApp</option>
-          <option value="email">Email</option>
-        </Form.Select>
+        <div className="crm-tpl-toolbar">
+          <div className="crm-tpl-search">
+            <Search aria-hidden />
+            <Form.Control type="search" aria-label="Search templates" placeholder="Search templates…" value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" />
+          </div>
+          <Form.Select aria-label="Filter by channel" value={channel} onChange={(e) => setChannel(e.target.value)} className="crm-fit">
+            <option value="">All channels</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="email">Email</option>
+          </Form.Select>
+        </div>
         {body}
       </Card>
 
+      {dialog?.kind === 'view' ? (
+        <Modal
+          open
+          title={dialog.template.name}
+          description={`${channelLabel(dialog.template.channel)} template`}
+          onClose={close}
+          footer={<Button onClick={close}>Close</Button>}
+        >
+          {dialog.template.subject ? <p className="crm-strong">Subject: {dialog.template.subject}</p> : null}
+          <pre className="crm-tpl-full">{dialog.template.body}</pre>
+        </Modal>
+      ) : null}
       {dialog?.kind === 'new' ? (
         <TemplateFormModal
           onClose={close}
