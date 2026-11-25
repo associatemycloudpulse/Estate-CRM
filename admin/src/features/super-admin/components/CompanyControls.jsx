@@ -186,7 +186,7 @@ function Controls({ company, modules }) {
         </fieldset>
       </Card>
 
-      <div>
+      <div className="crm-form-actions">
         <Button type="submit" variant="primary" loading={update.isPending}>
           Save controls
         </Button>

@@ -66,8 +66,8 @@ function Editor({ fields, canManage }) {
         {!rows.length ? <li className="crm-muted">No custom fields yet.</li> : null}
       </ul>
       {canManage ? (
-        <div className="crm-cluster">
-          <Button icon={<PlusLg aria-hidden />} onClick={() => setRows((r) => [...r, { label: '', type: 'text', required: false, active: true, optionsText: '', isNew: true }])} disabled={rows.length >= 30}>Add field</Button>
+        <div className="crm-form-actions">
+          <Button className="me-auto" icon={<PlusLg aria-hidden />} onClick={() => setRows((r) => [...r, { label: '', type: 'text', required: false, active: true, optionsText: '', isNew: true }])} disabled={rows.length >= 30}>Add field</Button>
           <Button variant="primary" onClick={submit} loading={save.isPending} disabled={!dirty}>Save fields</Button>
         </div>
       ) : null}

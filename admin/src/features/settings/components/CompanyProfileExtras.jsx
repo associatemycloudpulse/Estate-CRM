@@ -139,7 +139,7 @@ export function NotificationDefaultsCard({ settings, canManage, onSave }) {
         </div>
       ) : null}
       {canManage ? (
-        <div>
+        <div className="crm-form-actions">
           <Button variant="primary" onClick={save} loading={saving} disabled={!dirty}>
             Save defaults
           </Button>

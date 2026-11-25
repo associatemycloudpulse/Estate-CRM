@@ -82,7 +82,7 @@ function ScoringForm({ data }) {
             <p className="crm-small crm-muted crm-flush">Total weight: {total}</p>
             {error ? <div className="alert alert-danger crm-flush" role="alert">{error}</div> : null}
             {canManage ? (
-              <div>
+              <div className="crm-form-actions">
                 <Button type="submit" variant="primary" loading={save.isPending}>Save settings</Button>
               </div>
             ) : (

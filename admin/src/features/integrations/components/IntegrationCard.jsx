@@ -256,18 +256,18 @@ export function IntegrationCard({ integration, onSave, onTest, onSendTest, onDis
         </div>
       ) : null}
 
-      <div className="crm-cluster crm-integration__actions">
-        <Button variant="primary" onClick={handleSave} loading={busy === 'save'} disabled={saveBlocked}>
-          Save
-        </Button>
-        <Button onClick={() => run(onTest)} loading={busy === 'test'} disabled={emptyRequired.length > 0 || !unchanged}>
-          Test connection
-        </Button>
+      <div className="crm-form-actions crm-integration__actions">
         {integration.status !== 'disconnected' || secretKeys.some((k) => integration.credentials[k].set) ? (
-          <Button variant="danger-outline" onClick={() => run(onDisconnect, 'Disconnected and credentials removed.')} loading={busy === 'disconnect'}>
+          <Button className="me-auto" variant="danger-outline" onClick={() => run(onDisconnect, 'Disconnected and credentials removed.')} loading={busy === 'disconnect'}>
             Disconnect
           </Button>
         ) : null}
+        <Button onClick={() => run(onTest)} loading={busy === 'test'} disabled={emptyRequired.length > 0 || !unchanged}>
+          Test connection
+        </Button>
+        <Button variant="primary" onClick={handleSave} loading={busy === 'save'} disabled={saveBlocked}>
+          Save
+        </Button>
       </div>
 
       {canSendTest ? <SendTest integration={integration} onSendTest={onSendTest} busy={busy} /> : null}

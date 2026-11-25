@@ -61,12 +61,12 @@ function TaskForm({ mode, followUp }) {
           </p>
         )}
         <FollowUpFields values={values} errors={errors} set={set} owners={canAssign ? (owners.data?.data ?? []) : undefined} editing={mode === 'edit'} />
-        <div className="crm-cluster">
-          <Button type="submit" variant="primary" loading={create.isPending || update.isPending}>
-            {mode === 'create' ? 'Create task' : 'Save changes'}
-          </Button>
+        <div className="crm-form-actions">
           <Button as={Link} to={mode === 'edit' ? followUpDetailPath(followUp.id) : ROUTES.followUps}>
             Cancel
+          </Button>
+          <Button type="submit" variant="primary" loading={create.isPending || update.isPending}>
+            {mode === 'create' ? 'Create task' : 'Save changes'}
           </Button>
         </div>
       </Form>

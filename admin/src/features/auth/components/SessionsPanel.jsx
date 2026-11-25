@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import Card from 'react-bootstrap/Card';
-import { Button, ConfirmDialog, EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from '@/components/ui';
+import Table from 'react-bootstrap/Table';
+import { Button, ConfirmDialog, EmptyState, ErrorState, LoadingSkeleton, StackedWhen, StatusBadge } from '@/components/ui';
 import { useLoginHistory, useRevokeAllSessions, useRevokeSession, useSessions } from '@/features/auth/hooks/useSessions';
 import { logout } from '@/lib/auth/session';
-import { formatDate } from '@/lib/utils/format';
 import './SessionsPanel.css';
 
 const VISIBLE = 8; // long lists (many old sign-ins) start collapsed
@@ -63,26 +63,49 @@ export function SessionsPanel({ userId, onMessage }) {
       {sessions.isSuccess && list.length === 0 ? <EmptyState compact title="No active sessions" /> : null}
 
       {list.length > 0 ? (
-        <ul className="crm-sessions">
-          {visible.map((s) => (
-            <li key={s.id} className="crm-sessions__row">
-              <div className="crm-sessions__main">
-                <span className="crm-strong">{s.device}</span>
-                {s.current ? (
-                  <StatusBadge tone="success" size="sm" dot={false}>
-                    This device
-                  </StatusBadge>
-                ) : null}
-                <span className="crm-small crm-muted crm-sessions__meta">
-                  {s.ip ? `${s.ip} · ` : ''}Signed in {formatDate(s.signedInAt)} · Last active {formatDate(s.lastActiveAt)}
-                </span>
-              </div>
-              <Button size="sm" onClick={() => setDialog({ type: 'one', session: s })}>
-                {s.current ? 'Sign out' : 'Revoke'}
-              </Button>
-            </li>
-          ))}
-        </ul>
+        <div className="table-responsive crm-sessions__table-wrap">
+          <Table className="crm-table crm-sessions__table">
+            <thead>
+              <tr>
+                <th scope="col">Device</th>
+                <th scope="col">IP address</th>
+                <th scope="col">Signed in</th>
+                <th scope="col">Last active</th>
+                <th scope="col" className="crm-end">
+                  <span className="visually-hidden">Action</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((s) => (
+                <tr key={s.id}>
+                  <td>
+                    <span className="crm-sessions__device">
+                      <span className="crm-strong">{s.device}</span>
+                      {s.current ? (
+                        <StatusBadge tone="success" size="sm" dot={false}>
+                          This device
+                        </StatusBadge>
+                      ) : null}
+                    </span>
+                  </td>
+                  <td className="crm-sessions__ip">{s.ip || '—'}</td>
+                  <td>
+                    <StackedWhen value={s.signedInAt} />
+                  </td>
+                  <td>
+                    <StackedWhen value={s.lastActiveAt} />
+                  </td>
+                  <td className="crm-end">
+                    <Button size="sm" onClick={() => setDialog({ type: 'one', session: s })}>
+                      {s.current ? 'Sign out' : 'Revoke'}
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </div>
       ) : null}
       {list.length > VISIBLE ? (
         <div>
@@ -132,26 +155,38 @@ export function LoginHistoryPanel({ userId }) {
       {history.isError ? <ErrorState compact onRetry={() => history.refetch()} retrying={history.isFetching} /> : null}
       {history.isSuccess && rows.length === 0 ? <EmptyState compact title="No sign-ins recorded yet" /> : null}
       {rows.length > 0 ? (
-        <div className="crm-sessions__scroll" tabIndex={0} aria-label="Sign-in history list">
-          <ul className="crm-sessions">
-            {rows.map((r) => {
-              const outcome = OUTCOMES[r.outcome] ?? { label: r.outcome, tone: 'neutral' };
-              return (
-                <li key={r.id} className="crm-sessions__row">
-                  <div className="crm-sessions__main">
-                    <StatusBadge tone={outcome.tone} size="sm" dot={false}>
-                      {outcome.label}
-                    </StatusBadge>
-                    <span>{r.device ?? 'Unknown device'}</span>
-                    <span className="crm-small crm-muted crm-sessions__meta">
-                      {r.ip ? `${r.ip} · ` : ''}
-                      {formatDate(r.at)}
-                    </span>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+        <div className="table-responsive crm-sessions__scroll" tabIndex={0} aria-label="Sign-in history list">
+          <Table className="crm-table crm-sessions__table">
+            <thead>
+              <tr>
+                <th scope="col">Status</th>
+                <th scope="col">Device</th>
+                <th scope="col">IP address</th>
+                <th scope="col" className="crm-end">
+                  Date &amp; time
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const outcome = OUTCOMES[r.outcome] ?? { label: r.outcome, tone: 'neutral' };
+                return (
+                  <tr key={r.id}>
+                    <td>
+                      <StatusBadge tone={outcome.tone} size="sm" dot={false}>
+                        {outcome.label}
+                      </StatusBadge>
+                    </td>
+                    <td>{r.device ?? 'Unknown device'}</td>
+                    <td className="crm-sessions__ip">{r.ip || '—'}</td>
+                    <td className="crm-end">
+                      <StackedWhen value={r.at} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
         </div>
       ) : null}
     </Card>

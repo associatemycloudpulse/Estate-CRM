@@ -81,7 +81,7 @@ function ProfileForm({ user, onSaved }) {
             )}
           </FormField>
         </div>
-        <div>
+        <div className="crm-form-actions">
           <Button type="submit" variant="primary" icon={<Save aria-hidden />} loading={saving}>
             Save changes
           </Button>
@@ -134,7 +134,7 @@ function PasswordForm({ onChanged }) {
           <PasswordInput value={values.confirm} onChange={set('confirm')} autoComplete="new-password" />
         </FormField>
         <p className="crm-small crm-muted crm-flush">You will be signed out everywhere and asked to sign in again.</p>
-        <div>
+        <div className="crm-form-actions">
           <Button type="submit" variant="primary" loading={saving}>
             Change password
           </Button>
