@@ -309,7 +309,8 @@ export async function handleMetaLeads(found, payload) {
         const instagram = lead.platform === 'ig';
         await captureExternalLead({
           companyId,
-          sourceKey: instagram ? 'instagram' : 'facebook',
+          sourceKey: 'meta_ads', // standard source; the platform is stored beside it
+          sourcePlatform: instagram ? 'instagram' : 'facebook',
           name,
           phone: field(data, 'phone_number', 'phone'),
           email: field(data, 'email'),
@@ -351,7 +352,7 @@ export async function handleGoogleLeads(found, payload) {
     const city = column(columns, 'CITY');
     await captureExternalLead({
       companyId,
-      sourceKey: 'google',
+      sourceKey: 'google_ads',
       name,
       phone: column(columns, 'PHONE_NUMBER'),
       email: column(columns, 'EMAIL'),

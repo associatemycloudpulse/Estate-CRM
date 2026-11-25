@@ -7,23 +7,35 @@ import { renderWithProviders } from '@/test/render';
 import { LeadCreatePage } from './LeadCreatePage';
 
 vi.mock('@/features/leads/api/leads.api', () => ({
-  leadsApi: { create: vi.fn(), checkDuplicate: vi.fn(), userOptions: vi.fn() },
+  leadsApi: { create: vi.fn(), checkDuplicate: vi.fn(), assignmentOptions: vi.fn(), campaigns: vi.fn(), tags: vi.fn() },
 }));
 vi.mock('@/features/settings/api/settings.api', () => ({ settingsApi: { lookups: vi.fn() } }));
 const { leadsApi } = await import('@/features/leads/api/leads.api');
 const { settingsApi } = await import('@/features/settings/api/settings.api');
 
+// Teams and the people who can be given a lead, as the API returns them (never role names).
+const ASSIGNMENT = {
+  teams: [{ id: 't1', name: 'Closers' }, { id: 't2', name: 'Pune Team' }],
+  agents: [
+    { id: 'u1', name: 'Rahul Sharma', designation: 'Sales Agent', teamId: 't1', teamName: 'Closers', available: true },
+    { id: 'u2', name: 'Priya Singh', designation: 'Telecaller', teamId: 't2', teamName: 'Pune Team', available: false },
+    { id: 'u3', name: 'Amit Verma', designation: 'Sales Agent', teamId: null, teamName: null, available: true },
+  ],
+};
+
 async function fillRequired({ phone = '98111 00001' } = {}) {
   await userEvent.type(screen.getByLabelText(/customer name/i), 'Anita Rao');
   await userEvent.type(screen.getByLabelText(/^primary mobile/i), phone);
-  await screen.findByRole('option', { name: 'Website' });
-  await userEvent.selectOptions(screen.getByLabelText('Lead source *'), 's1');
+  await screen.findByRole('option', { name: 'WhatsApp' });
+  await userEvent.selectOptions(screen.getByLabelText('Lead source *'), 's5');
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   settingsApi.lookups.mockResolvedValue({ data: lookups });
-  leadsApi.userOptions.mockResolvedValue({ data: [{ id: 'u1', name: 'Meera' }] });
+  leadsApi.assignmentOptions.mockResolvedValue({ data: ASSIGNMENT });
+  leadsApi.campaigns.mockResolvedValue({ data: [] });
+  leadsApi.tags.mockResolvedValue({ data: ['VIP', 'Investor'] });
 });
 
 describe('LeadCreatePage', () => {
@@ -53,7 +65,6 @@ describe('LeadCreatePage', () => {
     await screen.findByRole('button', { name: /create lead/i });
     await fillRequired();
     await userEvent.type(screen.getByLabelText(/minimum budget/i), '5000000');
-    await userEvent.type(screen.getByLabelText(/^tags/i), 'vip, nri');
     await userEvent.click(screen.getByRole('button', { name: /create lead/i }));
 
     await waitFor(() => expect(leadsApi.create).toHaveBeenCalledTimes(1));
@@ -61,13 +72,14 @@ describe('LeadCreatePage', () => {
     expect(payload).toMatchObject({
       name: 'Anita Rao',
       phone: '+919811100001',
-      sourceId: 's1',
-      priority: 'warm',
-      tags: ['vip', 'nri'],
+      sourceId: 's5',
+      priority: 'not_assessed', // lead temperature starts unassessed
       requirement: { budgetMinMinor: 500_000_000 },
     });
+    // The stage and creator are decided by the server; nothing is sent for them, and tags are optional.
+    for (const key of ['stageKey', 'tags', 'createdBy', 'campaignId', 'teamId', 'ownerId']) expect(payload[key]).toBeUndefined();
+    expect(screen.queryByLabelText(/lead stage/i)).not.toBeInTheDocument();
     expect(payload.email).toBeUndefined();
-    expect(payload.ownerId).toBeUndefined();
   });
 
   it('shows server-side field errors beside the field', async () => {
@@ -105,12 +117,12 @@ describe('LeadCreatePage', () => {
     renderWithProviders(<LeadCreatePage />, { permissions: ['lead:create'] });
     await screen.findByRole('button', { name: /create lead/i });
     expect(screen.queryByLabelText(/assigned agent/i)).not.toBeInTheDocument();
-    expect(leadsApi.userOptions).toHaveBeenCalledTimes(1);
+    expect(leadsApi.assignmentOptions).toHaveBeenCalledTimes(1); // only the first render asked for it
   });
-  it('is organised in the three sections and has no audience-tag field', async () => {
+  it('is organised in five sections and has no audience-tag field', async () => {
     renderWithProviders(<LeadCreatePage />);
     await screen.findByRole('button', { name: /create lead/i });
-    for (const name of ['Contact details', 'Property requirements', 'Lead information']) {
+    for (const name of ['Customer information', 'Property requirements', 'Lead source & tracking', 'Assignment & classification', 'Internal notes']) {
       expect(screen.getByText(name, { selector: 'legend' })).toBeInTheDocument();
     }
     expect(screen.queryByLabelText(/audience/i)).not.toBeInTheDocument();
@@ -118,9 +130,7 @@ describe('LeadCreatePage', () => {
 
   it('builds the phone from the country code and sends the full property requirement', async () => {
     leadsApi.create.mockResolvedValue({ data: lead(), warnings: [] });
-    settingsApi.lookups.mockResolvedValue({
-      data: { ...lookups, teams: [{ id: 't1', name: 'Closers' }], stages: [...lookups.stages] },
-    });
+    leadsApi.campaigns.mockResolvedValue({ data: [{ id: 'c1', name: 'Dubai Roadshow' }] });
     renderWithProviders(<LeadCreatePage />);
     await screen.findByRole('button', { name: /create lead/i });
     await userEvent.type(screen.getByLabelText(/customer name/i), 'Omar Khan');
@@ -140,13 +150,12 @@ describe('LeadCreatePage', () => {
     await userEvent.type(screen.getByLabelText(/maximum area/i), '1800');
     await userEvent.type(screen.getByLabelText(/additional requirements/i), 'Sea view');
 
-    await screen.findByRole('option', { name: 'Website' });
-    await userEvent.selectOptions(screen.getByLabelText('Lead source *'), 's1');
-    await userEvent.type(screen.getByLabelText(/^campaign/i), 'Dubai Roadshow');
-    await userEvent.selectOptions(screen.getByLabelText(/lead stage/i), 'contacted');
-    await userEvent.selectOptions(screen.getByLabelText(/^priority/i), 'hot');
+    await screen.findByRole('option', { name: 'WhatsApp' });
+    await userEvent.selectOptions(screen.getByLabelText('Lead source *'), 's5');
+    await userEvent.selectOptions(screen.getByLabelText(/^campaign/i), 'c1');
+    await userEvent.selectOptions(screen.getByLabelText(/^lead temperature/i), 'hot');
     await userEvent.selectOptions(screen.getByLabelText(/assigned team/i), 't1');
-    await userEvent.type(screen.getByLabelText(/^notes/i), 'Called back twice');
+    await userEvent.type(screen.getByLabelText(/^internal note/i), 'Called back twice');
     await userEvent.click(screen.getByRole('button', { name: /create lead/i }));
 
     await waitFor(() => expect(leadsApi.create).toHaveBeenCalledTimes(1));
@@ -155,9 +164,8 @@ describe('LeadCreatePage', () => {
       phone: '+971501234567',
       altPhone: '+447700900123',
       email: 'omar@test.local',
-      sourceId: 's1',
-      campaignName: 'Dubai Roadshow',
-      stageKey: 'contacted',
+      sourceId: 's5',
+      campaignId: 'c1',
       priority: 'hot',
       teamId: 't1',
       notes: 'Called back twice',

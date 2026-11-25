@@ -17,6 +17,7 @@
     "seed:demo-fill": "node src/scripts/demo-fill.js",
     "roles:reset-defaults": "node src/scripts/reset-system-roles.js",
     "pipeline:align": "node src/scripts/align-pipeline-stages.js",
+    "sources:migrate": "node src/scripts/migrate-lead-sources.js",
     "verify:auth": "node src/scripts/verify-auth.js",
     "test": "vitest run",
     "test:watch": "vitest"

@@ -36,6 +36,8 @@ router.use(requireAuth);
 router.get('/', requirePermission('lead:view'), validate({ query: listLeadsQuery }), controller.list);
 // POST /api/v1/leads: create a lead
 router.post('/', requirePermission('lead:create'), requireLeadEntry, validate({ body: createLeadBody }), controller.create);
+// GET /api/v1/leads/assignment-options: active teams and the people who can be given a lead (for the new-lead form)
+router.get('/assignment-options', requirePermission('lead:assign'), controller.assignmentOptions);
 // GET /api/v1/leads/pipeline: leads grouped by stage (kanban board)
 router.get('/pipeline', requirePermission('lead:view'), validate({ query: pipelineQuery }), controller.pipeline);
 // GET /api/v1/leads/tags: distinct tags in use

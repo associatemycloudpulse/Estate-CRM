@@ -12,6 +12,7 @@ export const leadKeys = {
   pipeline: (params) => ['leads', 'pipeline', params],
   tags: ['leads', 'tags'],
   userOptions: ['leads', 'user-options'],
+  assignmentOptions: ['leads', 'assignment-options'],
 };
 
 export function useLeads(params) {
@@ -61,6 +62,21 @@ export function usePipelineBoard(params) {
 /** Active users for the owner picker. Only fetched when `enabled` (needs lead:assign / user access). */
 export function useUserOptions(enabled = true) {
   return useQuery({ queryKey: leadKeys.userOptions, queryFn: leadsApi.userOptions, enabled, staleTime: 60_000 });
+}
+
+/** Active teams and the people who can be given a lead (needs lead:assign). */
+export function useAssignmentOptions(enabled = true) {
+  return useQuery({ queryKey: leadKeys.assignmentOptions, queryFn: leadsApi.assignmentOptions, enabled, staleTime: 60_000 });
+}
+
+/** Acquisition campaigns of one lead source (for the new-lead form). Nothing is fetched until a source is chosen. */
+export function useLeadCampaigns(sourceId) {
+  return useQuery({
+    queryKey: ['leads', 'campaigns', sourceId],
+    queryFn: () => leadsApi.campaigns({ sourceId, status: 'active' }),
+    enabled: Boolean(sourceId),
+    staleTime: 60_000,
+  });
 }
 
 function useInvalidate() {

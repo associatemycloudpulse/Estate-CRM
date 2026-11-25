@@ -29,6 +29,7 @@ const PRIORITY_GROUPS = [
   ['hot', 'Hot'],
   ['warm', 'Warm'],
   ['cold', 'Cold'],
+  ['not_assessed', 'Not assessed'],
 ];
 
 /** Splits one stage's leads into Hot / Warm / Cold subgroups (empty ones are dropped, unknown priorities go last). */
@@ -338,10 +339,11 @@ export function LeadPipelinePage() {
             value={filters.priority}
             onChange={(e) => setFilters((f) => ({ ...f, priority: e.target.value }))}
           >
-            <option value="">All priorities</option>
+            <option value="">All temperatures</option>
             <option value="hot">Hot</option>
             <option value="warm">Warm</option>
             <option value="cold">Cold</option>
+            <option value="not_assessed">Not assessed</option>
           </Form.Select>
           {(lookups.data?.data.teams ?? []).length ? (
             <Form.Select

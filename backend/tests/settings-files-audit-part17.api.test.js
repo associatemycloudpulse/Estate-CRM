@@ -201,13 +201,13 @@ describe('branches, team coverage', () => {
 
 describe('priority, property type and task type labels', () => {
   it('saves labels, offers them in the lookups, and keeps the keys fixed', async () => {
-    const items = [{ key: 'hot', label: 'Urgent', color: '#ff0000' }, { key: 'warm', label: 'Normal', color: '#ffaa00' }, { key: 'cold', label: 'Later', color: '#0000ff' }];
+    const items = [{ key: 'hot', label: 'Urgent', color: '#ff0000' }, { key: 'warm', label: 'Normal', color: '#ffaa00' }, { key: 'cold', label: 'Later', color: '#0000ff' }, { key: 'not_assessed', label: 'Unrated', color: '#94a3b8' }];
     const res = await api('put', '/settings/crm-options/priorities', tokenA).send({ items });
     expect(res.status).toBe(200);
-    expect((await api('get', '/settings/lookups', tokenA)).body.data.priorityOptions.map((p) => p.label)).toEqual(['Urgent', 'Normal', 'Later']);
-    expect((await api('get', '/settings/lookups', tokenA)).body.data.priorities).toEqual(['hot', 'warm', 'cold']); // the keys are unchanged
-    expect((await api('put', '/settings/crm-options/priorities', tokenA).send({ items: items.slice(0, 2) })).status).toBe(422); // a key is missing
-    expect((await api('put', '/settings/crm-options/priorities', tokenA).send({ items: [...items.slice(0, 2), { key: 'blazing', label: 'Blazing', color: '#111111' }] })).status).toBe(422);
+    expect((await api('get', '/settings/lookups', tokenA)).body.data.priorityOptions.map((p) => p.label)).toEqual(['Urgent', 'Normal', 'Later', 'Unrated']);
+    expect((await api('get', '/settings/lookups', tokenA)).body.data.priorities).toEqual(['hot', 'warm', 'cold', 'not_assessed']); // the keys are unchanged
+    expect((await api('put', '/settings/crm-options/priorities', tokenA).send({ items: items.slice(0, 3) })).status).toBe(422); // a key is missing
+    expect((await api('put', '/settings/crm-options/priorities', tokenA).send({ items: [...items.slice(0, 3), { key: 'blazing', label: 'Blazing', color: '#111111' }] })).status).toBe(422);
     expect((await api('put', '/settings/crm-options/priorities', tokenA).send({ items: items.map((i) => ({ ...i, label: 'Same' })) })).status).toBe(422); // duplicate labels
     expect((await api('put', '/settings/crm-options/priorities', tLimited).send({ items })).status).toBe(403);
     expect(await AuditLog.countDocuments({ companyId: a.company._id, action: 'settings.options_updated' })).toBeGreaterThan(0);

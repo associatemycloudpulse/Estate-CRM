@@ -35,16 +35,17 @@ export function BulkPriorityModal({ count, onClose, onSubmit }) {
   return (
     <Modal
       open
-      title={`Set priority for ${count} lead${count === 1 ? '' : 's'}`}
+      title={`Set lead temperature for ${count} lead${count === 1 ? '' : 's'}`}
       onClose={onClose}
       onSubmit={() => onSubmit({ action: 'priority', priority })}
-      submitText="Set priority"
+      submitText="Set temperature"
     >
-      <FormField label="Priority" required>
-        <Form.Select value={priority} onChange={(e) => setPriority(e.target.value)} aria-label="New priority">
+      <FormField label="Lead temperature" required>
+        <Form.Select value={priority} onChange={(e) => setPriority(e.target.value)} aria-label="New lead temperature">
           <option value="hot">Hot</option>
           <option value="warm">Warm</option>
           <option value="cold">Cold</option>
+          <option value="not_assessed">Not assessed</option>
         </Form.Select>
       </FormField>
     </Modal>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { allowNextNavigation, useUnsavedChanges } from '@/store/unsaved.store';
 import Card from 'react-bootstrap/Card';
 import { PlusLg, Trash } from 'react-bootstrap-icons';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -60,7 +61,7 @@ function ActionParams({ action, onChange, templates }) {
     case 'update_workflow_fields':
       return (
         <div className="crm-grid">
-          <div className="crm-col-sm-6"><Select label="Set priority" placeholder="Leave unchanged" options={['hot', 'warm', 'cold']} value={action.params.priority ?? ''} onChange={set('priority')} /></div>
+          <div className="crm-col-sm-6"><Select label="Set priority" placeholder="Leave unchanged" options={['hot', 'warm', 'cold', 'not_assessed']} value={action.params.priority ?? ''} onChange={set('priority')} /></div>
           <div className="crm-col-sm-6"><Input label="Add tags" optional help="Comma separated" value={action.params.addTags ?? ''} onChange={set('addTags')} /></div>
         </div>
       );
@@ -94,6 +95,8 @@ function RuleEditor({ ruleId, initial }) {
   const test = useTestRule();
   const setEnabled = useSetRuleEnabled();
   const [form, setForm] = useState(initial);
+  const [savedJson, setSavedJson] = useState(() => JSON.stringify(initial)); // the rule as last loaded or saved
+  useUnsavedChanges(JSON.stringify(form) !== savedJson);
   const [error, setError] = useState('');
   const [testLead, setTestLead] = useState(null);
   const [testResult, setTestResult] = useState(null);
@@ -112,11 +115,13 @@ function RuleEditor({ ruleId, initial }) {
     try {
       if (editing) {
         await update.mutateAsync({ id: ruleId, body: formToPayload(form) });
+        setSavedJson(JSON.stringify(form));
         show('Rule saved as a new version. It is switched off until you test it and switch it on again.');
         setTestResult(null);
       } else {
         const res = await create.mutateAsync(formToPayload(form));
         show('Rule created. Test it, then switch it on.');
+        allowNextNavigation();
         navigate(`/automation/${res.data.id}/edit`, { replace: true });
       }
     } catch (err) {

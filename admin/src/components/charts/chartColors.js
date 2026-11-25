@@ -25,5 +25,5 @@ export const STAGE_COLORS = [
   '#64748b',
 ];
 
-/** Fixed colours for lead priority: hot is red, warm is amber, cold is blue. */
-export const PRIORITY_COLORS = { hot: '#ef4444', warm: '#f59e0b', cold: '#3b82f6' };
+/** Fixed colours for lead priority: hot is red, warm is amber, cold is blue, not assessed is grey. */
+export const PRIORITY_COLORS = { hot: '#ef4444', warm: '#f59e0b', cold: '#3b82f6', not_assessed: '#94a3b8' };

@@ -3,6 +3,7 @@
 import * as files from './attachments.service.js';
 import { getSettingsDocument } from '../settings/company-settings.service.js';
 import * as assignment from './lead-assignment.service.js';
+import * as assignees from './lead-assignees.service.js';
 import * as imports from './lead-import.service.js';
 import { AppError } from '../../utils/AppError.js';
 import * as dupes from './lead-duplicates.service.js';
@@ -29,6 +30,10 @@ export const checkDuplicates = asyncHandler(async (req, res) => {
 
 export const activities = asyncHandler(async (req, res) => {
   res.json(await leads.listActivities({ req, id: req.params.id, query: req.validated.query }));
+});
+
+export const assignmentOptions = asyncHandler(async (req, res) => {
+  res.json({ data: await assignees.assignmentOptions({ companyId: req.companyId }) });
 });
 
 export const create = asyncHandler(async (req, res) => {

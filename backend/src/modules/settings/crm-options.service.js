@@ -16,7 +16,7 @@ import { getSettingsDocument } from './company-settings.service.js';
 const invalid = (path, message) => new AppError('Validation failed', { status: 422, code: 'VALIDATION_ERROR', details: [{ in: 'body', path, message }] });
 const titleOf = (key) => key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
-const DEFAULT_PRIORITY = { hot: { label: 'Hot', color: '#dc2626' }, warm: { label: 'Warm', color: '#f59e0b' }, cold: { label: 'Cold', color: '#0ea5e9' } };
+const DEFAULT_PRIORITY = { hot: { label: 'Hot', color: '#dc2626' }, warm: { label: 'Warm', color: '#f59e0b' }, cold: { label: 'Cold', color: '#0ea5e9' }, not_assessed: { label: 'Not assessed', color: '#94a3b8' } };
 
 export const OPTION_KINDS = {
   priorities: { keys: LEAD_PRIORITIES, field: 'priorities', title: 'lead priorities' },

@@ -1,7 +1,7 @@
 // Zod schemas for lead requests. Everything the API accepts is validated here first; unknown keys are stripped,
 // so fields such as leadCode, ownerId or stageKey can never be changed through a plain edit.
 import { z } from 'zod';
-import { LEAD_PRIORITIES, LEAD_PURPOSES, LEAD_TIMELINES, STAGE_CATEGORIES } from '../../constants/lead.js';
+import { DEFAULT_LEAD_PRIORITY, LEAD_PLATFORMS, LEAD_PRIORITIES, LEAD_PURPOSES, LEAD_TIMELINES, STAGE_CATEGORIES } from '../../constants/lead.js';
 import { normalizePhone } from '../../utils/phone.js';
 import { paginationQuerySchema } from '../../utils/pagination.js';
 import { blankToUndefined, objectId } from '../../helpers/common.validator.js';
@@ -48,7 +48,8 @@ const requirement = z
     { message: 'Minimum area cannot exceed maximum area', path: ['minAreaSqFt'] },
   );
 
-const tags = stringList(20, 40);
+// Tags are trimmed and de-duplicated ignoring case, so "Hot" and "hot" cannot both be saved.
+const tags = stringList(20, 40).transform((list) => list.filter((t, i) => list.findIndex((o) => o.toLowerCase() === t.toLowerCase()) === i));
 
 export const createLeadBody = z.object({
   name: z.string().trim().min(2).max(120),
@@ -59,10 +60,13 @@ export const createLeadBody = z.object({
   requirement: requirement.optional(),
   sourceId: objectId,
   sourceDetail: text(120),
-  campaignName: text(120),
+  sourcePlatform: blankToUndefined(z.enum(LEAD_PLATFORMS).optional()), // Meta Ads: facebook or instagram
+  campaignId: blankToUndefined(objectId.optional()), // an acquisition campaign (modules/lead-campaigns)
+  campaignName: text(120), // kept for imports and old clients; ignored when campaignId is given
   interestedProjectIds: z.array(objectId).max(10).optional(),
-  priority: z.enum(LEAD_PRIORITIES).default('warm'),
-  stageKey: blankToUndefined(z.string().trim().max(60).optional()),
+  // Lead temperature (the stored field is still called priority). The stage is never accepted here: a new lead always
+  // starts in the pipeline's first open stage.
+  priority: z.enum(LEAD_PRIORITIES).default(DEFAULT_LEAD_PRIORITY),
   ownerId: blankToUndefined(objectId.optional()),
   teamId: blankToUndefined(objectId.optional()),
   notes: text(2000), // saved as the first team note on the timeline
@@ -81,6 +85,8 @@ export const updateLeadBody = z
     requirement,
     sourceId: objectId,
     sourceDetail: nullableText(120),
+    sourcePlatform: z.union([z.enum(LEAD_PLATFORMS), z.null()]),
+    campaignId: z.union([objectId, z.null()]),
     campaignName: nullableText(120),
     interestedProjectIds: z.array(objectId).max(10),
     priority: z.enum(LEAD_PRIORITIES),

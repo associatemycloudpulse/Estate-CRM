@@ -6,7 +6,10 @@ import {
   DEFAULT_STALLED_DAYS,
   LEAD_PRIORITIES,
   REQUIRED_FIELD_OPTIONS,
+  ADDED_SOURCE_KEYS,
+  STANDARD_SOURCE_KEYS,
 } from '../../constants/lead.js';
+import { sourceDetailConfig } from '../leads/lead-source-details.js';
 import { LeadStageHistory } from '../leads/lead-stage-history.model.js';
 import { optionsOf, serializeCustomFields } from './crm-options.service.js';
 import { Company } from '../companies/company.model.js';
@@ -35,6 +38,19 @@ export async function ensureCompanyDefaults(companyId) {
       { upsert: true },
     );
   }
+}
+
+/**
+ * Adds the newer sources (Meta Ads, Google Ads, Email, Other) to a company created before they existed. Only inserts missing
+ * rows; nothing existing is changed. Pass `onlyKey` to add one source. Returns true when a row was added.
+ */
+export async function ensureStandardSources(companyId, onlyKey) {
+  let added = false;
+  for (const source of DEFAULT_SOURCES.filter((s) => ADDED_SOURCE_KEYS.includes(s.key) && (!onlyKey || s.key === onlyKey))) {
+    const res = await LeadSource.updateOne({ companyId, key: source.key }, { $setOnInsert: { companyId, ...source, isSystem: true, active: true } }, { upsert: true });
+    if (res.upsertedCount) added = true;
+  }
+  return added;
 }
 
 async function loadSettings(companyId) {
@@ -109,6 +125,7 @@ export async function getSettings(companyId) {
 /** Non-sensitive lookups every lead screen needs (active stages, reasons, sources). */
 export async function getLookups(companyId) {
   const settings = await loadSettings(companyId);
+  if ((await LeadSource.countDocuments({ companyId, key: { $in: ADDED_SOURCE_KEYS } })) < ADDED_SOURCE_KEYS.length) await ensureStandardSources(companyId);
   const sources = await LeadSource.find({ companyId, active: true }).sort({ name: 1 });
   const teams = await Team.find({ companyId, status: 'active' }).sort({ name: 1 }).select('name');
   return {
@@ -126,7 +143,8 @@ export async function getLookups(companyId) {
         requiredFields: s.requiredFields ?? [],
       })),
     lostReasons: settings.lostReasons.filter((r) => r.active).map((r) => ({ key: r.key, label: r.label })),
-    sources: sources.map((s) => ({ id: s._id.toString(), key: s.key, name: s.name, channel: s.channel })),
+    // `standard` sources (WhatsApp, Email) are the only ones offered for a new lead; the other rows stay for integrations and historical leads.
+    sources: sources.map((s) => ({ id: s._id.toString(), key: s.key, name: s.name, channel: s.channel, standard: STANDARD_SOURCE_KEYS.includes(s.key), ...sourceDetailConfig(s.key) })),
     teams: teams.map((t) => ({ id: t._id.toString(), name: t.name })),
     priorities: LEAD_PRIORITIES,
     // Labels the company chose (the keys above and the ones here are the same keys; see crm-options.service.js).
