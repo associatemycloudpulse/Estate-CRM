@@ -18,6 +18,7 @@ import { ROUTES, leadDetailPath, teamDetailPath } from '@/constants/routePaths';
 import { KIND_LABELS, blockedLabel } from '@/features/agents/agentFormat';
 import { AvailabilityModal } from '@/features/agents/components/AvailabilityModal';
 import { DeactivateAgentModal } from '@/features/agents/components/DeactivateAgentModal';
+import '@/features/properties/components/PropertyInfoList.css';
 import { WorkloadBar } from '@/features/agents/components/WorkloadBar';
 import { useAgent, useAgentAssignments, useSetAvailability } from '@/features/agents/hooks/useAgents';
 import { useProjects } from '@/features/projects/hooks/useProjects';
@@ -31,9 +32,9 @@ import { useAuthStore } from '@/store/auth.store';
 
 function Stat({ label, value, tone }) {
   return (
-    <div className="crm-col-6 crm-col-lg-3">
-      <dt className="crm-small crm-muted crm-normal">{label}</dt>
-      <dd className={`crm-flush crm-strong ${tone ?? ''}`}>{value}</dd>
+    <div className="crm-propinfo__row">
+      <dt>{label}</dt>
+      <dd className={tone || undefined}>{value}</dd>
     </div>
   );
 }
@@ -126,66 +127,70 @@ export function AgentProfilePage() {
         <div className="crm-col-lg-4 crm-stack crm-stack--lg">
           <Card body>
             <h2 className="crm-card-title crm-card-title--spaced">Profile</h2>
-            <dl className="crm-grid crm-flush">
-              <div className="crm-col-12">
-                <dt className="crm-small crm-muted crm-normal">Mobile</dt>
-                <dd className="crm-flush">{a.phone ?? '—'}</dd>
+            <div className="crm-propinfo crm-propinfo--full">
+            <dl className="crm-propinfo__rows">
+              <div className="crm-propinfo__row">
+                <dt>Mobile</dt>
+                <dd>{a.phone ?? '—'}</dd>
               </div>
-              <div className="crm-col-12">
-                <dt className="crm-small crm-muted crm-normal">Role</dt>
-                <dd className="crm-flush">{a.roleName ?? '—'}</dd>
+              <div className="crm-propinfo__row">
+                <dt>Role</dt>
+                <dd>{a.roleName ?? '—'}</dd>
               </div>
-              <div className="crm-col-12">
-                <dt className="crm-small crm-muted crm-normal">Team</dt>
-                <dd className="crm-flush">
+              <div className="crm-propinfo__row">
+                <dt>Team</dt>
+                <dd>
                   {a.teamId && can(permissions, 'team:view') ? <Link to={teamDetailPath(a.teamId)}>{a.teamName}</Link> : (a.teamName ?? '—')}
                   {a.teamLeaderName ? <span className="crm-muted"> · Leader: {a.teamLeaderName}</span> : null}
                 </dd>
               </div>
-              <div className="crm-col-12">
-                <dt className="crm-small crm-muted crm-normal">Branch</dt>
-                <dd className="crm-flush">{a.branch ?? '—'}</dd>
+              <div className="crm-propinfo__row">
+                <dt>Branch</dt>
+                <dd>{a.branch ?? '—'}</dd>
               </div>
-              <div className="crm-col-12">
-                <dt className="crm-small crm-muted crm-normal">Territory</dt>
-                <dd className="crm-flush">{a.territories.length ? a.territories.join(', ') : 'Everywhere'}</dd>
+              <div className="crm-propinfo__row">
+                <dt>Territory</dt>
+                <dd>{a.territories.length ? a.territories.join(', ') : 'Everywhere'}</dd>
               </div>
-              <div className="crm-col-12">
-                <dt className="crm-small crm-muted crm-normal">Assigned projects</dt>
-                <dd className="crm-flush">{projectNames.length ? projectNames.join(', ') : a.projectIds.length ? `${a.projectIds.length} project(s)` : 'All projects'}</dd>
+              <div className="crm-propinfo__row">
+                <dt>Assigned projects</dt>
+                <dd>{projectNames.length ? projectNames.join(', ') : a.projectIds.length ? `${a.projectIds.length} project(s)` : 'All projects'}</dd>
               </div>
-              <div className="crm-col-12">
-                <dt className="crm-small crm-muted crm-normal">Skills</dt>
-                <dd className="crm-flush">{list(a.skills)}</dd>
+              <div className="crm-propinfo__row">
+                <dt>Skills</dt>
+                <dd>{list(a.skills)}</dd>
               </div>
-              <div className="crm-col-12">
-                <dt className="crm-small crm-muted crm-normal">Languages</dt>
-                <dd className="crm-flush">{list(a.languages)}</dd>
+              <div className="crm-propinfo__row">
+                <dt>Languages</dt>
+                <dd>{list(a.languages)}</dd>
               </div>
-              <div className="crm-col-12">
-                <dt className="crm-small crm-muted crm-normal">Last sign-in</dt>
-                <dd className="crm-flush">{a.lastLoginAt ? <StackedWhen value={a.lastLoginAt} /> : 'Never'}</dd>
+              <div className="crm-propinfo__row">
+                <dt>Last sign-in</dt>
+                <dd>{a.lastLoginAt ? <StackedWhen value={a.lastLoginAt} /> : 'Never'}</dd>
               </div>
             </dl>
+            </div>
           </Card>
         </div>
 
         <div className="crm-col-lg-8 crm-stack crm-stack--lg">
           <Card body>
             <h2 className="crm-card-title crm-card-title--spaced">Workload</h2>
-            <dl className="crm-grid crm-flush" aria-label="Workload">
+            <div className="crm-propinfo crm-propinfo--full">
+            <dl className="crm-propinfo__rows" aria-label="Workload">
               <Stat label="Open leads" value={w.openLeads} />
               <Stat label="Capacity" value={w.capacity ?? 'No limit'} />
               <Stat label="Hot leads" value={w.hotLeads} />
               <Stat label="Overdue follow-ups" value={w.overdueFollowUps} tone={w.overdueFollowUps ? 'crm-danger' : ''} />
             </dl>
+            </div>
             <div className="crm-mt-3">
               <WorkloadBar workload={w} />
             </div>
           </Card>
 
           <Card body>
-            <div className="crm-cluster crm-cluster--between crm-mb-2">
+            <div className="crm-cluster crm-cluster--between crm-mb-3">
               <h2 className="crm-card-title crm-flush">Performance</h2>
               <Form.Select aria-label="Performance period" value={days} onChange={(e) => setDays(Number(e.target.value))} className="crm-fit">
                 <option value={7}>Last 7 days</option>
@@ -193,7 +198,8 @@ export function AgentProfilePage() {
                 <option value={90}>Last 90 days</option>
               </Form.Select>
             </div>
-            <dl className="crm-grid crm-flush" aria-label="Performance summary">
+            <div className="crm-propinfo crm-propinfo--full">
+            <dl className="crm-propinfo__rows" aria-label="Performance summary">
               <Stat label="Leads received" value={p.assigned} />
               <Stat label="Contacted" value={`${p.contacted} / ${p.leads}`} />
               <Stat label="Won" value={p.won} />
@@ -202,6 +208,7 @@ export function AgentProfilePage() {
               <Stat label="Avg first response" value={minutes(p.avgFirstResponseMinutes)} />
               <Stat label="Follow-ups completed" value={p.followUpsCompleted} />
             </dl>
+            </div>
           </Card>
 
           <Card body>
