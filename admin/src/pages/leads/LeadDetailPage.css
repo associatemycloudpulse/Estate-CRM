@@ -74,8 +74,8 @@
 
 .crm-lead-meta__priority {
   width: auto;
-  min-width: 6.75rem;
-  max-width: 7.5rem;
+  min-width: 9rem; /* wide enough for "Not assessed" */
+  max-width: 11rem;
   flex: none;
 }
 
