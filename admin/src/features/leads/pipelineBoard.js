@@ -55,3 +55,25 @@ export function moveLeadInBoard(board, leadId, toStageKey, now = new Date()) {
     },
   };
 }
+
+/**
+ * Leads this browser has just moved. The server also announces every stage change over the socket, and for our own move
+ * that announcement would reload a board that is already correct. Remembering the lead for a few seconds lets the
+ * realtime handler skip that one reload (other people's moves still refresh the board).
+ */
+const ownMoves = new Map();
+const OWN_MOVE_MS = 8000;
+
+export function rememberOwnMove(leadId, now = Date.now()) {
+  ownMoves.set(leadId, now + OWN_MOVE_MS);
+}
+
+export function isOwnMove(leadId, now = Date.now()) {
+  const until = ownMoves.get(leadId);
+  if (until == null) return false;
+  if (until < now) {
+    ownMoves.delete(leadId);
+    return false;
+  }
+  return true;
+}

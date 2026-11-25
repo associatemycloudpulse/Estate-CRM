@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { agentKeys } from '@/features/agents/hooks/useAgents';
 import { leadsApi } from '@/features/leads/api/leads.api';
-import { moveLeadInBoard } from '@/features/leads/pipelineBoard';
+import { moveLeadInBoard, rememberOwnMove } from '@/features/leads/pipelineBoard';
 
 export const leadKeys = {
   all: ['leads'],
@@ -115,6 +115,7 @@ export function useChangeLeadStage() {
   return useMutation({
     mutationFn: ({ id, body }) => leadsApi.changeStage(id, body),
     onMutate: async ({ id, body }) => {
+      rememberOwnMove(id);
       await qc.cancelQueries({ queryKey: ['leads', 'pipeline'] }); // an answer already on its way must not overwrite the move
       const previous = qc.getQueriesData({ queryKey: ['leads', 'pipeline'] });
       for (const [key, board] of previous) qc.setQueryData(key, moveLeadInBoard(board, id, body.stageKey));
@@ -123,8 +124,14 @@ export function useChangeLeadStage() {
     onError: (error, variables, context) => {
       for (const [key, board] of context?.previous ?? []) qc.setQueryData(key, board);
     },
-    // Settle with the server either way (counts, lists, detail pages); the board already shows the result meanwhile.
-    onSettled: () => qc.invalidateQueries({ queryKey: leadKeys.all }),
+    // Settle with the server (lists, detail pages). The board is NOT reloaded after a successful move: it already shows the
+    // result, and is marked stale so it refreshes the next time it is opened. After a refusal it is reloaded.
+    onSettled: (data, error) =>
+      qc.invalidateQueries({
+        queryKey: leadKeys.all,
+        predicate: (query) => (error ? true : query.queryKey[1] !== 'pipeline'),
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['leads', 'pipeline'], refetchType: 'none' }),
   });
 }
 

@@ -54,3 +54,13 @@ describe('moveLeadInBoard', () => {
     expect(moveLeadInBoard(b, 'a', 'contacted').data.columns[1].leads.map((l) => l.id)).toEqual(['a']);
   });
 });
+
+describe('own stage moves', () => {
+  it('remembers a moved lead for a few seconds only', async () => {
+    const { isOwnMove, rememberOwnMove } = await import('./pipelineBoard');
+    rememberOwnMove('x1', 1000);
+    expect(isOwnMove('x1', 2000)).toBe(true);
+    expect(isOwnMove('x1', 1000 + 8001)).toBe(false);
+    expect(isOwnMove('never-moved', 2000)).toBe(false);
+  });
+});

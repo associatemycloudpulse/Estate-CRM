@@ -95,3 +95,32 @@ describe('bindRealtime: access changes', () => {
     expect(refreshAccess).toBeTypeOf('function');
   });
 });
+
+describe('bindRealtime: stage moves made in this browser', () => {
+  const seeded = () => {
+    const real = new QueryClient();
+    real.setQueryData(['leads', 'pipeline', {}], { data: {} });
+    real.setQueryData(['leads', 'list', {}], { data: [] });
+    return real;
+  };
+  const stale = (real, key) => real.getQueryCache().find({ queryKey: key })?.state.isInvalidated;
+
+  it('does not reload the pipeline board for our own move, but still refreshes the lists', async () => {
+    const { rememberOwnMove } = await import('@/features/leads/pipelineBoard');
+    const real = seeded();
+    const socket = fakeSocket();
+    bindRealtime(socket, real);
+    rememberOwnMove('l1');
+    socket.receive('lead:changed', { id: 'l1', type: 'stage_changed' });
+    expect(stale(real, ['leads', 'pipeline', {}])).toBe(false);
+    expect(stale(real, ['leads', 'list', {}])).toBe(true);
+  });
+
+  it('still reloads the board when somebody else moves a lead', () => {
+    const real = seeded();
+    const socket = fakeSocket();
+    bindRealtime(socket, real);
+    socket.receive('lead:changed', { id: 'someone-elses-lead', type: 'stage_changed' });
+    expect(stale(real, ['leads', 'pipeline', {}])).toBe(true);
+  });
+});
