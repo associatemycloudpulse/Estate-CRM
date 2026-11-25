@@ -21,6 +21,7 @@ function Controls({ company, modules }) {
     storageQuotaMb: company.controls.storageQuotaMb != null ? String(company.controls.storageQuotaMb) : '',
     deletedFileRetentionDays: company.controls.deletedFileRetentionDays != null ? String(company.controls.deletedFileRetentionDays) : '',
     disabled: new Set(company.controls.disabledModules),
+    leadEntry: company.controls.superAdminLeadEntry === true,
   });
   const [errors, setErrors] = useState({});
   const set = (key) => (event) => setValues((v) => ({ ...v, [key]: event.target.value }));
@@ -56,7 +57,7 @@ function Controls({ company, modules }) {
         name: values.name.trim(),
         legalName: values.legalName.trim() || null,
         contact: { email: values.email.trim() || null, phone: values.phone.trim() || null, website: values.website.trim() || null },
-        controls: { disabledModules: modules.map((m) => m.id).filter((id) => values.disabled.has(id)), maxUsers: max, auditRetentionDays, maxFileMb, storageQuotaMb, deletedFileRetentionDays },
+        controls: { disabledModules: modules.map((m) => m.id).filter((id) => values.disabled.has(id)), maxUsers: max, auditRetentionDays, maxFileMb, storageQuotaMb, deletedFileRetentionDays, superAdminLeadEntry: values.leadEntry },
       });
       show('Company controls saved.');
     } catch (error) {
@@ -121,6 +122,23 @@ function Controls({ company, modules }) {
               </div>
             ))}
           </div>
+        </fieldset>
+      </Card>
+
+      <Card body className="crm-no-hover">
+        <fieldset disabled={update.isPending}>
+          <legend className="crm-legend">Lead entry</legend>
+          <p className="crm-muted">
+            As Super Admin you manage people, assignment policies, ownership, duplicates, audit logs and reports. Sales Managers and agents enter leads.
+            Turn this on only for an emergency, to let your own account add or import leads by hand.
+          </p>
+          <Form.Check
+            type="switch"
+            id="super-admin-lead-entry"
+            label="Allow manual lead entry for the Super Admin (emergency)"
+            checked={values.leadEntry}
+            onChange={(event) => setValues((v) => ({ ...v, leadEntry: event.target.checked }))}
+          />
         </fieldset>
       </Card>
 

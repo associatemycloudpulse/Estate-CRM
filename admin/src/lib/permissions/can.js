@@ -21,3 +21,11 @@ export function canAny(permissions, required) {
   const needed = Array.isArray(required) ? required : [required];
   return needed.some((key) => can(permissions, key));
 }
+
+/**
+ * Manual lead entry (new lead, CSV import) is not part of the Super Admin's system-level job: it stays hidden for that role
+ * until the company's emergency switch (`access.leadEntry`) is on. UI only; the API refuses it too.
+ */
+export function leadEntryBlocked(roleKey, access) {
+  return roleKey === 'super_admin' && access?.leadEntry !== true;
+}

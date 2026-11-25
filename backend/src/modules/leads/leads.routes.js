@@ -4,6 +4,7 @@ import { asyncHandler } from '../../utils/asyncHandler.js';
 import { consentHistory } from './consent.service.js';
 import { requireAuth } from '../../middlewares/auth.middleware.js';
 import { requirePermission } from '../../middlewares/permission.middleware.js';
+import { requireLeadEntry } from '../../middlewares/super-admin.middleware.js';
 import { uploadCsv, uploadDocument } from '../../middlewares/upload.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
 import { idParams } from '../../helpers/common.validator.js';
@@ -34,7 +35,7 @@ router.use(requireAuth);
 // GET /api/v1/leads: list leads (filters, search, pagination)
 router.get('/', requirePermission('lead:view'), validate({ query: listLeadsQuery }), controller.list);
 // POST /api/v1/leads: create a lead
-router.post('/', requirePermission('lead:create'), validate({ body: createLeadBody }), controller.create);
+router.post('/', requirePermission('lead:create'), requireLeadEntry, validate({ body: createLeadBody }), controller.create);
 // GET /api/v1/leads/pipeline: leads grouped by stage (kanban board)
 router.get('/pipeline', requirePermission('lead:view'), validate({ query: pipelineQuery }), controller.pipeline);
 // GET /api/v1/leads/tags: distinct tags in use
@@ -58,6 +59,7 @@ router.get('/import/template', requirePermission('lead:import'), controller.impo
 router.post(
   '/import',
   requirePermission('lead:import'),
+  requireLeadEntry,
   uploadCsv,
   validate({ body: importFieldsBody }),
   controller.importLeads,

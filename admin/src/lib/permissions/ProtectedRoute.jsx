@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 import { ROUTES } from '@/constants/routePaths';
-import { can, canAny } from '@/lib/permissions/can';
+import { can, canAny, leadEntryBlocked } from '@/lib/permissions/can';
 import { retryRestoreSession } from '@/lib/auth/session';
 import { safeReturnPath } from '@/lib/permissions/returnPath';
 import { useAuthStore } from '@/store/auth.store';
@@ -12,10 +12,11 @@ import { useAuthStore } from '@/store/auth.store';
  * Route guard: waits for the session to load, sends anonymous users to /login, and sends users lacking the
  * permission to /403. This is for UX only; the API checks the same permission on every request.
  */
-export function ProtectedRoute({ permission, anyPermission, superAdminOnly = false, children }) {
+export function ProtectedRoute({ permission, anyPermission, superAdminOnly = false, leadEntry = false, children }) {
   const status = useAuthStore((s) => s.status);
   const permissions = useAuthStore((s) => s.permissions);
   const roleKey = useAuthStore((s) => s.user?.roleKey);
+  const access = useAuthStore((s) => s.access);
   const location = useLocation();
   const [retrying, setRetrying] = useState(false);
   // The page they were on, with its query string and #hash, so signing in again brings them back to exactly the same place.
@@ -62,6 +63,7 @@ export function ProtectedRoute({ permission, anyPermission, superAdminOnly = fal
   }
 
   if (superAdminOnly && roleKey !== 'super_admin') return <Navigate to={ROUTES.forbidden} replace />;
+  if (leadEntry && leadEntryBlocked(roleKey, access)) return <Navigate to={ROUTES.forbidden} replace />;
 
   if ((permission && !can(permissions, permission)) || (anyPermission && !canAny(permissions, anyPermission))) {
     return <Navigate to={ROUTES.forbidden} replace />;
