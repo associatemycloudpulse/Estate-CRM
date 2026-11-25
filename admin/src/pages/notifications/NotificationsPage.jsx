@@ -1,15 +1,70 @@
 ﻿import { useState } from 'react';
-import ListGroup from 'react-bootstrap/ListGroup';
+import Dropdown from 'react-bootstrap/Dropdown';
+import { BoxArrowUpRight, Check2, ThreeDotsVertical } from 'react-bootstrap-icons';
 import { useNavigate } from 'react-router-dom';
 import { Button, EmptyState, ErrorState, LoadingSkeleton, PageHeader, Pagination, Tabs } from '@/components/ui';
+import { NotificationIcon } from '@/features/notifications/NotificationIcon';
+import { secondaryText } from '@/features/notifications/notificationDisplay';
 import { notificationTarget } from '@/features/notifications/notificationLink';
 import { useMarkAllRead, useMarkRead, useNotifications, useUnreadCount } from '@/features/notifications/hooks/useNotifications';
 import { formatDate } from '@/lib/utils/format';
+import './NotificationsPage.css';
 
 const EMPTY = {
   unread: { title: 'You are all caught up', description: 'New reminders, overdue follow-ups and lead assignments will appear here.' },
   read: { title: 'No read notifications yet', description: 'Messages you have opened are kept here.' },
 };
+
+function NotificationCard({ n, onOpen, onMarkRead }) {
+  const detail = secondaryText(n.body);
+  const when = formatDate(n.createdAt);
+  const target = notificationTarget(n);
+
+  return (
+    <li className={`crm-notif ${n.read ? 'is-read' : 'is-unread'}`}>
+      <button type="button" className="crm-notif__main" onClick={() => onOpen(n)}>
+        <span className="crm-notif__icon" aria-hidden>
+          <NotificationIcon type={n.type} />
+        </span>
+        <span className="crm-notif__text">
+          <span className="crm-notif__title">
+            {!n.read ? <span className="visually-hidden">Unread: </span> : null}
+            {n.title}
+          </span>
+          <span className="crm-notif__meta">
+            {detail}
+            {detail && when ? ' · ' : ''}
+            {when}
+          </span>
+        </span>
+      </button>
+      <div className="crm-notif__side">
+        <span className="crm-notif__status">
+          <span className="crm-notif__dot" aria-hidden />
+          {n.read ? 'Read' : 'Unread'}
+        </span>
+        <Dropdown align="end">
+          <Dropdown.Toggle variant="link" className="crm-notif__menu-btn" aria-label={`Actions for ${n.title}`} bsPrefix="btn">
+            <ThreeDotsVertical aria-hidden />
+          </Dropdown.Toggle>
+          <Dropdown.Menu>
+            {target ? (
+              <Dropdown.Item onClick={() => onOpen(n)}>
+                <BoxArrowUpRight aria-hidden className="crm-notif__item-icon" /> Open
+              </Dropdown.Item>
+            ) : null}
+            {!n.read ? (
+              <Dropdown.Item onClick={() => onMarkRead(n.id)}>
+                <Check2 aria-hidden className="crm-notif__item-icon" /> Mark as read
+              </Dropdown.Item>
+            ) : null}
+            {n.read && !target ? <Dropdown.ItemText className="crm-small crm-muted">No actions</Dropdown.ItemText> : null}
+          </Dropdown.Menu>
+        </Dropdown>
+      </div>
+    </li>
+  );
+}
 
 /**
  * Notifications in two lists: Unread, and Read. Opening a message marks it read: it leaves the Unread list at once
@@ -20,9 +75,13 @@ export function NotificationsPage() {
   const [tab, setTab] = useState('unread');
   const [page, setPage] = useState({ unread: 1, read: 1 });
   const notifications = useNotifications({ page: page[tab], limit: 20, [tab]: true });
+  // The Read tab's count comes from the same list request (first page of Read), so no new endpoint is involved.
+  const readList = useNotifications({ page: 1, limit: 20, read: true });
   const unreadCount = useUnreadCount(true);
   const markRead = useMarkRead();
   const markAll = useMarkAllRead();
+  const unread = unreadCount.data ?? 0;
+  const readTotal = readList.data?.meta?.total;
 
   function open(n) {
     if (!n.read) markRead.mutate(n.id);
@@ -46,39 +105,39 @@ export function NotificationsPage() {
   } else {
     body = (
       <>
-        <ListGroup aria-label={tab === 'unread' ? 'Unread notifications' : 'Read notifications'}>
+        <ul className="crm-notif-list" aria-label={tab === 'unread' ? 'Unread notifications' : 'Read notifications'}>
           {notifications.data.data.map((n) => (
-            <ListGroup.Item key={n.id} action onClick={() => open(n)} className="crm-stack crm-stack--tight" variant={n.read ? undefined : 'light'}>
-              <span className={n.read ? '' : 'crm-strong'}>
-                {!n.read ? <span className="visually-hidden">Unread: </span> : null}
-                {n.title}
-              </span>
-              {n.body ? <span className="crm-small crm-muted">{n.body}</span> : null}
-              <span className="crm-small crm-muted">{formatDate(n.createdAt)}</span>
-            </ListGroup.Item>
+            <NotificationCard key={n.id} n={n} onOpen={open} onMarkRead={(id) => markRead.mutate(id)} />
           ))}
-        </ListGroup>
-        <Pagination meta={notifications.data.meta} onPageChange={(p) => setPage((current) => ({ ...current, [tab]: p }))} className="crm-mt-3" />
+        </ul>
+        <Pagination meta={notifications.data.meta} noun="notifications" onPageChange={(p) => setPage((current) => ({ ...current, [tab]: p }))} className="crm-notif-pagination" />
       </>
     );
   }
 
   return (
-    <div className="crm-stack crm-stack--lg">
-      <PageHeader
-        title="Notifications"
-        subtitle="Reminders, overdue follow-ups and assignments."
-        actions={
-          <Button onClick={() => markAll.mutate()} loading={markAll.isPending} disabled={!unreadCount.data}>
-            Mark all as read
-          </Button>
-        }
-      />
+    <div className="crm-stack crm-stack--lg crm-notif-page">
+      <div className="crm-stack crm-stack--tight">
+        <PageHeader
+          title="Notifications"
+          titleExtra={
+            <span className={`crm-notif-pill${unread ? ' has-unread' : ''}`} aria-live="polite">
+              {unread} unread
+            </span>
+          }
+          actions={
+            <Button onClick={() => markAll.mutate()} loading={markAll.isPending} disabled={!unread}>
+              Mark all as read
+            </Button>
+          }
+        />
+        <p className="crm-notif-subtitle">Stay updated with the latest activities and important alerts.</p>
+      </div>
       <Tabs
         ariaLabel="Notifications"
         items={[
-          { key: 'unread', label: 'Unread', count: unreadCount.data || undefined, content: tab === 'unread' ? body : null },
-          { key: 'read', label: 'Read', content: tab === 'read' ? body : null },
+          { key: 'unread', label: 'Unread', count: unreadCount.data ?? undefined, content: tab === 'unread' ? body : null },
+          { key: 'read', label: 'Read', count: readTotal, content: tab === 'read' ? body : null },
         ]}
         activeKey={tab}
         onChange={setTab}

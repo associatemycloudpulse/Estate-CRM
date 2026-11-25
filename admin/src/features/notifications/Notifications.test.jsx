@@ -203,9 +203,9 @@ describe('NotificationsPage', () => {
     expect(await screen.findByText('Overdue: Call Anita Rao')).toBeInTheDocument();
     expect(screen.getAllByText('Unread:', { exact: false }).length).toBeGreaterThan(0);
     expect(screen.queryByText('Read one')).not.toBeInTheDocument();
-    expect(notificationsApi.list).toHaveBeenLastCalledWith({ page: 1, limit: 20, unread: true });
+    expect(notificationsApi.list).toHaveBeenCalledWith({ page: 1, limit: 20, unread: true }) // the Read list is also fetched, for its count;
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Read' }));
+    await userEvent.click(screen.getByRole('tab', { name: /^Read/ }));
     expect(await screen.findByText('Read one')).toBeInTheDocument();
     expect(screen.queryByText('Overdue: Call Anita Rao')).not.toBeInTheDocument();
     expect(notificationsApi.list).toHaveBeenLastCalledWith({ page: 1, limit: 20, read: true });
@@ -234,7 +234,7 @@ describe('NotificationsPage', () => {
     // Back on the list (a new visit): the message is under Read.
     const page = renderWithProviders(withRoutes(<NotificationsPage />));
     await waitFor(() => expect(screen.queryAllByText('Overdue: Call Anita Rao')).toHaveLength(0));
-    await userEvent.click(screen.getAllByRole('tab', { name: 'Read' }).at(-1));
+    await userEvent.click(screen.getAllByRole('tab', { name: /^Read/ }).at(-1));
     expect(await screen.findByText('Overdue: Call Anita Rao')).toBeInTheDocument();
     expect(screen.getByText('Read one')).toBeInTheDocument();
     page.unmount();
@@ -260,7 +260,67 @@ describe('NotificationsPage', () => {
     notificationsApi.list.mockResolvedValue({ data: [], meta: meta(0) });
     renderWithProviders(withRoutes(<NotificationsPage />));
     expect(await screen.findByText('You are all caught up')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('tab', { name: 'Read' }));
+    await userEvent.click(screen.getByRole('tab', { name: /^Read/ }));
     expect(await screen.findByText('No read notifications yet')).toBeInTheDocument();
+  });
+});
+
+describe('NotificationsPage: redesigned cards', () => {
+  it('shows the subtitle, the unread count and a count on both tabs', async () => {
+    renderWithProviders(withRoutes(<NotificationsPage />));
+    expect(await screen.findByText('Stay updated with the latest activities and important alerts.')).toBeInTheDocument();
+    expect(await screen.findByText('2 unread')).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Unread, 2' })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Read, 1' })).toBeInTheDocument();
+  });
+
+  it('marks each card read or unread, and a lead notification shows its Lead ID and time', async () => {
+    notificationsApi.list.mockImplementation(async (params = {}) => {
+      const data = params.unread ? [note({ id: 'n9', type: 'lead_assigned', title: 'New lead assigned: Rahul Sharma', body: 'LD-000014', link: { kind: 'lead', id: 'l9' } })] : [readOne()];
+      return { data, meta: meta(data.length) };
+    });
+    renderWithProviders(withRoutes(<NotificationsPage />));
+    const card = (await screen.findByText(/New lead assigned: Rahul Sharma/)).closest('li');
+    expect(card).toHaveClass('is-unread');
+    expect(card).toHaveTextContent(/Lead ID: LD-000014 · \d{2} \w{3} \d{4}, /);
+    expect(card).toHaveTextContent('Unread');
+    await userEvent.click(screen.getByRole('tab', { name: /^Read/ }));
+    const read = (await screen.findByText('Read one')).closest('li');
+    expect(read).toHaveClass('is-read');
+    expect(read).toHaveTextContent('Read');
+  });
+
+  it('marks a notification as read from its three-dot menu without opening it', async () => {
+    renderWithProviders(withRoutes(<NotificationsPage />));
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Overdue: Call Anita Rao' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^mark as read/i }));
+    await waitFor(() => expect(notificationsApi.markRead).toHaveBeenCalledWith('n1'));
+    expect(screen.queryByText('Lead page')).not.toBeInTheDocument();
+  });
+
+  it('says how many notifications are shown', async () => {
+    renderWithProviders(withRoutes(<NotificationsPage />));
+    expect(await screen.findByText(/Showing 1–2 of 2 notifications/)).toBeInTheDocument();
+  });
+});
+
+describe('NotificationBell: redesigned dropdown', () => {
+  it('shows the unread count in the header, a New badge on unread items only, and a View all footer', async () => {
+    renderWithProviders(withHeader);
+    await userEvent.click(await screen.findByRole('button', { name: 'Notifications, 2 unread' }));
+    expect(await screen.findByText('2 unread')).toBeInTheDocument();
+    const items = (await screen.findAllByText('New')).map((el) => el.closest('button'));
+    expect(items).toHaveLength(2);
+    items.forEach((button) => expect(button).toHaveClass('is-unread'));
+    expect(screen.getByRole('button', { name: /view all notifications/i })).toBeInTheDocument();
+  });
+
+  it('keeps the header and footer outside the scrolling list', async () => {
+    renderWithProviders(withHeader);
+    await userEvent.click(await screen.findByRole('button', { name: 'Notifications, 2 unread' }));
+    const list = (await screen.findByText('Overdue: Call Anita Rao')).closest('ul');
+    expect(list).toHaveClass('crm-bell__list');
+    expect(list.contains(screen.getByText('Mark all read'))).toBe(false);
+    expect(list.contains(screen.getByRole('button', { name: /view all notifications/i }))).toBe(false);
   });
 });
