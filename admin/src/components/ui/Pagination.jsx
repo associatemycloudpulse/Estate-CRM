@@ -16,16 +16,19 @@ function pageWindow(page, totalPages) {
  */
 import './Pagination.css';
 
-export function Pagination({ meta, onPageChange, className = '' }) {
+export function Pagination({ meta, onPageChange, className = '', noun }) {
   if (!meta || meta.total === 0) return null;
   const { page, limit, total, totalPages } = meta;
   const from = (page - 1) * limit + 1;
   const to = Math.min(page * limit, total);
+  // Optional plural noun ("notifications"): "Showing 1–6 of 6 notifications" (singular for a total of 1).
+  const unit = noun ? ` ${total === 1 && noun.endsWith('s') ? noun.slice(0, -1) : noun}` : '';
 
   return (
     <div className={`crm-pagination ${className}`}>
       <p className="crm-pagination__summary" aria-live="polite">
         Showing {from}–{to} of {total}
+        {unit}
       </p>
       {totalPages > 1 ? (
         <BootstrapPagination className="crm-pagination__pages" size="sm" aria-label="Pagination">

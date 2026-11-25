@@ -48,6 +48,8 @@ const sources = [
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.sessionStorage.clear(); // the page remembers the last section; each test starts fresh
+  window.localStorage.clear();
   settingsApi.get.mockResolvedValue({ data: settings });
   settingsApi.listSources.mockResolvedValue({ data: sources });
 });
@@ -156,7 +158,8 @@ describe('CompanySettingsPage', () => {
     settingsApi.updateSource.mockRejectedValue(new ApiError('System sources cannot be renamed', { status: 403 }));
     renderWithProviders(<CompanySettingsPage />);
     await userEvent.click(await screen.findByRole('tab', { name: 'Lead sources' }));
-    const websiteRow = (await screen.findByText('Website')).closest('tr');
+    const panel = within(await screen.findByRole('tabpanel')); // other sections stay mounted (hidden) so their drafts survive
+    const websiteRow = (await panel.findByText('Website')).closest('tr');
     expect(within(websiteRow).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     const customRow = screen.getByText('Hoarding QR').closest('tr');
     expect(within(customRow).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
@@ -286,5 +289,55 @@ describe('CompanySettingsPage: stage rules and deletion (Part 10)', () => {
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(within(dialog).getByRole('button', { name: /delete stage/i }));
     expect(await within(dialog).findByText(/still holds 2 lead/)).toBeInTheDocument();
+  });
+});
+
+describe('CompanySettingsPage: side navigation', () => {
+  it('lists every section in a left sidebar, with the selected one marked', async () => {
+    renderWithProviders(<CompanySettingsPage />);
+    await screen.findByDisplayValue('Acme Estates');
+    const tabs = screen.getAllByRole('tab').map((t) => t.getAttribute('aria-label'));
+    expect(tabs).toEqual(['General', 'Pipeline stages', 'Lost reasons', 'Lead sources', 'Priorities & types', 'Custom fields', 'Assignment & follow-up', 'Branches', 'Files & storage', 'Integrations']);
+    expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical');
+    expect(screen.getByRole('tab', { name: 'General' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('keeps a half-edited form when you switch sections and come back', async () => {
+    renderWithProviders(<CompanySettingsPage />);
+    const name = await screen.findByDisplayValue('Acme Estates');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Acme Realty');
+    await userEvent.click(screen.getByRole('tab', { name: 'Lost reasons' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'General' }));
+    expect(screen.getByDisplayValue('Acme Realty')).toBeInTheDocument();
+  });
+
+  it('remembers the last section when you return without a ?tab=, and moves with the arrow keys', async () => {
+    const first = renderWithProviders(<CompanySettingsPage />);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Lost reasons' }));
+    first.unmount();
+    renderWithProviders(<CompanySettingsPage />);
+    expect(await screen.findByRole('tab', { name: 'Lost reasons' })).toHaveAttribute('aria-selected', 'true');
+    screen.getByRole('tab', { name: 'Lost reasons' }).focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('tab', { name: 'Lead sources' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('collapses to icons only and remembers the choice', async () => {
+    const first = renderWithProviders(<CompanySettingsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: /collapse sections menu/i }));
+    expect(first.container.querySelector('.crm-sidetabs')).toHaveClass('is-collapsed');
+    expect(screen.getByRole('button', { name: /expand sections menu/i })).toHaveAttribute('aria-expanded', 'false');
+    first.unmount();
+    const second = renderWithProviders(<CompanySettingsPage />);
+    await screen.findByRole('tab', { name: 'General' });
+    expect(second.container.querySelector('.crm-sidetabs')).toHaveClass('is-collapsed');
+  });
+
+  it('offers the same sections as a dropdown for phones', async () => {
+    renderWithProviders(<CompanySettingsPage />);
+    const menu = await screen.findByLabelText('Settings sections (menu)');
+    await userEvent.selectOptions(menu, 'branches');
+    expect(screen.getByRole('tab', { name: 'Branches' })).toHaveAttribute('aria-selected', 'true');
   });
 });

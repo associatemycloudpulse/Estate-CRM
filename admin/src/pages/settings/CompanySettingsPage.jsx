@@ -1,5 +1,7 @@
-﻿import { useSearchParams } from 'react-router-dom';
-import { ErrorState, LoadingSkeleton, NoticeBanner, PageHeader, Tabs } from '@/components/ui';
+﻿import { Building, Diagram3, Folder2, Funnel, Gear, PersonCheck, Plug, Sliders, Tags, XCircle } from 'react-bootstrap-icons';
+import { useSearchParams } from 'react-router-dom';
+import { ErrorState, LoadingSkeleton, NoticeBanner, PageHeader } from '@/components/ui';
+import { SideTabs } from '@/components/ui/SideTabs';
 import { BranchesPanel } from '@/features/settings/components/BranchesPanel';
 import { CompanyLogoCard, NotificationDefaultsCard } from '@/features/settings/components/CompanyProfileExtras';
 import { CrmOptionsPanel } from '@/features/settings/components/CrmOptionsPanel';
@@ -22,6 +24,17 @@ import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
 import { useAuthStore } from '@/store/auth.store';
 
+const LAST_SECTION_KEY = 'crm.companySettings.section';
+
+/** The section last open in this browser tab, so coming back to Company settings lands where you left off. */
+function rememberedSection() {
+  try {
+    return window.sessionStorage.getItem(LAST_SECTION_KEY);
+  } catch {
+    return null;
+  }
+}
+
 const SETTINGS_TABS = new Set(['general', 'pipeline', 'reasons', 'sources', 'options', 'fields', 'assignment', 'branches', 'files', 'integrations']);
 
 export function CompanySettingsPage() {
@@ -36,7 +49,9 @@ export function CompanySettingsPage() {
   const updateReasons = useUpdateLostReasons();
   const { notice, show, clear } = useNotice();
   const tabParam = searchParams.get('tab');
-  const activeTab = SETTINGS_TABS.has(tabParam) && (tabParam !== 'integrations' || canIntegrations) ? tabParam : 'general';
+  const allowed = (key) => SETTINGS_TABS.has(key) && (key !== 'integrations' || canIntegrations);
+  // An explicit ?tab= wins; without one, the section last visited in this session is reopened.
+  const activeTab = allowed(tabParam) ? tabParam : tabParam === null && allowed(rememberedSection()) ? rememberedSection() : 'general';
 
   if (settings.isLoading) return <LoadingSkeleton count={6} label="Loading settings" />;
   if (settings.isError) {
@@ -62,6 +77,7 @@ export function CompanySettingsPage() {
     {
       key: 'general',
       label: 'General',
+      icon: Gear,
       content: (
         <div className="crm-stack crm-stack--lg">
           <GeneralSettingsForm key={`g-${version}`} settings={data} canManage={canManage} onSave={saveSettings} />
@@ -73,6 +89,7 @@ export function CompanySettingsPage() {
     {
       key: 'pipeline',
       label: 'Pipeline stages',
+      icon: Diagram3,
       content: (
         <PipelineStagesEditor
           key={`p-${version}`}
@@ -93,6 +110,7 @@ export function CompanySettingsPage() {
     {
       key: 'reasons',
       label: 'Lost reasons',
+      icon: XCircle,
       content: (
         <LostReasonsEditor
           key={`r-${version}`}
@@ -105,17 +123,18 @@ export function CompanySettingsPage() {
         />
       ),
     },
-    { key: 'sources', label: 'Lead sources', content: <LeadSourcesPanel canManage={canManage} /> },
-    { key: 'options', label: 'Priorities & types', content: <CrmOptionsPanel canManage={canManage} /> },
-    { key: 'fields', label: 'Custom fields', content: <CustomFieldsPanel canManage={canManage} /> },
+    { key: 'sources', label: 'Lead sources', icon: Funnel, content: <LeadSourcesPanel canManage={canManage} /> },
+    { key: 'options', label: 'Priorities & types', icon: Tags, content: <CrmOptionsPanel canManage={canManage} /> },
+    { key: 'fields', label: 'Custom fields', icon: Sliders, content: <CustomFieldsPanel canManage={canManage} /> },
     {
       key: 'assignment',
       label: 'Assignment & follow-up',
+      icon: PersonCheck,
       content: <AssignmentSettingsForm key={`a-${version}`} settings={data} canManage={canManage} onSave={saveSettings} />,
     },
-    { key: 'branches', label: 'Branches', content: <BranchesPanel canManage={canManage} /> },
-    { key: 'files', label: 'Files & storage', content: <FilesPanel /> },
-    ...(canIntegrations ? [{ key: 'integrations', label: 'Integrations', content: <IntegrationsPanel /> }] : []),
+    { key: 'branches', label: 'Branches', icon: Building, content: <BranchesPanel canManage={canManage} /> },
+    { key: 'files', label: 'Files & storage', icon: Folder2, content: <FilesPanel /> },
+    ...(canIntegrations ? [{ key: 'integrations', label: 'Integrations', icon: Plug, content: <IntegrationsPanel /> }] : []),
   ];
 
   return (
@@ -130,12 +149,19 @@ export function CompanySettingsPage() {
           View-only. Ask an administrator to change these.
         </div>
       )}
-      <Tabs
+      <SideTabs
         ariaLabel="Settings sections"
+        storageKey="crm.companySettings"
         items={items}
         activeKey={activeTab}
         onChange={(key) => {
+          try {
+            window.sessionStorage.setItem(LAST_SECTION_KEY, key);
+          } catch {
+            // storage blocked: the section is simply not remembered
+          }
           const next = new URLSearchParams(searchParams);
+          // General is the default, so it keeps the plain URL; every other section is deep-linkable.
           if (key === 'general') next.delete('tab');
           else next.set('tab', key);
           setSearchParams(next, { replace: true });

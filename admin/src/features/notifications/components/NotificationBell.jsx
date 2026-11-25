@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import Dropdown from 'react-bootstrap/Dropdown';
-import { Bell, Clock } from 'react-bootstrap-icons';
+import { Bell, ChevronRight, Clock } from 'react-bootstrap-icons';
 import { useNavigate } from 'react-router-dom';
-import { Button, StackedWhen } from '@/components/ui';
+import { Button } from '@/components/ui';
 import './NotificationBell.css';
 import { ROUTES } from '@/constants/routePaths';
+import { NotificationIcon } from '@/features/notifications/NotificationIcon';
+import { secondaryText } from '@/features/notifications/notificationDisplay';
 import { notificationTarget } from '@/features/notifications/notificationLink';
+import { formatDate } from '@/lib/utils/format';
 import {
   useMarkAllRead,
   useMarkRead,
@@ -59,7 +62,12 @@ export function NotificationBell() {
       </Dropdown.Toggle>
       <Dropdown.Menu className="crm-bell__menu">
         <div className="crm-bell__head">
-          <strong>Notifications</strong>
+          <div className="crm-bell__head-text">
+            <strong>Notifications</strong>
+            <span className={`crm-bell__count${count ? ' has-unread' : ''}`} aria-live="polite">
+              {count} unread
+            </span>
+          </div>
           <Button size="sm" variant="link" className="crm-btn-bare" disabled={!count} onClick={() => markAll.mutate()}>
             Mark all read
           </Button>
@@ -72,37 +80,46 @@ export function NotificationBell() {
           <p className="crm-pad crm-muted crm-flush">You are all caught up.</p>
         ) : (
           <ul className="crm-list crm-bell__list">
-            {items.map((n) => (
+            {items.map((n) => {
+              const detail = secondaryText(n.body);
+              return (
               <li key={n.id}>
                 <button
                   type="button"
                   className={`dropdown-item crm-bell__item${n.read ? '' : ' is-unread'}`}
                   onClick={() => open(n)}
                 >
-                  <span className="crm-bell__top">
-                    <span className="crm-bell__title">{n.title}</span>
-                    <span className={`crm-bell__state${n.read ? '' : ' is-new'}`}>{n.read ? 'Read' : 'New'}</span>
+                  <span className="crm-bell__icon" aria-hidden="true">
+                    <NotificationIcon type={n.type} />
                   </span>
-                  {n.body ? <span className="crm-bell__body">{n.body}</span> : null}
-                  <span className="crm-bell__time">
-                    <Clock aria-hidden="true" />
-                    <StackedWhen value={n.createdAt} />
+                  <span className="crm-bell__content">
+                    <span className="crm-bell__top">
+                      <span className="crm-bell__title">{n.title}</span>
+                      {n.read ? null : <span className="crm-bell__state is-new">New</span>}
+                    </span>
+                    {detail ? <span className="crm-bell__body">{detail}</span> : null}
+                    <span className="crm-bell__time">
+                      <Clock aria-hidden="true" />
+                      <span>{formatDate(n.createdAt)}</span>
+                    </span>
                   </span>
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
         <div className="crm-bell__foot">
           <Button
-            size="sm"
             variant="link"
+            className="crm-bell__all"
             onClick={() => {
               setShow(false);
               navigate(ROUTES.notifications);
             }}
           >
             View all notifications
+            <ChevronRight aria-hidden="true" />
           </Button>
         </div>
       </Dropdown.Menu>
