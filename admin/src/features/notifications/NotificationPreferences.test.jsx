@@ -40,6 +40,19 @@ describe('NotificationPreferences', () => {
     await waitFor(() => expect(screen.getByLabelText('Lead assigned or reassigned')).not.toBeChecked());
   });
 
+  it('moves the switch at once, before the server has answered, and does not lock it meanwhile', async () => {
+    notificationsApi.preferences.mockResolvedValue(groups());
+    notificationsApi.updatePreferences.mockReturnValue(new Promise(() => {})); // never answers
+    renderWithProviders(<NotificationPreferences />);
+    const sw = await screen.findByLabelText('Lead assigned or reassigned');
+    await userEvent.click(sw);
+    expect(screen.getByLabelText('Lead assigned or reassigned')).not.toBeChecked();
+    expect(screen.getByLabelText('Lead assigned or reassigned')).toBeEnabled();
+    await userEvent.click(screen.getByLabelText('Payment overdue')); // another switch can be changed straight away too
+    expect(screen.getByLabelText('Payment overdue')).not.toBeChecked();
+    expect(notificationsApi.updatePreferences).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps the old setting and says why when saving fails', async () => {
     notificationsApi.preferences.mockResolvedValue(groups());
     notificationsApi.updatePreferences.mockRejectedValue(new ApiError('Could not save', { status: 500 }));
