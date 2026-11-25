@@ -17,7 +17,7 @@ const LABELS = {
   templates: 'Templates',
   users: 'Users',
   teams: 'Teams',
-  roles: 'Roles',
+  roles: 'Roles & Permissions',
   reports: 'Reports',
   agents: 'Agent performance',
   center: 'Report center',
