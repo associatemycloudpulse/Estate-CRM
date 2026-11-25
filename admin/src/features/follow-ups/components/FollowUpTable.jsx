@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { Button, TypeTile } from '@/components/ui';
 import { followUpDetailPath, followUpEditPath, leadDetailPath } from '@/constants/routePaths';
 import { FollowUpStatusBadge, PriorityBadge } from '@/features/follow-ups/components/FollowUpBadges';
-import { formatTime, outcomeLabel, typeLabel } from '@/features/follow-ups/followUpFormat';
+import { formatTime, outcomeLabel, titleWithoutType, typeLabel } from '@/features/follow-ups/followUpFormat';
 import './FollowUpTable.css';
 import './FollowUpTableWide.css';
 
@@ -83,7 +83,7 @@ function WideTable({ items, canManage, onAction }) {
                       <TypeTile type={f.type} title={typeLabel(f.type)} />
                       <div className="crm-fut__task-text">
                         <Link to={followUpDetailPath(f.id)} className="crm-fut__title">
-                          {f.title}
+                          {titleWithoutType(f.title, f.type)}
                         </Link>
                         {sub ? (
                           <div>
@@ -206,7 +206,7 @@ export function FollowUpTable({ items, canManage, showLead = true, onAction }) {
                       <div className="crm-small crm-muted crm-fu-head__type">{f.outcomeCode ? outcomeLabel(f.outcomeCode) : f.outcome}</div>
                     ) : null}
                     <Link to={followUpDetailPath(f.id)} className="crm-strong crm-link">
-                      {f.title}
+                      {titleWithoutType(f.title, f.type)}
                     </Link>
                     <div className="crm-fu-status">
                       <PriorityBadge priority={f.priority} />
