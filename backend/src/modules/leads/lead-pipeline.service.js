@@ -49,23 +49,34 @@ export async function pipelineBoard({ req, query }) {
   }
   const filter = { $and: and };
 
+  // Totals, value and stalled leads of every stage come from ONE aggregation (it used to be one extra count per stage).
+  // A lead is stalled when it is in an open stage that has a limit and entered it before that stage's cut-off date.
+  const limited = ordered.filter((st) => st.category === 'open' && st.stalledAfterDays);
+  const cutoff = limited.length
+    ? { $switch: { branches: limited.map((st) => ({ case: { $eq: ['$stageKey', st.key] }, then: new Date(now.getTime() - st.stalledAfterDays * DAY_MS) })), default: null } }
+    : null;
+  const stalledExpr = cutoff ? { $cond: [{ $and: [{ $eq: ['$stageCategory', 'open'] }, { $ne: [cutoff, null] }, { $lt: ['$stageEnteredAt', cutoff] }] }, 1, 0] } : 0;
   const totalsRows = await Lead.aggregate([
     { $match: filter },
-    { $group: { _id: '$stageKey', n: { $sum: 1 }, value: { $sum: VALUE_EXPR } } },
+    { $group: { _id: '$stageKey', n: { $sum: 1 }, value: { $sum: VALUE_EXPR }, stalled: { $sum: stalledExpr } } },
   ]);
   const totals = new Map(totalsRows.map((c) => [c._id, c]));
 
   const stages = ordered.filter((s) => s.active || (totals.get(s.key)?.n ?? 0) > 0);
 
+  const perStage = await Promise.all(
+    stages.map((stage) =>
+      Lead.find({ $and: [filter, { stageKey: stage.key }] })
+        .sort({ stageEnteredAt: -1 })
+        .limit(query.perColumn),
+    ),
+  );
+  await Lead.populate(perStage.flat(), POPULATE); // one lookup per reference (source, owner, team, creator) for the whole board
+
   const columns = await Promise.all(
-    stages.map(async (stage) => {
-      const [leads, stalledCount] = await Promise.all([
-        Lead.find({ $and: [filter, { stageKey: stage.key }] })
-          .sort({ stageEnteredAt: -1 })
-          .limit(query.perColumn)
-          .populate(POPULATE),
-        stage.category === 'open' && stage.stalledAfterDays ? Lead.countDocuments({ $and: [filter, stalledIn(stage, now)] }) : 0,
-      ]);
+    stages.map(async (stage, index) => {
+      const leads = perStage[index];
+      const stalledCount = stage.category === 'open' && stage.stalledAfterDays ? (totals.get(stage.key)?.stalled ?? 0) : 0;
       const total = totals.get(stage.key);
       return {
         stage: {
