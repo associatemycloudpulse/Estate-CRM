@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import {
+  DEFAULT_LEAD_PRIORITY,
   LEAD_CREATED_VIA,
+  LEAD_PLATFORMS,
   LEAD_PRIORITIES,
   LEAD_PURPOSES,
   LEAD_TIMELINES,
@@ -53,7 +55,8 @@ const leadSchema = new mongoose.Schema(
     interestedPropertyIds: { type: [ObjectId], default: undefined },
     sourceId: { type: ObjectId, ref: 'LeadSource', required: true },
     sourceDetail: { type: String, trim: true, maxlength: 120 },
-    campaignId: { type: ObjectId },
+    sourcePlatform: { type: String, enum: LEAD_PLATFORMS }, // Meta Ads only: facebook or instagram
+    campaignId: { type: ObjectId, ref: 'LeadCampaign' },
     campaignName: { type: String, trim: true, maxlength: 120 },
     attribution: {
       utmSource: String,
@@ -91,7 +94,7 @@ const leadSchema = new mongoose.Schema(
     stageKey: { type: String, required: true },
     stageCategory: { type: String, enum: STAGE_CATEGORIES, required: true },
     stageEnteredAt: { type: Date, required: true },
-    priority: { type: String, enum: LEAD_PRIORITIES, default: 'warm' },
+    priority: { type: String, enum: LEAD_PRIORITIES, default: DEFAULT_LEAD_PRIORITY },
     lostReasonKey: String,
     lostNote: { type: String, maxlength: 500 },
     ownerId: { type: ObjectId, ref: 'User' },
@@ -99,6 +102,7 @@ const leadSchema = new mongoose.Schema(
     branchId: { type: ObjectId },
     sharedWith: { type: [ObjectId], default: undefined },
     assignedAt: Date,
+    assignedBy: { type: ObjectId, ref: 'User' },
     firstContactedAt: Date,
     lastContactedAt: Date,
     nextFollowUpAt: Date,

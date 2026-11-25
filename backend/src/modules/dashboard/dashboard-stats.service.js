@@ -10,6 +10,7 @@ import { followUpScopeFilter } from '../follow-ups/follow-ups.service.js';
 import { Lead } from '../leads/lead.model.js';
 import { leadScopeFilter } from '../leads/lead.shared.js';
 import { LeadSource } from '../settings/lead-source.model.js';
+import { LEAD_PRIORITIES } from '../../constants/lead.js';
 import { getSettingsDocument } from '../settings/company-settings.service.js';
 import { SiteVisit } from '../site-visits/site-visit.model.js';
 import { visitScopeFilter } from '../site-visits/site-visits.service.js';
@@ -209,7 +210,7 @@ export async function getOverview({ req, query }) {
     },
     charts: {
       stage: stageDefs.map((s) => ({ key: s.key, name: s.name, color: s.color, category: s.category, count: byStage.get(s.key) ?? 0 })),
-      priority: ['hot', 'warm', 'cold'].map((p) => ({ key: p, count: byPriority.get(p) ?? 0 })),
+      priority: LEAD_PRIORITIES.map((p) => ({ key: p, count: byPriority.get(p) ?? 0 })),
       source: ranked(bySource, sourceName, 'No source'),
       agent: shownAgents,
       team: ranked(byTeam, teamName, 'No team'),

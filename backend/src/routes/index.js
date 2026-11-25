@@ -10,6 +10,7 @@ import bookingsRoutes from '../modules/bookings/bookings.routes.js';
 import dashboardRoutes from '../modules/dashboard/dashboard.routes.js';
 import followUpsRoutes from '../modules/follow-ups/follow-ups.routes.js';
 import campaignsRoutes from '../modules/campaigns/campaigns.routes.js';
+import leadCampaignsRoutes from '../modules/lead-campaigns/lead-campaigns.routes.js';
 import unsubscribeRoutes from '../modules/campaigns/unsubscribe.routes.js';
 import communicationsRoutes from '../modules/communications/communications.routes.js';
 import webhooksRoutes from '../modules/integrations/webhooks.routes.js';
@@ -70,6 +71,7 @@ router.use('/bookings', bookingsRoutes); // reservations, confirmation, cancella
 router.use('/payments', paymentsRoutes); // instalments, receipts, refunds
 router.use('/communications', communicationsRoutes); // WhatsApp/email messages, inbox, templates
 router.use('/campaigns', campaignsRoutes); // bulk WhatsApp/email campaigns, reports
+router.use('/lead-campaigns', leadCampaignsRoutes); // acquisition campaigns leads are attributed to (separate from /campaigns)
 router.use('/public/unsubscribe', unsubscribeRoutes); // opt-out link in campaign emails (signed token, no login)
 router.use('/webhooks', webhooksRoutes); // provider callbacks (signature / key verified, no login)
 router.use('/integrations', integrationsRoutes); // provider settings, credentials, connection tests

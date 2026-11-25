@@ -89,7 +89,7 @@ describe('dashboard (Part 10)', () => {
     expect(d.byStage.map((s) => s.key)).toEqual(['new', 'contacted', 'interested', 'qualified', 'site_visit_scheduled', 'site_visit_completed', 'negotiation']);
     expect(Object.fromEntries(d.byStage.map((s) => [s.key, s.count]))).toMatchObject({ new: 2, contacted: 1, interested: 0 });
     expect(Object.fromEntries(d.bySource.map((s) => [s.name, s.count]))).toEqual({ Website: 2, Facebook: 1 });
-    expect(Object.fromEntries(d.byPriority.map((p) => [p.key, p.count]))).toEqual({ hot: 1, warm: 2, cold: 0 });
+    expect(Object.fromEntries(d.byPriority.map((p) => [p.key, p.count]))).toEqual({ hot: 1, warm: 1, cold: 0, not_assessed: 1 });
     expect(d.trend).toHaveLength(14);
     expect(d.trend.reduce((sum, day) => sum + day.count, 0)).toBe(5);
     expect(d.trend[13].count).toBe(5); // all created today

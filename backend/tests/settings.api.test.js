@@ -20,7 +20,7 @@ beforeAll(async () => {
 });
 
 describe('settings: defaults and access', () => {
-  it('creates defaults lazily: ten stages, lost reasons, ten system sources', async () => {
+  it('creates defaults lazily: ten stages, lost reasons, fourteen system sources', async () => {
     const res = await api('get', '/settings', tokenA);
     expect(res.status).toBe(200);
     const stages = res.body.data.pipelineStages;
@@ -33,7 +33,7 @@ describe('settings: defaults and access', () => {
     expect(res.body.data.assignment.mode).toBe('manual');
 
     const sources = await api('get', '/settings/lead-sources', tokenA);
-    expect(sources.body.data).toHaveLength(10);
+    expect(sources.body.data).toHaveLength(14); // 10 original + Meta Ads, Google Ads, Email, Other
     expect(sources.body.data.every((s) => s.isSystem)).toBe(true);
   });
 
@@ -49,8 +49,8 @@ describe('settings: defaults and access', () => {
     const lookups = await api('get', '/settings/lookups', at);
     expect(lookups.status).toBe(200);
     expect(lookups.body.data.stages).toHaveLength(10);
-    expect(lookups.body.data.sources.length).toBe(10);
-    expect(lookups.body.data.priorities).toEqual(['hot', 'warm', 'cold']);
+    expect(lookups.body.data.sources.length).toBe(14);
+    expect(lookups.body.data.priorities).toEqual(['hot', 'warm', 'cold', 'not_assessed']);
 
     const nobody = await createLimitedUser(a.company, ['report:view'], 'snobody');
     expect((await api('get', '/settings/lookups', await loginAs(app, nobody))).status).toBe(403);

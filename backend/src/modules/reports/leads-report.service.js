@@ -85,7 +85,7 @@ export async function getLeadsReport(ctx) {
     },
     bySource: ranked(bySource, sourceName, 'No source'),
     byStage: ranked(byStage, stageName, 'Unknown'),
-    byPriority: ranked(byPriority, new Map([['hot', 'Hot'], ['warm', 'Warm'], ['cold', 'Cold']]), cap(null)),
+    byPriority: ranked(byPriority, new Map([['hot', 'Hot'], ['warm', 'Warm'], ['cold', 'Cold'], ['not_assessed', 'Not assessed']]), cap(null)),
     byCity,
     byLocality,
     byProject: { items: projectRows.slice(0, TOP), distinct: projectRows.length, note: 'A lead interested in several projects is counted once under each.' },

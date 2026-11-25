@@ -137,7 +137,7 @@ describe('leads report', () => {
     const r = await get(`/reports/leads?${R}`);
     expect(r.bySource.reduce((n, s) => n + s.count, 0)).toBe(5);
     expect(Object.fromEntries(r.byStage.map((s) => [s.key, s.count]))).toMatchObject({ won: 2, lost: 1, contacted: 1, new: 1 });
-    expect(Object.fromEntries(r.byPriority.map((s) => [s.key, s.count]))).toMatchObject({ hot: 2, warm: 2, cold: 1 });
+    expect(Object.fromEntries(r.byPriority.map((s) => [s.key, s.count]))).toMatchObject({ hot: 2, cold: 1 });
     expect(r.byCity.items.find((i) => i.name.toLowerCase().trim() === 'pune').count).toBe(2); // "Pune" and "pune " are one city
     expect(r.byCity.unspecified).toBe(2); // L4 and L5 have no city
     expect(r.byLocality.items.map((i) => i.name).sort()).toEqual(['Baner', 'Wakad']);

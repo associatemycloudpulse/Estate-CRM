@@ -100,7 +100,7 @@ describe('rules: create, validate, test before enabling, disable', () => {
     expect(res.body.data).toMatchObject({ mode: 'test', status: 'succeeded' });
     expect(res.body.data.actionResults.map((x) => x.status)).toEqual(['would_run', 'would_run']);
     expect(await FollowUp.countDocuments({ leadId: lead.id })).toBe(0);
-    expect((await Lead.findById(lead.id)).priority).toBe('warm');
+    expect((await Lead.findById(lead.id)).priority).toBe('not_assessed');
     expect((await api('post', `/automation/rules/${r.id}/enable`, tokenA)).status).toBe(200);
     expect((await api('post', `/automation/rules/${r.id}/disable`, tokenA)).body.data.enabled).toBe(false);
   });
@@ -234,7 +234,7 @@ describe('running rules', () => {
     await drainQueue();
     const [run] = await runs(r.id).where({ leadId: lead.id });
     expect(run).toMatchObject({ status: 'skipped', skipReason: 'stage_moved_on' });
-    expect((await Lead.findById(lead.id)).priority).toBe('warm');
+    expect((await Lead.findById(lead.id)).priority).toBe('not_assessed');
   });
 
   it('finds leads not contacted in time, once, and leaves contacted leads alone', async () => {
@@ -331,7 +331,7 @@ describe('failures and retries', () => {
     await drainQueue();
     const [run] = await runs(r.id).where({ leadId: lead.id });
     expect(run).toMatchObject({ status: 'skipped', skipReason: 'rule_disabled' });
-    expect((await Lead.findById(lead.id)).priority).toBe('warm');
+    expect((await Lead.findById(lead.id)).priority).toBe('not_assessed');
   });
 });
 
@@ -352,7 +352,7 @@ describe('Super Admin control', () => {
       await drainQueue();
       const [run] = await runs(r.id).where({ dedupeKey: /module-off$/ });
       expect(run).toMatchObject({ status: 'skipped', skipReason: 'module_disabled' });
-      expect((await Lead.findById(lead.id)).priority).toBe('warm');
+      expect((await Lead.findById(lead.id)).priority).toBe('not_assessed');
     } finally {
       await Company.updateOne({ _id: a.company._id }, { $set: { 'controls.disabledModules': [] } });
     }

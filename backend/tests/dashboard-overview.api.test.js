@@ -201,6 +201,7 @@ describe('GET /dashboard/overview', () => {
       { key: 'hot', count: 2 },
       { key: 'warm', count: 1 },
       { key: 'cold', count: 1 },
+      { key: 'not_assessed', count: 0 },
     ]);
     expect(charts.source.map((s) => [s.count])).toEqual([[3], [1]]);
     expect(charts.agent).toEqual([

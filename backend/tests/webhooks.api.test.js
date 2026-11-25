@@ -279,7 +279,8 @@ describe('Meta Lead Ads', () => {
     expect(fetchMock.mock.calls[0][0]).toContain('access_token=page-token');
     const lead = await Lead.findOne({ companyId: a.company._id, 'attribution.externalLeadId': 'LG1' }).populate('sourceId');
     expect(lead).toMatchObject({ name: 'Meta Buyer', email: 'meta.buyer@example.com', createdVia: 'webhook' });
-    expect(lead.sourceId.key).toBe('facebook');
+    expect(lead.sourceId.key).toBe('meta_ads');
+    expect(lead.sourcePlatform).toBe('facebook');
     expect(lead.attribution).toMatchObject({ utmSource: 'facebook', utmMedium: 'paid_social', formId: 'F1', adId: 'AD9', adSetId: 'AS3' });
     expect(lead.requirement.notes).toBe('city: Pune');
   });
@@ -288,7 +289,8 @@ describe('Meta Lead Ads', () => {
     stubGraph(graphLead({ platform: 'ig' }));
     await post(paths.meta, event('LG2'));
     const lead = await Lead.findOne({ 'attribution.externalLeadId': 'LG2' }).populate('sourceId');
-    expect(lead.sourceId.key).toBe('instagram');
+    expect(lead.sourceId.key).toBe('meta_ads');
+    expect(lead.sourcePlatform).toBe('instagram');
   });
 
   it('processes a re-delivered lead event once, without a second Graph call', async () => {
@@ -306,7 +308,7 @@ describe('Meta Lead Ads', () => {
     await post(paths.meta, event('LG5'));
     const leads = await Lead.find({ companyId: a.company._id, phoneNormalized: phone });
     expect(leads).toHaveLength(1);
-    expect(await LeadActivity.countDocuments({ leadId: leads[0]._id, summary: /Enquired again via Facebook/ })).toBe(1);
+    expect(await LeadActivity.countDocuments({ leadId: leads[0]._id, summary: /Enquired again via Meta Ads/ })).toBe(1);
   });
 
   it('retries cleanly when Meta cannot be reached or refuses the lookup', async () => {
@@ -357,7 +359,7 @@ describe('Google Ads lead forms', () => {
     expect((await send(payload)).status).toBe(200);
     const lead = await Lead.findOne({ companyId: a.company._id, 'attribution.externalLeadId': payload.lead_id }).populate('sourceId');
     expect(lead).toMatchObject({ name: 'Gita Rao', email: 'gita@example.com' });
-    expect(lead.sourceId.key).toBe('google');
+    expect(lead.sourceId.key).toBe('google_ads');
     expect(lead.attribution).toMatchObject({ utmSource: 'google', utmMedium: 'cpc', utmCampaign: '777', formId: '55' });
     expect(lead.requirement.notes).toBe('City: Chennai');
   });
@@ -385,7 +387,7 @@ describe('Google Ads lead forms', () => {
 
   it('does not create leads for a company whose source is switched off', async () => {
     const sources = (await api('get', '/settings/lookups', tokenA)).body.data.sources;
-    const google = sources.find((s) => s.key === 'google');
+    const google = sources.find((s) => s.key === 'google_ads');
     await api('patch', `/settings/lead-sources/${google.id}`, tokenA).send({ active: false });
     const payload = body();
     expect((await send(payload)).status).toBe(200);

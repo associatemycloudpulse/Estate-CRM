@@ -6,7 +6,8 @@ import { AppError } from '../../utils/AppError.js';
 import { Company } from '../companies/company.model.js';
 import { normalizePhone } from '../../utils/phone.js';
 import { writeAudit } from '../audit-logs/audit.service.js';
-import { getSettingsDocument } from '../settings/company-settings.service.js';
+import { DEFAULT_LEAD_PRIORITY } from '../../constants/lead.js';
+import { ensureStandardSources, getSettingsDocument } from '../settings/company-settings.service.js';
 import { LeadSource } from '../settings/lead-source.model.js';
 import { emitAutomationEvent } from '../automation/automation.events.js';
 import { autoAssignNewLead } from './lead-assignment.service.js';
@@ -31,10 +32,11 @@ const clip = (value, max) => (value == null ? undefined : String(value).trim().s
  * Returns `{ lead, created }`, or `{ lead: null, reason }` when the contact cannot be used (no valid phone, unknown source).
  * A repeat enquiry from the same number adds to the existing lead's timeline instead of creating a duplicate.
  */
-export async function captureExternalLead({ companyId, sourceKey, createdVia = 'webhook', name, phone, email, note, attribution, campaignName, consent, actorName }) {
+export async function captureExternalLead({ companyId, sourceKey, createdVia = 'webhook', name, phone, email, note, attribution, campaignName, sourcePlatform, consent, actorName }) {
   const phoneNormalized = normalizePhone(phone);
   if (!phoneNormalized) return { lead: null, reason: 'invalid_phone' };
-  const source = await LeadSource.findOne({ companyId, key: sourceKey, active: true });
+  let source = await LeadSource.findOne({ companyId, key: sourceKey, active: true });
+  if (!source && (await ensureStandardSources(companyId, sourceKey))) source = await LeadSource.findOne({ companyId, key: sourceKey, active: true });
   if (!source) return { lead: null, reason: 'source_unavailable' };
 
   const req = systemRequest(companyId, actorName ?? source.name);
@@ -62,7 +64,8 @@ export async function captureExternalLead({ companyId, sourceKey, createdVia = '
     stageKey: stage.key,
     stageCategory: stage.category,
     stageEnteredAt: now,
-    priority: 'warm',
+    priority: DEFAULT_LEAD_PRIORITY,
+    sourcePlatform,
     requirement: note ? { notes: clip(note, 2000) } : undefined,
     attribution,
     campaignName: clip(campaignName, 120),

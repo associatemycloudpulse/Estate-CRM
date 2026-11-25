@@ -15,6 +15,9 @@ import { getSettingsDocument } from '../settings/company-settings.service.js';
 import { assertRequiredCustomFields, cleanCustomFieldValues } from '../settings/crm-options.service.js';
 import { emitAutomationEvent } from '../automation/automation.events.js';
 import { autoAssignNewLead } from './lead-assignment.service.js';
+import { resolveNewLeadAssignees } from './lead-assignees.service.js';
+import { assertSourceDetails } from './lead-source-details.js';
+import { LeadCampaign } from '../lead-campaigns/lead-campaign.model.js';
 import { recordStageChange } from './lead-stage-history.service.js';
 import { recordConsent } from './consent.service.js';
 import { POPULATE, ctxOf, invalid, leadScopeFilter, loadLead, logActivity, notFound, serializeLead } from './lead.shared.js';
@@ -24,7 +27,7 @@ export { leadScopeFilter, serializeLead };
 
 const SORTABLE = ['createdAt', 'updatedAt', 'name', 'leadCode', 'stageEnteredAt', 'nextFollowUpAt', 'lastContactedAt', 'priority', 'email'];
 const EDITABLE_AUDIT_FIELDS = [
-  'name', 'phone', 'altPhone', 'email', 'location', 'requirement', 'sourceId', 'sourceDetail', 'campaignName', 'priority', 'tags', 'customFields',
+  'name', 'phone', 'altPhone', 'email', 'location', 'requirement', 'sourceId', 'sourceDetail', 'sourcePlatform', 'campaignName', 'priority', 'tags', 'customFields',
 ];
 
 /* ---------------------------------------------------------------- helpers */
@@ -61,6 +64,16 @@ function requiredFieldCheck(lead, stage) {
   }
 }
 
+/** An acquisition campaign must belong to the company, still be running, and match the chosen source. */
+async function resolveCampaign(req, campaignId, source) {
+  if (!campaignId) return null;
+  const campaign = await LeadCampaign.findOne({ _id: campaignId, companyId: req.companyId });
+  if (!campaign) throw invalid('campaignId', 'Unknown campaign');
+  if (campaign.status === 'ended') throw invalid('campaignId', 'This campaign has ended');
+  if (String(campaign.sourceId) !== String(source._id)) throw invalid('campaignId', 'This campaign belongs to a different lead source');
+  return campaign;
+}
+
 /** Project ids a lead is interested in must belong to the caller's company. */
 async function assertProjects(req, ids) {
   if (!ids?.length) return;
@@ -69,7 +82,7 @@ async function assertProjects(req, ids) {
 }
 
 function applyEditable(lead, body) {
-  const plain = ['name', 'sourceDetail', 'campaignName', 'priority', 'tags', 'email'];
+  const plain = ['name', 'sourceDetail', 'sourcePlatform', 'campaignName', 'priority', 'tags', 'email'];
   for (const key of plain) if (body[key] !== undefined) lead[key] = body[key] ?? undefined;
   if (body.phone !== undefined) {
     lead.phone = body.phone;
@@ -204,32 +217,21 @@ export async function createLead({ req, body, createdVia = 'manual' }) {
   const source = await LeadSource.findOne({ _id: body.sourceId, companyId: req.companyId, active: true });
   if (!source) throw invalid('sourceId', 'Unknown or inactive lead source');
 
-  const stages = [...settings.pipelineStages].filter((s) => s.active).sort((a, b) => a.order - b.order);
-  const stage = body.stageKey
-    ? stages.find((s) => s.key === body.stageKey)
-    : stages.find((s) => s.category === 'open');
-  if (!stage) throw invalid('stageKey', 'Unknown or inactive stage');
-  if (stage.category !== 'open') throw invalid('stageKey', 'New leads must start in an open stage');
+  // Every new lead starts in the pipeline's first open stage (the order and names come from the company's settings).
+  // The stage is never taken from the request; moving a lead is a separate, audited action.
+  const stage = [...settings.pipelineStages].filter((s) => s.active && s.category === 'open').sort((a, b) => a.order - b.order)[0];
+  if (!stage) throw invalid('stageKey', 'The pipeline has no active open stage');
+
+  assertSourceDetails(source, body);
+  const campaign = await resolveCampaign(req, body.campaignId, source);
 
   const canAssign = hasPermission(req.permissions, 'lead:assign');
-  let owner = null;
-  if (body.ownerId) {
-    if (!canAssign) {
-      throw new AppError('You do not have permission to assign leads', { status: 403, code: 'FORBIDDEN', details: { required: ['lead:assign'] } });
-    }
-    owner = await User.findOne({ _id: body.ownerId, companyId: req.companyId, status: 'active' });
-    if (!owner) throw invalid('ownerId', 'Owner must be an active user in your company');
-  } else if (!canAssign) {
-    owner = req.user; // agents keep the leads they create
+  if ((body.ownerId || body.teamId) && !canAssign) {
+    throw new AppError('You do not have permission to assign leads', { status: 403, code: 'FORBIDDEN', details: { required: ['lead:assign'] } });
   }
-  let team = null;
-  if (body.teamId) {
-    if (!canAssign) {
-      throw new AppError('You do not have permission to assign leads', { status: 403, code: 'FORBIDDEN', details: { required: ['lead:assign'] } });
-    }
-    team = await Team.findOne({ _id: body.teamId, companyId: req.companyId });
-    if (!team) throw invalid('teamId', 'Unknown team');
-  }
+  const chosen = await resolveNewLeadAssignees({ companyId: req.companyId, ownerId: body.ownerId, teamId: body.teamId });
+  const owner = chosen.owner ?? (!canAssign ? req.user : null); // agents keep the leads they create
+  const team = chosen.team;
 
   await assertProjects(req, body.interestedProjectIds);
   // Required custom fields apply to a lead typed in by a person; imports and web enquiries cannot be expected to carry them.
@@ -252,7 +254,9 @@ export async function createLead({ req, body, createdVia = 'manual' }) {
     requirement: body.requirement,
     sourceId: source._id,
     sourceDetail: body.sourceDetail,
-    campaignName: body.campaignName,
+    sourcePlatform: body.sourcePlatform ?? (source.key === 'meta_ads' ? campaign?.platform : undefined),
+    campaignId: campaign?._id,
+    campaignName: campaign?.name ?? body.campaignName,
     interestedProjectIds: body.interestedProjectIds,
     stageKey: stage.key,
     stageCategory: stage.category,
@@ -261,6 +265,7 @@ export async function createLead({ req, body, createdVia = 'manual' }) {
     ownerId: owner?._id,
     teamId: owner?.teamId ?? team?._id, // an explicit team applies only when no owner decides it
     assignedAt: owner ? now : undefined,
+    assignedBy: owner ? req.user._id : undefined,
     tags: body.tags,
     customFields: Object.keys(customFields).length ? customFields : undefined,
     duplicateOf: duplicates[0]?._id,
@@ -272,8 +277,12 @@ export async function createLead({ req, body, createdVia = 'manual' }) {
   await recordStageChange({ companyId: req.companyId, leadId: lead._id, to: stage, actor: req.user, via: 'created', now });
   if (body.notes) await LeadActivity.create({ companyId: req.companyId, leadId: lead._id, type: 'note', summary: body.notes, visibility: 'team', actorId: req.user._id, actorName: req.user.name });
   if (owner) await logActivity(req, lead._id, 'assigned', `Assigned to ${owner.name}`, { ownerId: owner._id.toString() });
-  // Automatic mode distributes unowned leads right away; manual mode leaves them in the unassigned queue.
-  else await autoAssignNewLead({ req, lead, settings });
+  // A lead given to a team waits in that team's queue, unless automatic assignment is on with the "match team" rule, which
+  // picks an agent inside that team. With no team either, automatic mode distributes it right away and manual mode leaves
+  // it in the general unassigned queue.
+  else if (team && !(settings.assignment.mode === 'automatic' && settings.assignment.rules?.matchTeam)) {
+    await logActivity(req, lead._id, 'assigned', `Added to the ${team.name} team queue`, { teamId: team._id.toString() });
+  } else await autoAssignNewLead({ req, lead, settings });
 
   const saved = await Lead.findById(lead._id).populate(POPULATE);
   const serialized = serializeLead(saved, ctxOf(req));
@@ -294,10 +303,23 @@ export async function updateLead({ req, id, body }) {
   if (lead.archivedAt) throw new AppError('Archived leads are read-only. Restore the lead first.', { status: 409, code: 'ARCHIVED' });
   const before = serializeLead(lead);
 
+  let source = null;
   if (body.sourceId !== undefined && body.sourceId !== before.sourceId) {
-    const source = await LeadSource.findOne({ _id: body.sourceId, companyId: req.companyId, active: true });
+    source = await LeadSource.findOne({ _id: body.sourceId, companyId: req.companyId, active: true });
     if (!source) throw invalid('sourceId', 'Unknown or inactive lead source');
     lead.sourceId = source._id;
+    if (source.key !== 'meta_ads' && body.sourcePlatform === undefined) lead.sourcePlatform = undefined; // the platform belongs to Meta Ads only
+  }
+  if (body.sourcePlatform !== undefined || body.campaignId !== undefined) {
+    source ??= await LeadSource.findOne({ _id: lead.sourceId, companyId: req.companyId });
+    assertSourceDetails(source, { sourcePlatform: body.sourcePlatform });
+    if (body.campaignId) {
+      const campaign = await resolveCampaign(req, body.campaignId, source);
+      lead.campaignId = campaign._id;
+      lead.campaignName = campaign.name;
+    } else if (body.campaignId === null) {
+      lead.campaignId = undefined;
+    }
   }
   await assertProjects(req, body.interestedProjectIds);
   if (body.customFields) {

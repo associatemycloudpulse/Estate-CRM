@@ -2,6 +2,7 @@ import { hasPermission } from '../../helpers/permissions.helper.js';
 import { FollowUp } from '../follow-ups/follow-up.model.js';
 import { Lead } from '../leads/lead.model.js';
 import { dayBounds } from '../../utils/timezone.js';
+import { LEAD_PRIORITIES } from '../../constants/lead.js';
 import { getSettingsDocument } from '../settings/company-settings.service.js';
 import { followUpScopeFilter } from '../follow-ups/follow-ups.service.js';
 import { POPULATE, ctxOf, leadScopeFilter, serializeLead } from '../leads/lead.shared.js';
@@ -82,7 +83,7 @@ export async function getDashboard({ req }) {
     bySource: [...bySourceRaw.entries()]
       .map(([id, count]) => ({ id, name: sourceName.get(id) ?? 'Unknown', count }))
       .sort((a, b) => b.count - a.count),
-    byPriority: ['hot', 'warm', 'cold'].map((p) => ({ key: p, count: byPriorityRaw.get(p) ?? 0 })),
+    byPriority: LEAD_PRIORITIES.map((p) => ({ key: p, count: byPriorityRaw.get(p) ?? 0 })),
     trend,
     recentLeads: recent.map((l) => serializeLead(l, ctxOf(req))),
     upcomingFollowUps: nextUp.map((f) => ({

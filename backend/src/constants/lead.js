@@ -1,6 +1,11 @@
 /** Lead-related enums and the defaults every company starts with (docs/DATA_ARCHITECTURE.md §3.3, §3.9, §3.10). */
 
-export const LEAD_PRIORITIES = ['hot', 'warm', 'cold'];
+// "Lead temperature": how interested the customer is. `not_assessed` is the default until someone has spoken to them.
+// The database field keeps its original name, `priority`, so every existing lead and report stays valid.
+export const LEAD_PRIORITIES = ['hot', 'warm', 'cold', 'not_assessed'];
+export const DEFAULT_LEAD_PRIORITY = 'not_assessed';
+/** Social platform behind a Meta Ads lead. Stored on the lead next to the `meta_ads` source. */
+export const LEAD_PLATFORMS = ['facebook', 'instagram'];
 export const STAGE_CATEGORIES = ['open', 'won', 'lost', 'cancelled'];
 export const LEAD_PURPOSES = ['buy', 'sell', 'rent', 'invest'];
 export const LEAD_TIMELINES = ['immediate', '1_3_months', '3_6_months', '6_plus_months', 'unknown'];
@@ -73,5 +78,18 @@ export const DEFAULT_SOURCES = [
   { key: 'walk_in', name: 'Walk-in', channel: 'offline' },
   { key: 'whatsapp', name: 'WhatsApp', channel: 'messaging' },
   { key: 'manual', name: 'Manual entry', channel: 'manual' },
+  // Standard acquisition sources. The legacy facebook / instagram / google / manual rows above stay for historical leads.
+  { key: 'meta_ads', name: 'Meta Ads', channel: 'paid_social' },
+  { key: 'google_ads', name: 'Google Ads', channel: 'paid_search' },
+  { key: 'other', name: 'Other', channel: 'offline' },
+  { key: 'email', name: 'Email', channel: 'messaging' },
   { key: 'qr_form', name: 'QR form', channel: 'web_form' },
 ];
+
+/**
+ * The only sources a person can pick for a new lead, and the only ones an acquisition campaign can run on: WhatsApp and
+ * Email. How a lead entered the CRM is `createdVia`, not a source.
+ */
+export const STANDARD_SOURCE_KEYS = ['whatsapp', 'email'];
+/** Source rows added to companies that predate them. The integrations still file leads under Meta Ads, Google Ads, Website and so on. */
+export const ADDED_SOURCE_KEYS = ['meta_ads', 'google_ads', 'other', 'email'];

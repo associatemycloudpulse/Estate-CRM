@@ -55,7 +55,7 @@ describe('create lead', () => {
       leadCode: 'LD-000001',
       stageKey: 'new',
       stageCategory: 'open',
-      priority: 'warm',
+      priority: 'not_assessed', // lead temperature starts unassessed
       email: 'buyer@test.local',
       sourceName: 'Website',
       ownerId: null, // admin can assign, so the lead lands in the unassigned queue
@@ -89,8 +89,12 @@ describe('create lead', () => {
 
   it('rejects unknown/inactive sources, other-company sources, and non-open stages', async () => {
     expect((await api('post', '/leads', tokenA).send(body({ sourceId: sourceB }))).status).toBe(422);
-    expect((await api('post', '/leads', tokenA).send(body({ stageKey: 'won' }))).status).toBe(422);
-    expect((await api('post', '/leads', tokenA).send(body({ stageKey: 'nonexistent' }))).status).toBe(422);
+    // The stage is never taken from the request: a new lead always starts in the first open stage.
+    for (const stageKey of ['won', 'nonexistent']) {
+      const res = await api('post', '/leads', tokenA).send(body({ stageKey }));
+      expect(res.status).toBe(201);
+      expect(res.body.data).toMatchObject({ stageKey: 'new', stageCategory: 'open' });
+    }
   });
 
   it('warns about a duplicate phone but still creates the lead', async () => {
