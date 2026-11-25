@@ -140,11 +140,11 @@ export function NotificationDefaultsCard({ settings, canManage, onSave }) {
       ) : null}
       {canManage ? (
         <div className="crm-form-actions">
-          <Button onClick={() => { setOff(new Set(initial)); setError(''); }} disabled={saving || !dirty}>
-            Cancel
-          </Button>
           <Button variant="primary" onClick={save} loading={saving} disabled={!dirty}>
             Save defaults
+          </Button>
+          <Button onClick={() => { setOff(new Set(initial)); setError(''); }} disabled={saving || !dirty}>
+            Cancel
           </Button>
         </div>
       ) : null}

@@ -174,11 +174,11 @@ export function GeneralSettingsForm({ settings, canManage, onSave }) {
         </fieldset>
         {canManage ? (
           <div className="crm-mt-4 crm-form-actions">
-            <Button onClick={handleCancel} disabled={saving || !dirty}>
-              Cancel
-            </Button>
             <Button type="submit" variant="primary" loading={saving}>
               Save changes
+            </Button>
+            <Button onClick={handleCancel} disabled={saving || !dirty}>
+              Cancel
             </Button>
           </div>
         ) : null}

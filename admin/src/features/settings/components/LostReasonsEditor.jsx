@@ -94,11 +94,11 @@ export function LostReasonsEditor({ reasons, canManage, onSave }) {
               Saved
             </span>
           ) : null}
-          <Button onClick={() => { setRows(reasons.map((r) => ({ ...r }))); setErrors({}); }} disabled={saving || !dirty}>
-            Cancel
-          </Button>
           <Button variant="primary" onClick={handleSave} loading={saving} disabled={!dirty}>
             Save reasons
+          </Button>
+          <Button onClick={() => { setRows(reasons.map((r) => ({ ...r }))); setErrors({}); }} disabled={saving || !dirty}>
+            Cancel
           </Button>
         </div>
       ) : null}
