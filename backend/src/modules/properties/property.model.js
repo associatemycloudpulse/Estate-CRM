@@ -29,6 +29,7 @@ const propertySchema = new mongoose.Schema(
     title: { type: String, required: true, trim: true, minlength: 2, maxlength: 160 },
     slug: { type: String, required: true, lowercase: true, trim: true },
     type: { type: String, enum: PROPERTY_TYPES, required: true },
+    typeOther: { type: String, trim: true, maxlength: 60 }, // what "other" means here (e.g. Penthouse); only kept while type is "other"
     listingPurpose: { type: String, enum: LISTING_PURPOSES, default: 'sale' },
     description: { type: String, maxlength: 20000 },
     configuration: { type: String, trim: true, maxlength: 40 },

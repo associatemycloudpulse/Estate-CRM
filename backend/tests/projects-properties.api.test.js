@@ -143,6 +143,23 @@ describe('properties', () => {
     expect(res.body.data.priceHistory[0]).toMatchObject({ priceMinor: 750_000_000, reason: 'Initial price', changedByName: 'Test Admin' });
   });
 
+  it('keeps a written-in name for the type "other", and drops it when the type changes', async () => {
+    const created = await api('post', '/properties', tokenA).send({ title: 'Skyline duplex', type: 'other', typeOther: '  Penthouse ', priceMinor: 90_000_000, listingPurpose: 'sale' });
+    expect(created.status).toBe(201);
+    expect(created.body.data).toMatchObject({ type: 'other', typeOther: 'Penthouse' }); // trimmed
+    const searched = await api('get', '/properties?search=Penthouse', tokenA);
+    expect(searched.body.data.map((x) => x.id)).toContain(created.body.data.id);
+
+    const renamed = await api('patch', `/properties/${created.body.data.id}`, tokenA).send({ typeOther: 'Duplex penthouse' });
+    expect(renamed.body.data.typeOther).toBe('Duplex penthouse');
+    const retyped = await api('patch', `/properties/${created.body.data.id}`, tokenA).send({ type: 'apartment' });
+    expect(retyped.body.data).toMatchObject({ type: 'apartment', typeOther: null });
+
+    const plain = await api('post', '/properties', tokenA).send({ title: 'Plain flat', type: 'apartment', typeOther: 'ignored', priceMinor: 40_000_000, listingPurpose: 'sale' });
+    expect(plain.body.data.typeOther).toBeNull(); // a name only means something while the type is other
+    expect((await api('post', '/properties', tokenA).send({ title: 'Too long', type: 'other', typeOther: 'x'.repeat(61), priceMinor: 1_000_000, listingPurpose: 'sale' })).status).toBe(422);
+  });
+
   it('creates standalone listings without a project', async () => {
     const res = await api('post', '/properties', tokenA).send({ title: 'Plot near highway', type: 'plot', priceMinor: 50_000_000, listingPurpose: 'sale' });
     expect(res.status).toBe(201);

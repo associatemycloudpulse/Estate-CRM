@@ -14,7 +14,11 @@ export const PROPERTY_TYPES = [
   ['shop', 'Shop'],
   ['other', 'Other'],
 ];
-export const typeLabel = (v) => PROPERTY_TYPES.find(([k]) => k === v)?.[1] ?? v;
+/** "Other" with a name written in shows that name: "Other · Penthouse". */
+export const typeLabel = (v, other) => {
+  const label = PROPERTY_TYPES.find(([k]) => k === v)?.[1] ?? v;
+  return v === 'other' && other ? `${label} · ${other}` : label;
+};
 
 export const FACINGS = ['north', 'south', 'east', 'west', 'north_east', 'north_west', 'south_east', 'south_west'];
 const num = (v) => (v === '' ? undefined : Number(v));
@@ -33,6 +37,7 @@ export function PropertyFormModal({ mode = 'create', property, projects = [], fi
     unitNumber: property?.unitNumber ?? '',
     title: property?.title ?? '',
     type: property?.type ?? 'apartment',
+    typeOther: property?.typeOther ?? '',
     listingPurpose: property?.listingPurpose ?? 'sale',
     configuration: property?.configuration ?? '',
     bedrooms: property?.bedrooms != null ? String(property.bedrooms) : '',
@@ -84,6 +89,7 @@ export function PropertyFormModal({ mode = 'create', property, projects = [], fi
     const body = {
       title: values.title.trim(),
       type: values.type,
+      typeOther: values.type === 'other' ? values.typeOther.trim() || (mode === 'edit' ? null : undefined) : mode === 'edit' ? null : undefined,
       listingPurpose: values.listingPurpose,
       bedrooms: num(values.bedrooms),
       bathrooms: num(values.bathrooms),
@@ -232,6 +238,12 @@ export function PropertyFormModal({ mode = 'create', property, projects = [], fi
             </FormField>
           </div>
         </div>
+
+        {values.type === 'other' ? (
+          <FormField label="Specify the type" optional error={errors.typeOther} help="Write what kind of property this is, for example Penthouse or Farmhouse." className="crm-form-field--flush">
+            <Form.Control value={values.typeOther} onChange={set('typeOther')} maxLength={60} placeholder="e.g. Penthouse" autoComplete="off" />
+          </FormField>
+        ) : null}
 
         {mode === 'create' ? (
           <FormField label={`Price (${currency})`} required error={errors.priceMinor} help="Later changes are recorded in the price history." className="crm-form-field--flush">

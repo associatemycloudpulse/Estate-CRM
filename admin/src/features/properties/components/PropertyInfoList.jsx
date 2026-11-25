@@ -40,7 +40,7 @@ export function propertyInfoRows(p, { currency = 'INR', variant = 'summary' } = 
         : null;
 
   if (variant === 'full') {
-    add('Type', has(p.type) ? typeLabel(p.type) : null);
+    add('Type', has(p.type) ? typeLabel(p.type, p.typeOther) : null);
     add('For', p.listingPurpose === 'rent' ? 'Rent' : p.listingPurpose === 'sale' ? 'Sale' : null);
     add('Configuration', p.configuration);
     add('Bedrooms / bathrooms', has(p.bedrooms) || has(p.bathrooms) ? `${p.bedrooms ?? '—'} / ${p.bathrooms ?? '—'}` : null);
@@ -66,7 +66,7 @@ export function propertyInfoRows(p, { currency = 'INR', variant = 'summary' } = 
     add('Property Type', plotLabel(p.projectType));
     add('Plot Area', has(a.plotSqFt) ? sqft(a.plotSqFt) : null);
   } else if (has(p.type)) {
-    add('Property Type', typeLabel(p.type));
+    add('Property Type', typeLabel(p.type, p.typeOther));
     add('Floor', floor);
     const area = has(a.builtUpSqFt) ? ['Built-up Area', a.builtUpSqFt] : has(a.carpetSqFt) ? ['Carpet Area', a.carpetSqFt] : null;
     if (area) add(area[0], sqft(area[1]));

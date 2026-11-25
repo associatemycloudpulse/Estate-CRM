@@ -28,6 +28,7 @@ export function serializeProperty(p, { withHistory = false } = {}) {
     title: p.title,
     slug: p.slug,
     type: p.type,
+    typeOther: p.type === 'other' ? (p.typeOther ?? null) : null,
     listingPurpose: p.listingPurpose,
     configuration: p.configuration ?? null,
     description: p.description ?? null,
@@ -99,7 +100,7 @@ function duplicateUnit(error) {
 export async function listProperties({ req, query }) {
   const filter = {
     companyId: req.companyId,
-    ...buildSearchFilter(query.search, ['title', 'unitNumber', 'configuration']),
+    ...buildSearchFilter(query.search, ['title', 'unitNumber', 'configuration', 'typeOther']),
   };
   for (const key of ['projectId', 'status', 'type', 'listingPurpose', 'bedrooms', 'facing']) {
     if (query[key] !== undefined) filter[key] = query[key];
@@ -152,6 +153,7 @@ export async function createProperty({ req, body }) {
   try {
     property = await Property.create({
       ...body,
+      typeOther: body.type === 'other' ? body.typeOther : undefined, // a name for "other" only means something while the type is other
       companyId: req.companyId,
       slug: await uniqueSlug(Property, req.companyId, project ? `${project.name} ${body.unitNumber}` : body.title),
       status: 'available',
@@ -190,7 +192,8 @@ export async function updateProperty({ req, id, body }) {
   for (const key of ['title', 'type', 'listingPurpose', 'facing', 'isPublished', 'unitNumber']) {
     if (body[key] !== undefined) property[key] = body[key];
   }
-  for (const key of ['configuration', 'description']) if (body[key] !== undefined) property[key] = body[key] ?? undefined;
+  for (const key of ['configuration', 'description', 'typeOther']) if (body[key] !== undefined) property[key] = body[key] ?? undefined;
+  if (property.type !== 'other') property.typeOther = undefined;
   for (const key of ['bedrooms', 'bathrooms', 'floor', 'totalFloors']) if (body[key] !== undefined) property[key] = body[key];
   if (body.amenities !== undefined) property.amenities = body.amenities;
   if (body.area) Object.assign(property.area, body.area);

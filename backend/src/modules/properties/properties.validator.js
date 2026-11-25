@@ -48,6 +48,7 @@ export const createPropertyBody = z
     title: base.title,
     description: blankToUndefined(z.string().trim().max(20000).optional()),
     type: base.type,
+    typeOther: blankToUndefined(z.string().trim().max(60).optional()),
     listingPurpose: base.listingPurpose.default('sale'),
     configuration: blankToUndefined(z.string().trim().max(40).optional()),
     bedrooms: base.bedrooms.optional(),
@@ -70,6 +71,7 @@ export const createPropertyBody = z
 export const updatePropertyBody = z
   .object({
     ...base,
+    typeOther: nullableText(60),
     unitNumber: z.string().trim().min(1).max(40),
     projectId: z.union([objectId, z.null()]),
   })
