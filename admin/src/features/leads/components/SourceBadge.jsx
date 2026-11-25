@@ -1,14 +1,17 @@
 import {
   Building,
+  Envelope,
   Facebook,
   Globe,
   Google,
   Instagram,
   Megaphone,
+  Meta,
   PencilSquare,
   People,
   PersonWalking,
   QrCode,
+  ThreeDots,
   Whatsapp,
 } from 'react-bootstrap-icons';
 
@@ -18,6 +21,10 @@ const BY_KEY = {
   instagram: { Icon: Instagram, color: '#E4405F' },
   google: { Icon: Google, color: '#EA4335' },
   whatsapp: { Icon: Whatsapp, color: '#25D366' },
+  email: { Icon: Envelope, color: '#0d6efd' },
+  meta_ads: { Icon: Meta, color: '#0866FF' },
+  google_ads: { Icon: Google, color: '#EA4335' },
+  other: { Icon: ThreeDots, color: '#6c757d' },
   website: { Icon: Globe, color: '#0d6efd' },
   portal: { Icon: Building, color: '#6f42c1' },
   referral: { Icon: People, color: '#fd7e14' },
