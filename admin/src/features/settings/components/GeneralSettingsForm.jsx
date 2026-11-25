@@ -10,7 +10,7 @@ const TIMEZONES = ['Asia/Kolkata', 'Asia/Dubai', 'Asia/Singapore', 'Europe/Londo
 /** Company profile + currency / timezone / language. Remount with a new `key` to reset the draft. */
 export function GeneralSettingsForm({ settings, canManage, onSave }) {
   const { company, general } = settings;
-  const [values, setValues] = useState({
+  const toValues = () => ({
     name: company.name ?? '',
     legalName: company.legalName ?? '',
     email: company.contact.email ?? '',
@@ -27,7 +27,13 @@ export function GeneralSettingsForm({ settings, canManage, onSave }) {
     pincode: company.address?.pincode ?? '',
     country: company.address?.country ?? '',
   });
+  const [values, setValues] = useState(toValues);
   const [errors, setErrors] = useState({});
+  const dirty = JSON.stringify(values) !== JSON.stringify(toValues());
+  function handleCancel() {
+    setValues(toValues());
+    setErrors({});
+  }
   const [saving, setSaving] = useState(false);
   const set = (key) => (event) => setValues((v) => ({ ...v, [key]: event.target.value }));
 
@@ -168,6 +174,9 @@ export function GeneralSettingsForm({ settings, canManage, onSave }) {
         </fieldset>
         {canManage ? (
           <div className="crm-mt-4 crm-form-actions">
+            <Button onClick={handleCancel} disabled={saving || !dirty}>
+              Cancel
+            </Button>
             <Button type="submit" variant="primary" loading={saving}>
               Save changes
             </Button>
