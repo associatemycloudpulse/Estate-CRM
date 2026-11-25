@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { allowNextNavigation, useUnsavedChanges } from '@/store/unsaved.store';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -57,11 +58,14 @@ export function CampaignEditorPage() {
   const [step, setStep] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(null);
+  const [savedJson, setSavedJson] = useState(() => JSON.stringify(EMPTY_FORM)); // the form as last loaded or saved
+  useUnsavedChanges(JSON.stringify(form) !== savedJson);
 
   // Fill the form once from the saved draft (setting state while rendering is allowed when it is guarded like this).
   if (campaignId && existing.data && loadedFrom !== campaignId) {
     setLoadedFrom(campaignId);
     setForm(fromCampaign(existing.data.data));
+    setSavedJson(JSON.stringify(fromCampaign(existing.data.data)));
   }
 
   if (campaignId && existing.isLoading) return <LoadingSkeleton count={4} label="Loading campaign" />;
@@ -87,9 +91,11 @@ export function CampaignEditorPage() {
     if (!draftId) {
       const created = await create.mutateAsync(toPayload(form));
       setDraftId(created.data.id);
+      setSavedJson(JSON.stringify(form));
       return created.data.id;
     }
     await update.mutateAsync({ id: draftId, body: toPayload(form) });
+    setSavedJson(JSON.stringify(form));
     return draftId;
   }
 
@@ -121,6 +127,7 @@ export function CampaignEditorPage() {
       if (kind === 'start') await start.mutateAsync(id);
       else await schedule.mutateAsync({ id, scheduledAt: new Date(when).toISOString() });
       show(kind === 'start' ? 'Campaign started. It is sent in small batches.' : 'Campaign scheduled.');
+      allowNextNavigation();
       navigate(campaignDetailPath(id));
     } catch (e) {
       setError(e.message);

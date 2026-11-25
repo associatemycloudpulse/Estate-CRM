@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { ROUTES } from '@/constants/routePaths';
+import { STATIC_PAGES as PAGES } from '@/lib/navigation/backTarget';
 
 /** Readable names for URL segments. Anything not listed (such as a record id) becomes "Details". */
 const LABELS = {
@@ -36,9 +37,6 @@ const LABELS = {
   installments: 'Instalments',
   companies: 'Companies',
 };
-
-/** Paths that have a page of their own, so a crumb for them can be a link (e.g. /settings has none, so it is plain text). */
-const PAGES = new Set(Object.values(ROUTES).filter((path) => !path.includes(':') && path !== '*'));
 
 const labelFor = (segment) => LABELS[segment] ?? 'Details';
 
