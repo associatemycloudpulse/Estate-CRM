@@ -670,14 +670,15 @@ code, kbd, samp, pre,
 }
 
 .crm-hist-table > thead th {
-  padding: 0.6rem 0.9rem;
+  padding: 0.6rem 0.4rem;
+  text-align: left;
   white-space: nowrap;
   font-size: 0.75rem;
   background: var(--crm-surface-muted, rgb(127 127 127 / 0.06));
 }
 
 .crm-hist-table > tbody td {
-  padding: 0.7rem 0.9rem;
+  padding: 0.7rem 0.4rem;
   vertical-align: top;
   overflow-wrap: break-word; /* "anywhere" shrinks the minimum width and breaks words letter by letter */
 }
@@ -691,7 +692,18 @@ code, kbd, samp, pre,
   white-space: nowrap;
 }
 
+/* A date in a history table keeps "25 Nov 2026" on one line; the time stays under it. */
+.crm-hist-table .crm-stage-when__date,
+.crm-hist-table .crm-stage-when__time {
+  white-space: nowrap;
+}
+
 /* A centred column (Time in stage): the heading and every value sit in the middle, with the same text weight and colour. */
+.crm-hist-table > thead th.crm-end,
+.crm-hist-table > tbody td.crm-end {
+  text-align: right;
+}
+
 .crm-hist-table th.is-center,
 .crm-hist-table td.is-center {
   text-align: center;
@@ -837,14 +849,8 @@ code, kbd, samp, pre,
   color: var(--crm-text-muted);
 }
 
-/* History tables: the column headings are centred; the short date / time column is centred with its heading. */
-.crm-hist-table > thead th {
-  text-align: center;
-}
-
-.crm-hist-table td.crm-stage-when {
-  text-align: center;
-}
+/* History tables: a heading sits over its own column (left; right for an end column such as Date). The earlier rule that centred
+   every heading left them hanging between left-aligned values. */
 
 
 /* Every switch (Stalled only, Unread only, Active, Required…): a larger, easier-to-hit toggle with a bigger label. */

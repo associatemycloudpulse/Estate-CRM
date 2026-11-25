@@ -199,16 +199,20 @@ export function PropertyDetailPage() {
         <div className="crm-col-lg-4 crm-stack crm-stack--lg">
           <Card body>
             <h2 className="crm-card-title crm-card-title--spaced">Availability</h2>
-            <dl className="crm-grid crm-flush">
-              <div className="crm-col-12">
-                <dt className="crm-small crm-muted crm-normal">Status since</dt>
-                <dd className="crm-flush"><StackedWhen value={p.statusChangedAt} /></dd>
-              </div>
-              <div className="crm-col-12">
-                <dt className="crm-small crm-muted crm-normal">Website</dt>
-                <dd className="crm-flush">{p.isPublished ? 'Published' : 'Not published'}</dd>
-              </div>
-            </dl>
+            <div className="crm-propinfo crm-propinfo--full">
+              <dl className="crm-propinfo__rows">
+                <div className="crm-propinfo__row">
+                  <dt>Status since</dt>
+                  <dd>
+                    <StackedWhen value={p.statusChangedAt} />
+                  </dd>
+                </div>
+                <div className="crm-propinfo__row">
+                  <dt>Website</dt>
+                  <dd>{p.isPublished ? 'Published' : 'Not published'}</dd>
+                </div>
+              </dl>
+            </div>
           </Card>
 
           <Card body>
@@ -227,7 +231,7 @@ export function PropertyDetailPage() {
                       <th scope="col">Status</th>
                       <th scope="col">Details</th>
                       <th scope="col">By</th>
-                      <th scope="col" className="is-nowrap">Date</th>
+                      <th scope="col" className="is-nowrap crm-end">Date</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -252,7 +256,7 @@ export function PropertyDetailPage() {
                           ) : null}
                         </td>
                         <td>{e.actorName ?? '—'}</td>
-                        <td><StackedWhen value={e.occurredAt} /></td>
+                        <td className="crm-end"><StackedWhen value={e.occurredAt} /></td>
                       </tr>
                     ))}
                   </tbody>
