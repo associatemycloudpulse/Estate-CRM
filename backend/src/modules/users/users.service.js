@@ -276,14 +276,17 @@ export async function resetUserPassword({ req, id, password }) {
   return { ok: true };
 }
 
-/** Slim list of active users for pickers (lead owner, team manager). */
+/**
+ * Slim list of active users for pickers (lead owner, task assignee, team manager).
+ * The Super Admin is never offered: nobody can assign work to them, so they appear in no option list.
+ */
 export async function listUserOptions({ companyId }) {
   const users = await User.find({ companyId, status: 'active' })
     .select('name teamId roleId')
-    .populate({ path: 'roleId', select: 'name' })
+    .populate({ path: 'roleId', select: 'name key' })
     .sort({ name: 1 })
     .limit(500);
-  return users.map((u) => ({
+  return users.filter((u) => u.roleId?.key !== SYSTEM_ROLES.SUPER_ADMIN).map((u) => ({
     id: u._id.toString(),
     name: u.name,
     teamId: u.teamId?.toString() ?? null,

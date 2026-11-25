@@ -1,5 +1,6 @@
 import { emitDashboardChange } from '../../realtime/dashboard-events.js';
 import { hasPermission } from '../../helpers/permissions.helper.js';
+import { SYSTEM_ROLES } from '../../constants/roles.js';
 import { FollowUp } from './follow-up.model.js';
 import { FollowUpEvent } from './follow-up-event.model.js';
 import { ReminderExecution } from './reminder-execution.model.js';
@@ -281,12 +282,17 @@ export async function followUpReminders({ req, id }) {
 
 async function resolveOwner(req, lead, ownerId) {
   const target = ownerId ?? lead?.ownerId?.toString() ?? req.user._id.toString();
-  if (target === req.user._id.toString()) return req.user;
+  const noSuperAdmin = 'A task cannot be assigned to the Super Admin. Choose another user';
+  if (target === req.user._id.toString()) {
+    if (req.roleKey === SYSTEM_ROLES.SUPER_ADMIN) throw invalid('ownerId', noSuperAdmin);
+    return req.user;
+  }
   if (!hasPermission(req.permissions, 'lead:assign') && ownerId) {
     throw new AppError('You can only schedule follow-ups for yourself', { status: 403, code: 'FORBIDDEN', details: { required: ['lead:assign'] } });
   }
-  const user = await User.findOne({ _id: target, companyId: req.companyId, status: 'active' });
+  const user = await User.findOne({ _id: target, companyId: req.companyId, status: 'active' }).populate({ path: 'roleId', select: 'key' });
   if (!user) throw invalid('ownerId', 'Choose an active user from your company');
+  if (user.roleId?.key === SYSTEM_ROLES.SUPER_ADMIN) throw invalid('ownerId', noSuperAdmin);
   return user;
 }
 
