@@ -18,7 +18,7 @@ describe('Sidebar', () => {
   it('hides People links the user has no permission for, and empty groups', () => {
     renderWithProviders(<Sidebar />, { permissions: ['lead:view'] });
     expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Roles' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Roles & Permissions' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'People' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Leads' })).toBeInTheDocument();
   });
@@ -32,7 +32,7 @@ describe('Sidebar', () => {
     const people = screen.getByRole('heading', { name: 'People' }).closest('.crm-sidebar__group');
     expect(within(people).getByRole('link', { name: 'Users' })).toBeInTheDocument();
     expect(within(people).getByRole('link', { name: 'Teams' })).toBeInTheDocument();
-    expect(within(people).queryByRole('link', { name: 'Roles' })).not.toBeInTheDocument();
+    expect(within(people).queryByRole('link', { name: 'Roles & Permissions' })).not.toBeInTheDocument();
   });
 
   it('keeps accessible names when collapsed and exposes expand control', async () => {

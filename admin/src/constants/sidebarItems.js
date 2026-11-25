@@ -62,7 +62,7 @@ export const SIDEBAR_GROUPS = [
       { label: 'Users', icon: Person, to: ROUTES.users, permission: 'user:view' },
       { label: 'Agents', icon: PersonCheck, to: ROUTES.agents, permission: 'user:view' },
       { label: 'Teams', icon: People, to: ROUTES.teams, permission: ['team:view', 'team:manage'], any: true },
-      { label: 'Roles', icon: ShieldLock, to: ROUTES.roles, permission: ['role:view', 'role:manage'], any: true },
+      { label: 'Roles & Permissions', icon: ShieldLock, to: ROUTES.roles, permission: ['role:view', 'role:manage'], any: true },
       { label: 'Super admin', icon: ShieldCheck, to: ROUTES.superAdmin, superAdminOnly: true },
     ],
   },
