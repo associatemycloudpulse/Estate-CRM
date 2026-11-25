@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { allowNextNavigation, useUnsavedChanges } from '@/store/unsaved.store';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -23,6 +24,8 @@ function TaskForm({ mode, followUp }) {
   const [lead, setLead] = useState(null);
   const [values, setValues] = useState(() => initialValues(followUp));
   const [errors, setErrors] = useState({});
+  const [initialJson] = useState(() => JSON.stringify(initialValues(followUp)));
+  useUnsavedChanges(JSON.stringify(values) !== initialJson);
   const set = (key) => (event) => setValues((v) => ({ ...v, [key]: event.target.value }));
 
   async function handleSubmit(event) {
@@ -33,6 +36,7 @@ function TaskForm({ mode, followUp }) {
     try {
       const body = buildBody(values, { mode, followUp, lead });
       const res = mode === 'create' ? await create.mutateAsync(body) : await update.mutateAsync({ id: followUp.id, body });
+      allowNextNavigation();
       navigate(followUpDetailPath(res.data.id), { replace: true });
     } catch (error) {
       setErrors(fieldErrorsFromApi(error));

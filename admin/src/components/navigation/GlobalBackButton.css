@@ -1,0 +1,69 @@
+/* Top row of every page: Back on the left, the breadcrumb trail beside it. */
+.crm-shell__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-space-2) var(--crm-space-3);
+  margin-bottom: var(--crm-space-3);
+}
+
+.crm-shell__top .crm-shell__crumbs {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.crm-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: none;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.85rem 0.3rem 0.7rem;
+  border: 1px solid var(--crm-border);
+  border-radius: 999px;
+  background: var(--crm-surface);
+  color: var(--crm-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.crm-back:hover {
+  border-color: var(--crm-accent-solid);
+  color: var(--crm-accent-text);
+}
+
+.crm-back:focus-visible {
+  outline: 2px solid var(--crm-accent-solid);
+  outline-offset: 2px;
+}
+
+.crm-back__icon {
+  font-size: 1rem;
+}
+
+/* Tablet: a compact button. */
+@media (max-width: 991.98px) {
+  .crm-back {
+    min-height: 2rem;
+    padding: 0.25rem 0.7rem 0.25rem 0.55rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* Phone: the arrow alone, as a round button. The word "Back" stays for screen readers through aria-label. */
+@media (max-width: 575.98px) {
+  .crm-back {
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .crm-back__text {
+    display: none;
+  }
+}
+/* empty top row (dashboard) takes no space */
+.crm-shell__top:empty { display: none; }

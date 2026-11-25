@@ -1,6 +1,8 @@
 import { useRef } from 'react';
 import { Outlet } from 'react-router-dom';
 import { AutoBreadcrumbs } from '@/components/navigation/AutoBreadcrumbs';
+import { GlobalBackButton } from '@/components/navigation/GlobalBackButton';
+import { UnsavedChangesGuard } from '@/components/navigation/UnsavedChangesGuard';
 import { Header } from '@/components/navigation/Header';
 import { Sidebar } from '@/components/navigation/Sidebar';
 import { AccessBanner } from '@/features/auth/components/AccessBanner';
@@ -34,7 +36,11 @@ export function DashboardLayout() {
       <div className="crm-shell__main">
         <Header />
         <main className="crm-shell__content" ref={content}>
-          <AutoBreadcrumbs />
+          <UnsavedChangesGuard />
+          <div className="crm-shell__top">
+            <GlobalBackButton />
+            <AutoBreadcrumbs />
+          </div>
           <AccessBanner />
           <Outlet />
         </main>
