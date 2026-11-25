@@ -11,6 +11,19 @@ export const FOLLOW_UP_TYPES = [
 
 export const typeLabel = (value) => FOLLOW_UP_TYPES.find(([v]) => v === value)?.[1] ?? value;
 
+// The words a default title starts with ("Call Rohan Gupt"), per task type.
+const TYPE_WORDS = { call: /^call\s+/i, whatsapp: /^whats\s?app\s+/i, email: /^e-?mail\s+/i, meeting: /^meeting\s+/i, site_visit: /^(?:site\s+)?visit\s+/i };
+
+/**
+ * A title for use NEXT TO the type icon: "Call Rohan Gupt" becomes "Rohan Gupt", because the phone icon already says "Call".
+ * Only a leading type word is removed, and never when nothing would be left. The saved title is not changed.
+ */
+export function titleWithoutType(title, type) {
+  const text = String(title ?? '');
+  const rest = TYPE_WORDS[type] ? text.replace(TYPE_WORDS[type], '') : text;
+  return rest.trim() ? rest : text;
+}
+
 const pad = (n) => String(n).padStart(2, '0');
 
 /** ISO string -> value for <input type="datetime-local"> in the browser's timezone. */

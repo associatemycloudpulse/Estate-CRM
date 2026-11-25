@@ -27,3 +27,16 @@ describe('followUpFormat', () => {
     expect(formatTime(new Date(2026, 10, 5, 9, 5).toISOString())).toBe('9:05 AM');
   });
 });
+
+describe('titleWithoutType', () => {
+  it('drops the type word that the icon already shows, and only that', async () => {
+    const { titleWithoutType } = await import('./followUpFormat');
+    expect(titleWithoutType('Call Rohan Gupt', 'call')).toBe('Rohan Gupt');
+    expect(titleWithoutType('WhatsApp Priya Nair', 'whatsapp')).toBe('Priya Nair');
+    expect(titleWithoutType('Email Amit Verma', 'email')).toBe('Amit Verma');
+    expect(titleWithoutType('Call Rohan Gupt', 'email')).toBe('Call Rohan Gupt'); // a different type: unchanged
+    expect(titleWithoutType('Call', 'call')).toBe('Call'); // never leaves an empty title
+    expect(titleWithoutType('Prepare brochure', 'task')).toBe('Prepare brochure');
+    expect(titleWithoutType('Callback list', 'call')).toBe('Callback list'); // only a whole word
+  });
+});

@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { Button, TypeTile } from '@/components/ui';
 import { followUpDetailPath, followUpEditPath, leadDetailPath } from '@/constants/routePaths';
 import { FollowUpStatusBadge, PriorityBadge } from '@/features/follow-ups/components/FollowUpBadges';
-import { formatTime, outcomeLabel, typeLabel } from '@/features/follow-ups/followUpFormat';
+import { formatTime, outcomeLabel, titleWithoutType, typeLabel } from '@/features/follow-ups/followUpFormat';
 import './FollowUpTable.css';
 import './FollowUpTableWide.css';
 
@@ -75,7 +75,7 @@ function WideTable({ items, canManage, onAction }) {
               const date = valid ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
               const time = valid ? formatTime(d) : '';
               const pending = f.status === 'pending';
-              const sub = [typeLabel(f.type), f.outcomeCode ? outcomeLabel(f.outcomeCode) : f.outcome].filter(Boolean).join(' · ');
+              const sub = f.outcomeCode ? outcomeLabel(f.outcomeCode) : f.outcome;
               return (
                 <tr key={f.id}>
                   <td>
@@ -83,11 +83,13 @@ function WideTable({ items, canManage, onAction }) {
                       <TypeTile type={f.type} title={typeLabel(f.type)} />
                       <div className="crm-fut__task-text">
                         <Link to={followUpDetailPath(f.id)} className="crm-fut__title">
-                          {f.title}
+                          {titleWithoutType(f.title, f.type)}
                         </Link>
-                        <div>
-                          <span className="crm-fut__chip">{sub}</span>
-                        </div>
+                        {sub ? (
+                          <div>
+                            <span className="crm-fut__chip">{sub}</span>
+                          </div>
+                        ) : null}
                       </div>
                     </div>
                   </td>
@@ -200,12 +202,11 @@ export function FollowUpTable({ items, canManage, showLead = true, onAction }) {
                 <div className="crm-fu-head">
                   <TypeTile type={f.type} size="sm" title={typeLabel(f.type)} />
                   <div className="crm-fu-head__main">
-                    <div className="crm-small crm-muted crm-fu-head__type">
-                      {typeLabel(f.type)}
-                      {f.outcomeCode ? ` · ${outcomeLabel(f.outcomeCode)}` : f.outcome ? ` · ${f.outcome}` : ''}
-                    </div>
+                    {f.outcomeCode || f.outcome ? (
+                      <div className="crm-small crm-muted crm-fu-head__type">{f.outcomeCode ? outcomeLabel(f.outcomeCode) : f.outcome}</div>
+                    ) : null}
                     <Link to={followUpDetailPath(f.id)} className="crm-strong crm-link">
-                      {f.title}
+                      {titleWithoutType(f.title, f.type)}
                     </Link>
                     <div className="crm-fu-status">
                       <PriorityBadge priority={f.priority} />

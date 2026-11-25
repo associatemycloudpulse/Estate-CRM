@@ -3,6 +3,7 @@ import Form from 'react-bootstrap/Form';
 import Table from 'react-bootstrap/Table';
 import { Button, EmptyState, ErrorState, LoadingSkeleton, StackedWhen, StatusBadge, TypeTile } from '@/components/ui';
 import { useAddNote, useDeleteNote, useLeadActivities } from '@/features/leads/hooks/useLeads';
+import { titleWithoutType } from '@/features/follow-ups/followUpFormat';
 import { formatDate } from '@/lib/utils/format';
 import './LeadTimeline.css';
 
@@ -51,6 +52,7 @@ function activityLabel(a) {
     if (/scheduled for/.test(s)) return 'Visit scheduled';
     if (/rescheduled to/.test(s)) return 'Visit rescheduled';
   }
+  if (a.type === 'assigned' && s.startsWith('Reassigned')) return 'Reassigned';
   return ACTIVITY_LABELS[a.type] ?? a.type;
 }
 
@@ -77,70 +79,92 @@ function activityTileType(a) {
   return 'task';
 }
 
-/** Break a dense activity summary into a title + optional due/when line so the Details cell stays readable. */
-function ActivityDetails({ activity }) {
+const asIso = (raw) => {
+  if (!raw) return null;
+  const parsed = parseRawTimestamp(String(raw)) ?? String(raw);
+  return Number.isNaN(new Date(parsed).getTime()) ? null : parsed; // a user id or stage key in the data is not a date
+};
+
+/**
+ * The Details column as labelled rows (With / Outcome / Due / To / Source), so each fact has a name and the activity and
+ * icon are never repeated. Every row is { label, value } or { text } (free text that spans the whole cell).
+ */
+function detailRows(activity) {
   const summary = activity.summary ?? '';
   const dataWhen = activity.data?.to ?? activity.data?.dueAt ?? null;
+  const rows = [];
+  const due = (raw) => {
+    const iso = asIso(raw);
+    if (iso) rows.push({ label: 'Due', when: iso });
+  };
+  // "Call Rohan Gupt — Spoke to the customer": the task title, then what came of it.
+  const withTitle = (title) => {
+    const tile = activityTileType(activity);
+    const [name, ...outcome] = title.split(/\s+—\s+/);
+    rows.push({ label: 'With', value: titleWithoutType(name, tile) });
+    if (outcome.length) rows.push({ label: 'Outcome', value: outcome.join(' — ') });
+  };
 
-  let title = summary;
-  let when = dataWhen ? String(dataWhen) : null;
-  let matched = false;
-
-  let m = /^Follow-up scheduled:\s*(.+)\s+on\s+(\d{4}-\d{2}-\d{2} \d{2}:\d{2})\s*$/.exec(summary);
-  if (m) {
-    title = m[1];
-    when = when ?? m[2];
-    matched = true;
-  }
-  if (!matched) {
-    m = /^Follow-up rescheduled to\s+(\d{4}-\d{2}-\d{2} \d{2}:\d{2}):\s*(.+)\s*$/.exec(summary);
-    if (m) {
-      title = m[2];
-      when = when ?? m[1];
-      matched = true;
+  let m;
+  if (activity.type === 'follow_up') {
+    if ((m = /^Follow-up scheduled:\s*(.+)\s+on\s+(\d{4}-\d{2}-\d{2} \d{2}:\d{2})\s*$/.exec(summary))) {
+      withTitle(m[1]);
+      due(dataWhen ?? m[2]);
+      return rows;
+    }
+    if ((m = /^Follow-up rescheduled to\s+(\d{4}-\d{2}-\d{2} \d{2}:\d{2}):\s*(.+)\s*$/.exec(summary))) {
+      withTitle(m[2]);
+      due(dataWhen ?? m[1]);
+      return rows;
+    }
+    if ((m = /^Follow-up (?:completed|cancelled):\s*(.+)$/.exec(summary))) {
+      withTitle(m[1]);
+      return rows;
     }
   }
-  if (!matched) {
-    m = /^Follow-up (?:completed|cancelled):\s*(.+)$/.exec(summary);
-    if (m) {
-      title = m[1];
-      matched = true;
+  if (activity.type === 'site_visit') {
+    if ((m = /^Site visit\s+(\S+)\s+scheduled for\s+(\d{4}-\d{2}-\d{2} \d{2}:\d{2})/.exec(summary))) {
+      rows.push({ label: 'Visit', value: m[1] });
+      due(dataWhen ?? m[2]);
+      return rows;
+    }
+    if ((m = /^Site visit\s+(\S+)\s+rescheduled to\s+(\d{4}-\d{2}-\d{2} \d{2}:\d{2}):\s*(.*)$/.exec(summary))) {
+      rows.push({ label: 'Visit', value: m[1] });
+      due(dataWhen ?? m[2]);
+      if (m[3]) rows.push({ label: 'Reason', value: m[3] });
+      return rows;
     }
   }
-  if (!matched) {
-    m = /^Site visit\s+(\S+)\s+scheduled for\s+(\d{4}-\d{2}-\d{2} \d{2}:\d{2})/.exec(summary);
-    if (m) {
-      title = m[1];
-      when = when ?? m[2];
-      matched = true;
-    }
+  if (activity.type === 'assigned') {
+    if ((m = /^(?:Re)?assigned to\s+(.+)$/i.exec(summary))) return [{ label: 'To', value: m[1] }];
+    if ((m = /^Added to the\s+(.+?)\s+team queue$/i.exec(summary))) return [{ label: 'Team queue', value: m[1] }];
   }
-  if (!matched) {
-    m = /^Site visit\s+(\S+)\s+rescheduled to\s+(\d{4}-\d{2}-\d{2} \d{2}:\d{2}):\s*(.*)$/.exec(summary);
-    if (m) {
-      title = m[3] ? `${m[1]} — ${m[3]}` : m[1];
-      when = when ?? m[2];
-      matched = true;
-    }
-  }
+  if (activity.type === 'created' && (m = /^Lead created from\s+(.+)$/i.exec(summary))) return [{ label: 'Source', value: m[1] }];
 
-  if (!matched) {
-    // Soften any leftover raw timestamps inside free-form summaries.
-    title = summary.replace(new RegExp(RAW_TS.source, 'g'), (raw) => formatDate(parseRawTimestamp(raw)) || raw);
-  }
+  // Anything else is shown as written, with raw timestamps turned into readable dates.
+  const text = summary.replace(new RegExp(RAW_TS.source, 'g'), (raw) => formatDate(parseRawTimestamp(raw)) || raw);
+  rows.push({ text });
+  due(dataWhen && activity.type !== 'assigned' && activity.type !== 'stage_changed' ? dataWhen : null);
+  return rows;
+}
 
-  const whenIso = when ? parseRawTimestamp(when) ?? when : null;
-
+function ActivityDetails({ activity }) {
+  const rows = detailRows(activity);
   return (
-    <div className={`crm-timeline-table__details${activity.type === 'note' ? ' crm-prewrap' : ''}`}>
-      <div className="crm-timeline-table__details-title">{title}</div>
-      {whenIso ? (
-        <div className="crm-timeline-table__details-when">
-          <span className="crm-small crm-muted">Due</span>
-          <StackedWhen value={whenIso} />
-        </div>
-      ) : null}
-    </div>
+    <dl className={`crm-timeline-table__details${activity.type === 'note' ? ' crm-prewrap' : ''}`}>
+      {rows.map((r, i) =>
+        r.text != null ? (
+          <div key={i} className="crm-timeline-table__details-text">
+            {r.text}
+          </div>
+        ) : (
+          <div key={i} className="crm-timeline-table__details-row">
+            <dt className="crm-small crm-muted crm-normal">{r.label}</dt>
+            <dd>{r.when ? <StackedWhen value={r.when} /> : r.value}</dd>
+          </div>
+        ),
+      )}
+    </dl>
   );
 }
 

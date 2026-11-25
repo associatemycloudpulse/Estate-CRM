@@ -57,7 +57,6 @@ export function VisitTable({ items, canManage, showLead = true, onAction, now = 
                   <div className="crm-visit-head">
                     <TypeTile type="site_visit" size={showLead ? 'md' : 'sm'} title="Site visit" />
                     <div className="crm-visit-head__main">
-                      <div className="crm-small crm-muted crm-visit-head__type">Site visit</div>
                       <Link to={siteVisitDetailPath(v.id)} className="crm-strong crm-link">
                         {v.visitCode}
                       </Link>

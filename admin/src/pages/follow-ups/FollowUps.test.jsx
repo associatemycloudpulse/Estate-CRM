@@ -47,7 +47,7 @@ beforeEach(() => {
 describe('follow-up list pages', () => {
   it('shows rows with a priority badge and an overdue status, and live counts in the page navigation', async () => {
     list('all');
-    expect(await screen.findByText('Call Anita Rao')).toBeInTheDocument();
+    expect(await screen.findByText('Anita Rao')).toBeInTheDocument();
     expect(screen.getAllByText('High').length).toBeGreaterThan(0);
     expect(screen.getByText('Overdue', { selector: '.crm-badge__label' })).toBeInTheDocument();
     const nav = await screen.findByRole('navigation', { name: 'Follow-up pages' });
@@ -68,7 +68,7 @@ describe('follow-up list pages', () => {
 
   it('filters by search text, type, priority and assignee, and goes back to page 1', async () => {
     list('all');
-    await screen.findByText('Call Anita Rao');
+    await screen.findByText('Anita Rao');
     await userEvent.type(screen.getByLabelText('Search follow-ups'), 'brochure');
     await waitFor(() => expect(followUpsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'brochure', page: 1 })));
     await userEvent.selectOptions(screen.getByLabelText('Filter by type'), 'meeting');
@@ -80,7 +80,7 @@ describe('follow-up list pages', () => {
 
   it('the My tasks page has no assignee filter (it is already only mine)', async () => {
     list('mine');
-    await screen.findByText('Call Anita Rao');
+    await screen.findByText('Anita Rao');
     expect(screen.queryByLabelText('Filter by assignee')).not.toBeInTheDocument();
   });
 
@@ -183,7 +183,7 @@ describe('follow-up list pages', () => {
 
   it('is read-only without followup:manage: no actions to change, no New task button', async () => {
     list('all', ['followup:view']);
-    await screen.findByText('Call Anita Rao');
+    await screen.findByText('Anita Rao');
     expect(screen.queryByRole('button', { name: 'Complete' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'New task' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'More actions for Call Anita Rao' }));

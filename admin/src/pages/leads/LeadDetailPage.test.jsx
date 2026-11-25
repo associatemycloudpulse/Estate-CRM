@@ -65,7 +65,8 @@ describe('LeadDetailPage', () => {
     expect(screen.getByText(/₹ 50 K – ₹ 90 K/)).toBeInTheDocument();
     expect(screen.getByText('Meera')).toBeInTheDocument();
     expect(screen.getByText('vip')).toBeInTheDocument();
-    expect(await screen.findByText('Lead created from Website')).toBeInTheDocument();
+    expect(await screen.findByText('Source')).toBeInTheDocument();
+    expect(screen.getAllByText('Website').length).toBeGreaterThan(0);
   });
 
   it('shows a not-found state for a 404', async () => {
