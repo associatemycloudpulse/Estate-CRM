@@ -103,6 +103,26 @@ describe('LeadPipelinePage (Part 6)', () => {
     expect(await screen.findByText('Moved Anita Rao to Contacted.')).toBeInTheDocument();
   });
 
+  it('shows the card in its new column at once, before the server has answered', async () => {
+    leadsApi.changeStage.mockReturnValue(new Promise(() => {})); // never answers
+    renderWithProviders(<LeadPipelinePage />);
+    await screen.findByText('Anita Rao');
+    expect(within(column('New')).getByText('Anita Rao')).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Move Anita Rao to stage'), 'contacted');
+    await waitFor(() => expect(within(column('Contacted')).getByText('Anita Rao')).toBeInTheDocument());
+    expect(within(column('New')).queryByText('Anita Rao')).not.toBeInTheDocument();
+  });
+
+  it('puts the card back when the server refuses the move', async () => {
+    leadsApi.changeStage.mockRejectedValue(new ApiError('Add an email first', { status: 422 }));
+    renderWithProviders(<LeadPipelinePage />);
+    await screen.findByText('Anita Rao');
+    await userEvent.selectOptions(screen.getByLabelText('Move Anita Rao to stage'), 'contacted');
+    expect(await screen.findByText('Add an email first')).toBeInTheDocument();
+    await waitFor(() => expect(within(column('New')).getByText('Anita Rao')).toBeInTheDocument());
+    expect(within(column('Contacted')).queryByText('Anita Rao')).not.toBeInTheDocument();
+  });
+
   it('moves a lead by dragging it to another column', async () => {
     leadsApi.changeStage.mockResolvedValue({ data: lead() });
     renderWithProviders(<LeadPipelinePage />);
@@ -220,9 +240,9 @@ describe('LeadPipelinePage (Part 10)', () => {
     await screen.findByText('Anita Rao');
     const totals = screen.getByLabelText('Pipeline summary');
     expect(totals.textContent).toMatch(/2 open leads/);
-    expect(totals.textContent).toMatch(/Pipeline value ₹50,000/);
+    expect(totals.textContent).toMatch(/Pipeline value ₹ 50 K/);
     expect(totals.textContent).toMatch(/1 stalled/);
-    expect(within(column('New')).getByText(/^Value .*50,000/)).toBeInTheDocument();
+    expect(within(column('New')).getByText(/^Value ₹ 50 K/)).toBeInTheDocument();
     expect(within(column('New')).getByText('1 stalled')).toBeInTheDocument();
     expect(within(column('New')).getByText('Stalled · 9d')).toBeInTheDocument();
     expect(within(column('New')).getAllByText(/Stalled ·/)).toHaveLength(1); // only the stalled lead carries the flag

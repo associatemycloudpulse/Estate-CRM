@@ -14,7 +14,7 @@ import {
 } from '@/components/ui';
 import { ROUTES, leadDetailPath } from '@/constants/routePaths';
 import { ChangeStageModal } from '@/features/leads/components/ChangeStageModal';
-import { formatMoney, stageAllows, stageShortName, toneForCategory } from '@/features/leads/leadFormat';
+import { compactMoney, stageAllows, stageShortName, toneForCategory } from '@/features/leads/leadFormat';
 import { useChangeLeadStage, usePipelineBoard, useUserOptions } from '@/features/leads/hooks/useLeads';
 import { useLookups } from '@/features/settings/hooks/useSettings';
 import { useNotice } from '@/hooks/useNotice';
@@ -251,7 +251,7 @@ export function LeadPipelinePage() {
                       <span className="crm-pipe__note">Set automatically when a confirmed booking is cancelled.</span>
                     ) : null}
                     {col.valueMinor > 0 ? (
-                      <span className="crm-pipe__note">Value {formatMoney(col.valueMinor, lookups.data?.data.currency)}</span>
+                      <span className="crm-pipe__note">Value {compactMoney(col.valueMinor, lookups.data?.data.currency)}</span>
                     ) : null}
                     {col.stalledCount > 0 ? (
                       <StatusBadge tone="warning" size="sm" dot={false}>
@@ -390,7 +390,7 @@ export function LeadPipelinePage() {
             <strong>{summary.openLeads}</strong> open {summary.openLeads === 1 ? 'lead' : 'leads'}
           </span>
           <span>
-            Pipeline value <strong>{formatMoney(summary.pipelineValueMinor, lookups.data?.data.currency)}</strong>
+            Pipeline value <strong>{compactMoney(summary.pipelineValueMinor, lookups.data?.data.currency)}</strong>
             <span className="crm-pipe__hint"> (lead budgets, open stages)</span>
           </span>
           <span>

@@ -1,9 +1,9 @@
 import { compactMoney, formatMoney } from '@/lib/utils/money';
 
-export { formatMoney, fromMinor, toMinor } from '@/lib/utils/money';
+export { compactMoney, formatMoney, fromMinor, toMinor } from '@/lib/utils/money';
 
-/** A budget range. `compact` shortens the amounts for dense tables (₹ 75 L – ₹ 1.2 Cr). */
-export function formatBudget(min, max, currency = 'INR', { compact = false } = {}) {
+/** A budget range, always in short form: ₹ 75 L – ₹ 1.2 Cr, ₹ 25 K. Pass `compact: false` only where the exact amount is needed. */
+export function formatBudget(min, max, currency = 'INR', { compact = true } = {}) {
   const money = compact ? compactMoney : formatMoney;
   if (min == null && max == null) return '—';
   if (min != null && max != null) return `${money(min, currency)} – ${money(max, currency)}`;

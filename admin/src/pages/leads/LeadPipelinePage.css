@@ -295,16 +295,41 @@
     gap: 0.2rem;
   }
 
+  /* Caption on the left, value on the right, on one line, however narrow the card gets. The value wraps inside its own half
+     instead of dropping under the caption. */
+  .crm-pipe__cell:not(.crm-pipe__who) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--crm-space-3);
+    text-align: right;
+  }
+
   .crm-pipe__cell:not(.crm-pipe__who)::before {
     content: attr(data-label);
-    display: inline-block;
-    min-width: 6.5rem;
+    flex: none;
+    max-width: 45%;
     color: var(--crm-text-muted);
+    text-align: left;
   }
 
   .crm-pipe__cell {
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+
+  /* Dates keep their date-over-time stack, aligned to the right edge. */
+  .crm-pipe__cell .crm-stage-when {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  /* The "Move to" menu sits on the right, as wide as its text needs, not the full card. */
+  .crm-pipe__action .form-select {
+    width: auto;
+    min-width: 10rem;
+    max-width: 65%;
+    margin-left: auto;
   }
 }
 
