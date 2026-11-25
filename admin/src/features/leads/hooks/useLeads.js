@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { agentKeys } from '@/features/agents/hooks/useAgents';
 import { leadsApi } from '@/features/leads/api/leads.api';
+import { moveLeadInBoard } from '@/features/leads/pipelineBoard';
 
 export const leadKeys = {
   all: ['leads'],
@@ -105,9 +106,26 @@ export function useLeadStageHistory(id) {
   return useQuery({ queryKey: ['leads', 'stage-history', id], queryFn: () => leadsApi.stageHistory(id), enabled: Boolean(id) });
 }
 
+/**
+ * Moves a lead to another stage. The pipeline board is updated at once (optimistic), the server confirms in the
+ * background, and the board is put back exactly as it was if the server refuses the move.
+ */
 export function useChangeLeadStage() {
-  const invalidate = useInvalidate();
-  return useMutation({ mutationFn: ({ id, body }) => leadsApi.changeStage(id, body), onSuccess: invalidate });
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }) => leadsApi.changeStage(id, body),
+    onMutate: async ({ id, body }) => {
+      await qc.cancelQueries({ queryKey: ['leads', 'pipeline'] }); // an answer already on its way must not overwrite the move
+      const previous = qc.getQueriesData({ queryKey: ['leads', 'pipeline'] });
+      for (const [key, board] of previous) qc.setQueryData(key, moveLeadInBoard(board, id, body.stageKey));
+      return { previous };
+    },
+    onError: (error, variables, context) => {
+      for (const [key, board] of context?.previous ?? []) qc.setQueryData(key, board);
+    },
+    // Settle with the server either way (counts, lists, detail pages); the board already shows the result meanwhile.
+    onSettled: () => qc.invalidateQueries({ queryKey: leadKeys.all }),
+  });
 }
 
 export function useArchiveLead() {
