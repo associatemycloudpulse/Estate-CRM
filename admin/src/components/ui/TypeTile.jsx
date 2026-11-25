@@ -42,6 +42,8 @@ export function TypeTile({ type = 'task', size = 'md', className = '', title }) 
   return (
     <span
       className={`crm-type-tile crm-type-tile--${tone} crm-type-tile--${size}${className ? ` ${className}` : ''}`}
+      role={title ? 'img' : undefined}
+      aria-label={title}
       aria-hidden={title ? undefined : true}
       title={title}
     >
