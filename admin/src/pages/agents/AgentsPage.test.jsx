@@ -65,6 +65,12 @@ beforeEach(() => {
   agentsApi.workload.mockResolvedValue({ data: { agents: [agent(), agent({ id: 'u2', name: 'Rohan Das', workload: workload({ openLeads: 5 }) })], totals: { agents: 2, available: 2, openLeads: 17 } } });
 });
 
+/** Row actions live in the ⋯ menu: open it, then pick the item. */
+async function openAction(name) {
+  await userEvent.click(screen.getByRole('button', { name: /more actions for/i }));
+  await userEvent.click(await screen.findByRole('button', { name }));
+}
+
 describe('AgentsPage', () => {
   it('lists agents with team, branch, territory, workload and availability', async () => {
     agentsApi.list.mockResolvedValue({
@@ -146,7 +152,7 @@ describe('AgentsPage', () => {
     agentsApi.setAvailability.mockResolvedValue({ data: agent({ available: false }) });
     renderWithProviders(<AgentsPage />);
     await screen.findByText('Asha Verma');
-    await userEvent.click(screen.getByRole('button', { name: 'Availability' }));
+    await openAction('Availability');
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(within(dialog).getByLabelText('Available for new leads'));
     const cap = within(dialog).getByLabelText(/capacity/i);
@@ -161,7 +167,7 @@ describe('AgentsPage', () => {
     agentsApi.list.mockResolvedValue({ data: [agent()], meta: meta(1) });
     renderWithProviders(<AgentsPage />);
     await screen.findByText('Asha Verma');
-    await userEvent.click(screen.getByRole('button', { name: 'Availability' }));
+    await openAction('Availability');
     const dialog = await screen.findByRole('dialog');
     const cap = within(dialog).getByLabelText(/capacity/i);
     await userEvent.clear(cap);
@@ -177,7 +183,7 @@ describe('AgentsPage', () => {
     usersApi.setStatus.mockResolvedValue({ data: { ...agent({ status: 'inactive' }), released: { moved: 12, failed: 0, remaining: 0 } } });
     renderWithProviders(<AgentsPage />);
     await screen.findByText('Asha Verma');
-    await userEvent.click(screen.getByRole('button', { name: 'Deactivate' }));
+    await openAction('Deactivate');
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByText(/what should happen to their 12 open leads/i)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByLabelText('Return them to the unassigned queue'));
@@ -192,7 +198,7 @@ describe('AgentsPage', () => {
     usersApi.setStatus.mockResolvedValue({ data: agent({ status: 'inactive' }) });
     renderWithProviders(<AgentsPage />);
     await screen.findByText('Asha Verma');
-    await userEvent.click(screen.getByRole('button', { name: 'Deactivate' }));
+    await openAction('Deactivate');
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(await within(dialog).findByLabelText('Move them to another agent'));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Deactivate' }));
@@ -219,7 +225,7 @@ describe('AgentsPage', () => {
     usersApi.setStatus.mockResolvedValue({ data: agent() });
     renderWithProviders(<AgentsPage />);
     await screen.findByText('Asha Verma');
-    await userEvent.click(screen.getByRole('button', { name: 'Activate' }));
+    await openAction('Activate');
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Activate' }));
     await waitFor(() => expect(usersApi.setStatus).toHaveBeenCalledWith('u1', 'active'));
