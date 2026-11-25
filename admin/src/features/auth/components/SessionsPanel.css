@@ -1,34 +1,47 @@
-/* Rows of "where you are signed in" and "recent sign-ins": same rhythm as the dashboard feed lists. */
-.crm-sessions {
-  list-style: none;
+/* "Where you are signed in" and "recent sign-ins" as real tables: one column per field, values aligned under their headings,
+   dates on the right. On a phone the shared card layout (styles/index.css) shows each row as a small card. */
+.crm-sessions__table {
+  width: 100%;
   margin: 0;
-  padding: 0;
+  --bs-table-bg: transparent;
 }
 
-.crm-sessions__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--crm-space-3);
-  padding: 0.65rem 0;
+.crm-sessions__table > thead > tr > th {
+  padding: 0.55rem 0.75rem;
   border-bottom: 1px solid var(--crm-border);
+  color: var(--crm-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.crm-sessions__row:last-child {
+.crm-sessions__table > tbody > tr > td {
+  padding: 0.7rem 0.75rem;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--crm-border);
+  font-size: 0.875rem;
+}
+
+.crm-sessions__table > tbody > tr:last-child > td {
   border-bottom: 0;
 }
 
-.crm-sessions__main {
-  display: flex;
+.crm-sessions__table .crm-end {
+  text-align: right;
+}
+
+.crm-sessions__device {
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem var(--crm-space-2);
-  min-width: 0;
 }
 
-/* The details go on their own line under the device name. */
-.crm-sessions__meta {
-  flex-basis: 100%;
+.crm-sessions__ip {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .crm-sessions__head {
@@ -42,15 +55,27 @@
   margin-bottom: 0;
 }
 
-/* Keep a long sign-in history from stretching the profile page. */
+/* Keep a long sign-in history from stretching the profile page; the heading row stays in view while it scrolls. */
 .crm-sessions__scroll {
   max-height: 18rem;
   overflow-y: auto;
   overscroll-behavior: auto;
-  padding-right: 0.25rem;
+}
+
+.crm-sessions__scroll > .crm-sessions__table > thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--crm-surface);
 }
 
 .crm-sessions__scroll:focus-visible {
   outline: 2px solid var(--crm-accent-text, var(--crm-accent));
   outline-offset: 2px;
+}
+
+/* A date never splits across lines ("25 Nov" / "2026"); the time stays stacked under it. */
+.crm-sessions__table .crm-stage-when__date,
+.crm-sessions__table .crm-stage-when__time {
+  white-space: nowrap;
 }
