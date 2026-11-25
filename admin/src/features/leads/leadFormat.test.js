@@ -29,6 +29,14 @@ describe('leadFormat', () => {
     expect(formatBudget(100, 200)).toContain('–');
   });
 
+  it('shows budgets in K / L / Cr by default, and the exact amount only when asked', () => {
+    expect(formatBudget(2_500_000, 4_500_000)).toBe('₹ 25 K – ₹ 45 K');
+    expect(formatBudget(700_000_000, 900_000_000)).toBe('₹ 70 L – ₹ 90 L');
+    expect(formatBudget(1_200_000_000, null)).toBe('From ₹ 1.2 Cr');
+    expect(formatBudget(null, 5_500_000_000)).toBe('Up to ₹ 5.5 Cr');
+    expect(formatBudget(700_000_000, 900_000_000, 'INR', { compact: false })).toContain('70,00,000');
+  });
+
   it('maps stage helpers', () => {
     expect(toneForCategory('won')).toBe('success');
     expect(toneForCategory('lost')).toBe('danger');

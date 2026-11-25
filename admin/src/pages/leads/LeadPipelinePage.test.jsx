@@ -220,9 +220,9 @@ describe('LeadPipelinePage (Part 10)', () => {
     await screen.findByText('Anita Rao');
     const totals = screen.getByLabelText('Pipeline summary');
     expect(totals.textContent).toMatch(/2 open leads/);
-    expect(totals.textContent).toMatch(/Pipeline value ₹50,000/);
+    expect(totals.textContent).toMatch(/Pipeline value ₹ 50 K/);
     expect(totals.textContent).toMatch(/1 stalled/);
-    expect(within(column('New')).getByText(/^Value .*50,000/)).toBeInTheDocument();
+    expect(within(column('New')).getByText(/^Value ₹ 50 K/)).toBeInTheDocument();
     expect(within(column('New')).getByText('1 stalled')).toBeInTheDocument();
     expect(within(column('New')).getByText('Stalled · 9d')).toBeInTheDocument();
     expect(within(column('New')).getAllByText(/Stalled ·/)).toHaveLength(1); // only the stalled lead carries the flag

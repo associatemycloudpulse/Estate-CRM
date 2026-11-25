@@ -62,7 +62,7 @@ describe('LeadDetailPage', () => {
     expect(await screen.findByRole('heading', { name: 'Anita Rao' })).toBeInTheDocument();
     expect(screen.getByText('+919811100001')).toBeInTheDocument();
     expect(screen.getByText('Gurugram')).toBeInTheDocument();
-    expect(screen.getByText(/50,000.*90,000/)).toBeInTheDocument();
+    expect(screen.getByText(/₹ 50 K – ₹ 90 K/)).toBeInTheDocument();
     expect(screen.getByText('Meera')).toBeInTheDocument();
     expect(screen.getByText('vip')).toBeInTheDocument();
     expect(await screen.findByText('Lead created from Website')).toBeInTheDocument();
