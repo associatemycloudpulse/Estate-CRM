@@ -11,10 +11,14 @@ export const lookups = {
     { key: 'not_interested', label: 'Not interested' },
   ],
   sources: [
-    { id: 's1', key: 'website', name: 'Website', channel: 'web_form' },
-    { id: 's2', key: 'facebook', name: 'Facebook', channel: 'paid_social' },
+    { id: 's1', key: 'website', name: 'Website', channel: 'web_form', standard: false, detail: { label: 'Landing page or website URL', placeholder: 'https://example.com/launch' }, platforms: [] },
+    { id: 's2', key: 'facebook', name: 'Facebook', channel: 'paid_social', standard: false, detail: null, platforms: [] },
+    { id: 's3', key: 'meta_ads', name: 'Meta Ads', channel: 'paid_social', standard: false, detail: { label: 'Ad or form name', placeholder: 'Optional' }, platforms: ['facebook', 'instagram'] },
+    // WhatsApp and Email are the only sources offered for a new lead.
+    { id: 's5', key: 'whatsapp', name: 'WhatsApp', channel: 'messaging', standard: true, detail: { label: 'Entry details', placeholder: 'e.g. Click-to-WhatsApp ad' }, platforms: [] },
+    { id: 's6', key: 'email', name: 'Email', channel: 'messaging', standard: true, detail: { label: 'Email subject or mailer', placeholder: 'e.g. Diwali offer mailer' }, platforms: [] },
   ],
-  priorities: ['hot', 'warm', 'cold'],
+  priorities: ['hot', 'warm', 'cold', 'not_assessed'],
   assignmentMode: 'manual',
   currency: 'INR',
 };

@@ -119,9 +119,9 @@ describe('LeadDetailPage profile (Part 4)', () => {
     expect(within(card).getByText('Closers')).toBeInTheDocument();
     expect(within(card).getByText(/Admin ·/)).toBeInTheDocument();
     expect(within(card).getByText(/Campaign: Diwali Push/)).toBeInTheDocument();
-    const status = screen.getByRole('heading', { name: 'Status and priority' }).closest('.card');
+    const status = screen.getByRole('heading', { name: 'Status and lead temperature' }).closest('.card');
     expect(within(status).getByText('Stage')).toBeInTheDocument();
-    expect(within(status).getByText('Priority')).toBeInTheDocument();
+    expect(within(status).getByText('Lead temperature')).toBeInTheDocument();
   });
 
   it('summarises follow-ups: next, last contact, pending and overdue', async () => {
@@ -166,7 +166,9 @@ describe('LeadDetailPage profile (Part 4)', () => {
     renderPage({ route: '/leads/l1?edit=1' });
     expect(await screen.findByLabelText(/customer name/i)).toHaveValue('Anita Rao');
     expect(screen.getByRole('button', { name: /save changes/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/^campaign/i)).toHaveValue('Diwali Push');
+    // The campaign is now picked from the acquisition campaigns; an older free-text name is shown, not lost.
+    expect(screen.getByLabelText(/^campaign/i)).toHaveValue('');
+    expect(screen.getByText(/Currently recorded as "Diwali Push"|No active campaigns/)).toBeInTheDocument();
     expect(screen.getByLabelText(/minimum area/i)).toHaveValue('1200');
     // The form takes one property type; a lead saved with several shows the first.
     expect(screen.getByLabelText(/property type/i)).toHaveValue('apartment');

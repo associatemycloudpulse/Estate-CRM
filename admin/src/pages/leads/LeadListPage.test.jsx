@@ -88,7 +88,7 @@ describe('LeadListPage', () => {
     await waitFor(() =>
       expect(leadsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ stageKey: 'contacted', page: 1 })),
     );
-    await userEvent.selectOptions(screen.getByLabelText('Filter by priority'), 'hot');
+    await userEvent.selectOptions(screen.getByLabelText('Filter by lead temperature'), 'hot');
     await waitFor(() =>
       expect(leadsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ priority: 'hot', stageKey: 'contacted' })),
     );
@@ -101,7 +101,7 @@ describe('LeadListPage', () => {
     renderWithProviders(<LeadListPage />);
     await screen.findByText('Anita Rao');
     leadsApi.list.mockResolvedValue({ data: [], meta: meta(0) });
-    await userEvent.selectOptions(screen.getByLabelText('Filter by priority'), 'cold');
+    await userEvent.selectOptions(screen.getByLabelText('Filter by lead temperature'), 'cold');
     expect(await screen.findByText('No leads match your filters')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /clear filters/i }));
     await waitFor(() => expect(leadsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ priority: '' })));
@@ -140,7 +140,7 @@ describe('LeadListPage', () => {
     renderWithProviders(<LeadListPage />);
     await screen.findByText('Anita Rao');
     const table = screen.getByRole('table');
-    for (const heading of ['Lead ID', 'Customer', 'Mobile', 'Email', 'Location', 'Requirement', 'Budget', 'Source', 'Stage', 'Priority', 'Assigned agent', 'Created', 'Last contacted', 'Next follow-up']) {
+    for (const heading of ['Lead ID', 'Customer', 'Mobile', 'Email', 'Location', 'Requirement', 'Budget', 'Source', 'Stage', 'Lead temperature', 'Assigned agent', 'Created', 'Last contacted', 'Next follow-up']) {
       expect(within(table).getByRole('columnheader', { name: new RegExp(heading, 'i') })).toBeInTheDocument();
     }
     expect(within(table).getByText('anita@test.local')).toBeInTheDocument();

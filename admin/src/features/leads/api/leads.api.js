@@ -16,10 +16,12 @@ export const leadsApi = {
   activities: (id, params) => apiRequest(`/leads/${id}/activities${toQueryString(params)}`),
   checkDuplicate: (params) => apiRequest(`/leads/check-duplicate${toQueryString(params)}`),
   userOptions: () => apiRequest('/users/options'),
+  assignmentOptions: () => apiRequest('/leads/assignment-options'),
 
   addNote: (id, body) => apiRequest(`/leads/${id}/notes`, { method: 'POST', body }),
   deleteNote: (id, noteId) => apiRequest(`/leads/${id}/notes/${noteId}`, { method: 'DELETE' }),
   tags: () => apiRequest('/leads/tags'),
+  campaigns: (params) => apiRequest(`/lead-campaigns${toQueryString(params)}`), // acquisition campaigns, not WhatsApp / email broadcasts
 
   duplicates: (id) => apiRequest(`/leads/${id}/duplicates`),
   dismissDuplicate: (id) => apiRequest(`/leads/${id}/duplicates/dismiss`, { method: 'POST' }),

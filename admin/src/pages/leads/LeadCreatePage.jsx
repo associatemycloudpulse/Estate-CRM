@@ -4,10 +4,11 @@ import { Button, ErrorState, LoadingSkeleton, PageHeader } from '@/components/ui
 import { ROUTES, leadDetailPath } from '@/constants/routePaths';
 import { LeadForm, leadPayload } from '@/features/leads/components/LeadForm';
 import { leadsApi } from '@/features/leads/api/leads.api';
-import { useCreateLead, useUserOptions } from '@/features/leads/hooks/useLeads';
+import { useAssignmentOptions, useCreateLead } from '@/features/leads/hooks/useLeads';
 import { useLookups } from '@/features/settings/hooks/useSettings';
 import { can } from '@/lib/permissions/can';
 import { useAuthStore } from '@/store/auth.store';
+import { allowNextNavigation } from '@/store/unsaved.store';
 
 /** New lead. The phone is checked for duplicates when the field loses focus; a duplicate warns but never blocks saving. */
 export function LeadCreatePage() {
@@ -15,7 +16,7 @@ export function LeadCreatePage() {
   const permissions = useAuthStore((s) => s.permissions);
   const canAssign = can(permissions, 'lead:assign');
   const lookups = useLookups();
-  const owners = useUserOptions(canAssign);
+  const assignment = useAssignmentOptions(canAssign);
   const createLead = useCreateLead();
   const [duplicate, setDuplicate] = useState(null);
   const lastChecked = useRef('');
@@ -34,6 +35,7 @@ export function LeadCreatePage() {
 
   async function handleSubmit(values) {
     const res = await createLead.mutateAsync(leadPayload(values, 'create'));
+    allowNextNavigation(); // saved: leaving this page now needs no "unsaved changes" question
     navigate(leadDetailPath(res.data.id), { state: { created: true, warnings: res.warnings } });
   }
 
@@ -62,7 +64,7 @@ export function LeadCreatePage() {
     <div className="crm-stack crm-stack--lg">
       <PageHeader
         title="Create lead"
-        subtitle="Add a new enquiry manually."
+        subtitle="Add a new enquiry manually. It starts in the first pipeline stage, recorded under your name."
         actions={
           <Button as={Link} to={ROUTES.leads}>
             Back to leads
@@ -72,7 +74,7 @@ export function LeadCreatePage() {
       <LeadForm
         mode="create"
         lookups={lookups.data.data}
-        owners={canAssign ? (owners.data?.data ?? []) : undefined}
+        assignment={canAssign ? (assignment.data?.data ?? { teams: [], agents: [] }) : undefined}
         onSubmit={handleSubmit}
         onCancel={() => navigate(ROUTES.leads)}
         onPhoneBlur={checkDuplicate}

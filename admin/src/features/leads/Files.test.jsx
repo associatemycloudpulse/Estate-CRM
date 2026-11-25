@@ -231,7 +231,7 @@ describe('Lead export (Part 9)', () => {
     downloadFile.mockResolvedValue('leads.csv');
     renderWithProviders(<LeadListPage />);
     await screen.findByText('Anita Rao');
-    await userEvent.selectOptions(screen.getByLabelText('Filter by priority'), 'hot');
+    await userEvent.selectOptions(screen.getByLabelText('Filter by lead temperature'), 'hot');
     await screen.findByText('Anita Rao');
     await userEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
     await waitFor(() => expect(downloadFile).toHaveBeenCalledTimes(1));

@@ -19,6 +19,7 @@ export const STATUS_PRESETS = {
     hot: { label: 'Hot', tone: 'danger' },
     warm: { label: 'Warm', tone: 'warning' },
     cold: { label: 'Cold', tone: 'info' },
+    not_assessed: { label: 'Not assessed', tone: 'neutral' },
   },
   followUp: {
     pending: { label: 'Pending', tone: 'info' },

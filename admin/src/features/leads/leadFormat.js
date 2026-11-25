@@ -166,3 +166,27 @@ export function formatDuration(ms) {
 export function stageColor(stages, key) {
   return stages?.find((s) => s.key === key)?.color ?? null;
 }
+
+const BHK = ['1 BHK', '2 BHK', '3 BHK', '4 BHK', '5+ BHK'];
+
+/**
+ * Preferred configurations for each property type (keys are the fixed property-type keys; the company only relabels them).
+ * A type missing here, or "other", has no configuration to choose.
+ */
+export const CONFIGURATIONS_BY_TYPE = {
+  apartment: ['Studio', '1 RK', ...BHK],
+  villa: BHK, // independent house / villa
+  plot: ['Residential Plot', 'Commercial Plot', 'Agricultural Land'],
+  commercial: ['Office Space', 'Retail Shop', 'Showroom', 'Warehouse'],
+  office: ['Office Space'],
+  shop: ['Retail Shop', 'Showroom'],
+};
+
+/** The configurations to offer for a property type (empty when none apply). */
+export const configurationsFor = (propertyType) => CONFIGURATIONS_BY_TYPE[propertyType] ?? [];
+
+/** Social platforms behind a Meta Ads lead. */
+export const PLATFORMS = [
+  ['facebook', 'Facebook'],
+  ['instagram', 'Instagram'],
+];

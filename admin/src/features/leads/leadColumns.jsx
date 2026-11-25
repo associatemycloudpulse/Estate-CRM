@@ -65,7 +65,7 @@ export const LEAD_COLUMNS = [
   },
   {
     key: 'priority',
-    label: 'Priority',
+    label: 'Lead temperature',
     defaultVisible: true,
     render: (lead) => <StatusBadge domain="leadPriority" value={lead.priority} size="sm" />,
   },

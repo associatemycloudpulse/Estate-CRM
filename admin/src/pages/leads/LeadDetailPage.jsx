@@ -279,7 +279,7 @@ export function LeadDetailPage() {
     if (priority === l.priority) return;
     try {
       await updateLead.mutateAsync({ id: l.id, body: { priority } });
-      show('Priority updated.');
+      show('Lead temperature updated.');
     } catch (error) {
       show(error.message, 'danger');
     }
@@ -457,7 +457,7 @@ export function LeadDetailPage() {
 
           <div ref={pinSidebar} className="crm-col-lg-4 crm-stack crm-stack--lg crm-lead-detail__aside">
             <Card body>
-              <h2 className="crm-card-title crm-card-title--spaced">Status and priority</h2>
+              <h2 className="crm-card-title crm-card-title--spaced">Status and lead temperature</h2>
               <dl className="crm-lead-meta">
                 <MetaRow
                   label="Stage"
@@ -472,13 +472,13 @@ export function LeadDetailPage() {
                   <StageBadge stageKey={l.stageKey} category={l.stageCategory} stages={lk.stages} />
                 </MetaRow>
                 <MetaRow
-                  label="Priority"
+                  label="Lead temperature"
                   actions={
                     canUpdate && !archived ? (
                       <Form.Select
                         size="sm"
                         className="crm-lead-meta__priority"
-                        aria-label="Change priority"
+                        aria-label="Change lead temperature"
                         value={l.priority}
                         disabled={updateLead.isPending}
                         onChange={(e) => handlePriority(e.target.value)}
@@ -486,6 +486,7 @@ export function LeadDetailPage() {
                         <option value="hot">Hot</option>
                         <option value="warm">Warm</option>
                         <option value="cold">Cold</option>
+                        <option value="not_assessed">Not assessed</option>
                       </Form.Select>
                     ) : null
                   }

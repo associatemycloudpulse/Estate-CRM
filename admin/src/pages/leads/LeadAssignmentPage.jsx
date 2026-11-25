@@ -108,7 +108,7 @@ export function LeadAssignmentPage() {
                 <th scope="col">ID</th>
                 <th scope="col">Lead</th>
                 <th scope="col">Source</th>
-                <th scope="col">Priority</th>
+                <th scope="col">Temperature</th>
                 <th scope="col">Waiting since</th>
                 <th scope="col" className="crm-queue__assign">
                   Assign

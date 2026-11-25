@@ -1,14 +1,19 @@
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { useUnsavedChanges } from '@/store/unsaved.store';
 import Form from 'react-bootstrap/Form';
 import { STATUS_PRESETS } from '@/components/ui/StatusBadge';
 import { Button, FormField } from '@/components/ui';
 import { CustomFieldInputs } from '@/features/leads/components/CustomFieldInputs';
+import { TagInput } from '@/features/leads/components/TagInput';
+import { useLeadCampaigns, useTagSuggestions } from '@/features/leads/hooks/useLeads';
 import { offered } from '@/features/settings/crmOptions';
 import {
   COUNTRY_CODES,
+  PLATFORMS,
   PROPERTY_TYPES,
   PURPOSES,
   TIMELINES,
+  configurationsFor,
   fromMinor,
   joinPhone,
   splitPhone,
@@ -18,7 +23,8 @@ import { fieldErrorsFromApi } from '@/lib/api/query';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phoneOk = (v) => v.replace(/\D/g, '').length >= 8 && /^[+\d][\d\s()-]*$/.test(v.trim());
-const CONFIGURATIONS = ['Studio', '1 RK', '1 BHK', '2 BHK', '3 BHK', '4 BHK', '5+ BHK'];
+// Lead temperature choices, hottest first. Labels come from STATUS_PRESETS so a company's own wording is used.
+const TEMPERATURES = ['hot', 'warm', 'cold', 'not_assessed'];
 
 const listFrom = (text) => text.split(',').map((t) => t.trim()).filter(Boolean);
 const numberOrNull = (v) => (v === '' ? null : Number(String(v).replace(/,/g, '')));
@@ -53,14 +59,16 @@ export function emptyLeadValues(lead) {
     timeline: r?.timeline ?? '',
     requirementNotes: r?.notes ?? '',
     sourceId: lead?.sourceId ?? '',
+    sourcePlatform: lead?.sourcePlatform ?? '',
     sourceDetail: lead?.sourceDetail ?? '',
-    campaignName: lead?.campaignName ?? '',
-    stageKey: '',
-    priority: lead?.priority ?? 'warm',
+    campaignId: lead?.campaignId ?? '',
+    campaignName: lead?.campaignName ?? '', // older leads carry only a name; it is kept until a campaign is picked
+    campaignWasLinked: Boolean(lead?.campaignId),
+    priority: lead?.priority ?? 'not_assessed', // lead temperature
     ownerId: '',
     teamId: '',
+    tags: [],
     notes: '',
-    tags: (lead?.tags ?? []).join(', '),
     custom: { ...(lead?.customFields ?? {}) },
   };
 }
@@ -98,9 +106,8 @@ export function leadPayload(values, mode) {
     name: values.name.trim(),
     sourceId: values.sourceId,
     sourceDetail: text(values.sourceDetail),
-    campaignName: text(values.campaignName),
+    sourcePlatform: values.sourcePlatform || blank,
     priority: values.priority,
-    tags: listFrom(values.tags),
     // Blank values are sent when editing so a field can be cleared; on create they are simply left out.
     customFields: Object.keys(values.custom ?? {}).length ? values.custom : undefined,
     location: { city: text(values.city), locality: text(values.locality), preferredLocations: preferred },
@@ -117,15 +124,23 @@ export function leadPayload(values, mode) {
       notes: text(values.requirementNotes),
     },
   };
+  // A chosen campaign wins (the server stores its name too). With none chosen, an older lead keeps its free-text name
+  // unless it was linked to a campaign that has just been cleared.
+  if (values.campaignId) payload.campaignId = values.campaignId;
+  else if (mode === 'edit') {
+    payload.campaignId = values.campaignWasLinked ? null : undefined;
+    payload.campaignName = values.campaignWasLinked ? null : text(values.campaignName);
+  }
   if (!values.masked) {
     payload.phone = fullPhone(values);
     payload.altPhone = text(joinPhone(values.altPhoneCode, values.altPhone));
     payload.email = text(values.email);
   }
   if (mode === 'create') {
+    // The server re-checks all of this; the stage, creator and time are never sent.
     if (values.ownerId) payload.ownerId = values.ownerId;
-    if (values.teamId && !values.ownerId) payload.teamId = values.teamId;
-    if (values.stageKey) payload.stageKey = values.stageKey;
+    if (values.teamId) payload.teamId = values.teamId;
+    if (values.tags?.length) payload.tags = values.tags;
     if (values.notes.trim()) payload.notes = values.notes.trim();
   }
   return payload;
@@ -158,31 +173,86 @@ function PhoneField({ label, codeLabel, code, number, onCode, onNumber, onBlur, 
   );
 }
 
+const agentLabel = (a) => `${a.name}${a.designation ? ` – ${a.designation}` : ''}${a.teamName ? ` · ${a.teamName}` : ''}${a.available ? '' : ' (unavailable)'}`;
+
 /**
- * Shared create / edit form in three sections: contact, property requirements, lead information.
- * `lookups` supplies sources, stages and teams; `owners` (optional) enables the agent picker.
+ * Shared create / edit form in five sections: customer, property requirements, source & tracking, assignment &
+ * classification, and (create only) the first internal note.
+ * `lookups` supplies sources and custom fields. The stage is not asked: a new lead starts in the pipeline's first open
+ * stage, the creator and time are the signed-in user and now. `assignment` ({ teams, agents }, optional) turns on the team
+ * and agent pickers: the agent list follows the team, and choosing an agent fills in their team.
  * `onSubmit(values)` returns a promise; a thrown ApiError is mapped to the fields.
  */
-export function LeadForm({ mode, lead, lookups, owners, onSubmit, onCancel, submitText, onPhoneBlur, duplicateNotice }) {
+export function LeadForm({ mode, lead, lookups, assignment, onSubmit, onCancel, submitText, onPhoneBlur, duplicateNotice }) {
   const [values, setValues] = useState(() => emptyLeadValues(lead));
   const [errors, setErrors] = useState({});
+  const [initialJson] = useState(() => JSON.stringify(emptyLeadValues(lead)));
+  useUnsavedChanges(JSON.stringify(values) !== initialJson);
   const [saving, setSaving] = useState(false);
-  const set = (key) => (event) => setValues((v) => ({ ...v, [key]: event.target.value }));
-  const openStages = (lookups.stages ?? []).filter((s) => s.category === 'open');
-  const teams = lookups.teams ?? [];
+  const submitting = useRef(false); // blocks a second submit before the first has re-rendered the form as disabled
   const create = mode === 'create';
+  const set = (key) => (event) => setValues((v) => ({ ...v, [key]: event.target.value }));
+
+  const tagSuggestions = useTagSuggestions(create);
+  const campaigns = useLeadCampaigns(values.sourceId);
+
+  // New leads choose from the standard sources; an older lead may still sit on a legacy one, which stays selectable for it.
+  const sources = useMemo(
+    () => (lookups.sources ?? []).filter((s) => s.standard !== false || s.id === lead?.sourceId),
+    [lookups.sources, lead?.sourceId],
+  );
+  const source = sources.find((s) => s.id === values.sourceId);
+  const platforms = source?.platforms?.length ? PLATFORMS.filter(([key]) => source.platforms.includes(key)) : [];
+  const detail = source ? (source.detail ?? (source.standard === false ? { label: 'Source details', placeholder: '' } : null)) : null;
+  const campaignList = campaigns.data?.data ?? [];
+
+  const configurations = configurationsFor(values.propertyType);
+  const configurationOptions = values.configuration && !configurations.includes(values.configuration) && !create ? [...configurations, values.configuration] : configurations;
+
+  const teams = assignment?.teams ?? [];
+  const agents = assignment?.agents ?? [];
+  const agentsOfTeam = values.teamId ? agents.filter((a) => a.teamId === values.teamId) : agents;
+
+  function changePropertyType(event) {
+    const propertyType = event.target.value;
+    // A configuration that belongs to another property type is dropped, never carried over silently.
+    setValues((v) => ({ ...v, propertyType, configuration: configurationsFor(propertyType).includes(v.configuration) ? v.configuration : '' }));
+  }
+
+  function changeSource(event) {
+    // Platform, details and campaign belong to one source; a new source starts them afresh.
+    setValues((v) => ({ ...v, sourceId: event.target.value, sourcePlatform: '', sourceDetail: '', campaignId: '' }));
+  }
+
+  function changeTeam(event) {
+    const teamId = event.target.value;
+    setValues((v) => {
+      const owner = agents.find((a) => a.id === v.ownerId);
+      return { ...v, teamId, ownerId: owner && teamId && owner.teamId !== teamId ? '' : v.ownerId };
+    });
+  }
+
+  function changeAgent(event) {
+    const ownerId = event.target.value;
+    const agent = agents.find((a) => a.id === ownerId);
+    // The agent decides the team: choosing one fills it in (an agent without a team clears it).
+    setValues((v) => ({ ...v, ownerId, teamId: agent ? (agent.teamId ?? '') : v.teamId }));
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (submitting.current) return;
     const found = validateLeadValues(values);
     setErrors(found);
     if (Object.keys(found).length) return;
+    submitting.current = true;
     setSaving(true);
     try {
       await onSubmit(values);
     } catch (error) {
       setErrors(fieldErrorsFromApi(error));
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   }
@@ -196,10 +266,10 @@ export function LeadForm({ mode, lead, lookups, owners, onSubmit, onCancel, subm
       ) : null}
 
       <fieldset disabled={saving} className="crm-form-grid">
-        <legend className="crm-legend">Contact details</legend>
+        <legend className="crm-legend">Customer information</legend>
         <div className="crm-span-6">
           <FormField label="Customer name" required error={errors.name} className="crm-form-field--flush">
-            <Form.Control value={values.name} onChange={set('name')} autoComplete="off" />
+            <Form.Control value={values.name} onChange={set('name')} autoComplete="off" placeholder="Full name" />
           </FormField>
         </div>
         <div className="crm-span-6">
@@ -231,24 +301,24 @@ export function LeadForm({ mode, lead, lookups, owners, onSubmit, onCancel, subm
         </div>
         <div className="crm-span-6">
           <FormField label="Email" optional error={errors.email} className="crm-form-field--flush">
-            <Form.Control type="email" value={values.email} onChange={set('email')} />
+            <Form.Control type="email" value={values.email} onChange={set('email')} placeholder="name@example.com" />
           </FormField>
         </div>
         <div className="crm-span-6">
           <FormField label="City" optional className="crm-form-field--flush">
-            <Form.Control value={values.city} onChange={set('city')} />
+            <Form.Control value={values.city} onChange={set('city')} placeholder="e.g. Pune" />
           </FormField>
         </div>
         <div className="crm-span-6">
           <FormField label="Area / locality" optional className="crm-form-field--flush">
-            <Form.Control value={values.locality} onChange={set('locality')} />
+            <Form.Control value={values.locality} onChange={set('locality')} placeholder="e.g. Wakad" />
           </FormField>
         </div>
       </fieldset>
 
       <fieldset disabled={saving} className="crm-form-grid">
         <legend className="crm-legend">Property requirements</legend>
-        <div className="crm-span-4">
+        <div className="crm-span-6">
           <FormField label="Purpose" optional className="crm-form-field--flush">
             <Form.Select value={values.purpose} onChange={set('purpose')}>
               <option value="">Not specified</option>
@@ -260,13 +330,42 @@ export function LeadForm({ mode, lead, lookups, owners, onSubmit, onCancel, subm
             </Form.Select>
           </FormField>
         </div>
-        <div className="crm-span-4">
+        <div className="crm-span-6">
           <FormField label="Property type" optional className="crm-form-field--flush">
-            <Form.Select value={values.propertyType} onChange={set('propertyType')}>
+            <Form.Select value={values.propertyType} onChange={changePropertyType}>
               <option value="">Not specified</option>
               {offered(PROPERTY_TYPES, 'property', values.propertyType).map(([value, text]) => (
                 <option key={value} value={value}>
                   {text}
+                </option>
+              ))}
+            </Form.Select>
+          </FormField>
+        </div>
+        <div className="crm-span-6">
+          <FormField
+            label="Preferred configuration"
+            optional
+            help={!configurationOptions.length ? (values.propertyType ? 'No configurations for this property type.' : 'Choose a property type first.') : undefined}
+            className="crm-form-field--flush"
+          >
+            <Form.Select value={values.configuration} onChange={set('configuration')} disabled={!configurationOptions.length}>
+              <option value="">Not specified</option>
+              {configurationOptions.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </Form.Select>
+          </FormField>
+        </div>
+        <div className="crm-span-6">
+          <FormField label="Buying timeline" optional className="crm-form-field--flush">
+            <Form.Select value={values.timeline} onChange={set('timeline')}>
+              <option value="">Not specified</option>
+              {TIMELINES.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
                 </option>
               ))}
             </Form.Select>
@@ -285,62 +384,38 @@ export function LeadForm({ mode, lead, lookups, owners, onSubmit, onCancel, subm
         </div>
         <div className="crm-span-6">
           <FormField label={`Minimum budget (${lookups.currency})`} optional error={errors['requirement.budgetMinMinor']} className="crm-form-field--flush">
-            <Form.Control value={values.budgetMin} onChange={set('budgetMin')} inputMode="decimal" />
+            <Form.Control value={values.budgetMin} onChange={set('budgetMin')} inputMode="decimal" placeholder="e.g. 5000000" />
           </FormField>
         </div>
         <div className="crm-span-6">
           <FormField label={`Maximum budget (${lookups.currency})`} optional error={errors['requirement.budgetMaxMinor']} className="crm-form-field--flush">
-            <Form.Control value={values.budgetMax} onChange={set('budgetMax')} inputMode="decimal" />
+            <Form.Control value={values.budgetMax} onChange={set('budgetMax')} inputMode="decimal" placeholder="e.g. 8000000" />
           </FormField>
         </div>
-        <div className="crm-span-4">
-          <FormField label="Preferred configuration" optional className="crm-form-field--flush">
-            <Form.Select value={values.configuration} onChange={set('configuration')}>
-              <option value="">Not specified</option>
-              {CONFIGURATIONS.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </Form.Select>
-          </FormField>
-        </div>
-        <div className="crm-span-4">
+        <div className="crm-span-6">
           <FormField label="Minimum area (sq ft)" optional error={errors['requirement.minAreaSqFt']} className="crm-form-field--flush">
             <Form.Control value={values.areaMin} onChange={set('areaMin')} inputMode="decimal" />
           </FormField>
         </div>
-        <div className="crm-span-4">
+        <div className="crm-span-6">
           <FormField label="Maximum area (sq ft)" optional error={errors['requirement.maxAreaSqFt']} className="crm-form-field--flush">
             <Form.Control value={values.areaMax} onChange={set('areaMax')} inputMode="decimal" />
           </FormField>
         </div>
-        <div className="crm-span-6">
-          <FormField label="Buying timeline" optional className="crm-form-field--flush">
-            <Form.Select value={values.timeline} onChange={set('timeline')}>
-              <option value="">Not specified</option>
-              {TIMELINES.map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </Form.Select>
-          </FormField>
-        </div>
         <div className="crm-span-12">
-          <FormField label="Additional requirements" optional error={errors['requirement.notes']} className="crm-form-field--flush">
+          <FormField label="Additional requirements" optional error={errors['requirement.notes']} help="What the customer wants from the property. Team notes go under Internal note." className="crm-form-field--flush">
             <Form.Control as="textarea" rows={3} value={values.requirementNotes} onChange={set('requirementNotes')} />
           </FormField>
         </div>
       </fieldset>
 
       <fieldset disabled={saving} className="crm-form-grid">
-        <legend className="crm-legend">Lead information</legend>
-        <div className="crm-span-4">
+        <legend className="crm-legend">Lead source &amp; tracking</legend>
+        <div className="crm-span-6">
           <FormField label="Lead source" required error={errors.sourceId} className="crm-form-field--flush">
-            <Form.Select value={values.sourceId} onChange={set('sourceId')}>
+            <Form.Select value={values.sourceId} onChange={changeSource}>
               <option value="">Select a source…</option>
-              {lookups.sources.map((s) => (
+              {sources.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>
@@ -348,34 +423,107 @@ export function LeadForm({ mode, lead, lookups, owners, onSubmit, onCancel, subm
             </Form.Select>
           </FormField>
         </div>
-        <div className="crm-span-4">
-          <FormField label="Source details" optional className="crm-form-field--flush">
-            <Form.Control value={values.sourceDetail} onChange={set('sourceDetail')} placeholder="Portal or referrer name" />
-          </FormField>
-        </div>
-        <div className="crm-span-4">
-          <FormField label="Campaign" optional className="crm-form-field--flush">
-            <Form.Control value={values.campaignName} onChange={set('campaignName')} placeholder="e.g. Diwali launch" />
-          </FormField>
-        </div>
-        {create ? (
-          <div className="crm-span-4">
-            <FormField label="Lead stage" className="crm-form-field--flush">
-              <Form.Select value={values.stageKey} onChange={set('stageKey')}>
-                <option value="">Default (first stage)</option>
-                {openStages.map((s) => (
-                  <option key={s.key} value={s.key}>
-                    {s.name}
+        {platforms.length ? (
+          <div className="crm-span-6">
+            <FormField label="Platform" optional error={errors.sourcePlatform} className="crm-form-field--flush">
+              <Form.Select value={values.sourcePlatform} onChange={set('sourcePlatform')}>
+                <option value="">Not specified</option>
+                {platforms.map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
                   </option>
                 ))}
               </Form.Select>
             </FormField>
           </div>
         ) : null}
-        <div className="crm-span-4">
-          <FormField label="Priority" className="crm-form-field--flush">
+        {detail ? (
+          <div className="crm-span-6">
+            <FormField label={detail.label} optional error={errors.sourceDetail} className="crm-form-field--flush">
+              <Form.Control value={values.sourceDetail} onChange={set('sourceDetail')} placeholder={detail.placeholder} />
+            </FormField>
+          </div>
+        ) : null}
+        <div className="crm-span-6">
+          <FormField
+            label="Campaign"
+            optional
+            help={
+              values.campaignName && !values.campaignId
+                ? `Currently recorded as "${values.campaignName}".`
+                : !values.sourceId
+                  ? 'Choose a lead source to see its campaigns.'
+                  : !campaigns.isLoading && !campaignList.length
+                    ? 'No active campaigns for this source.'
+                    : undefined
+            }
+            error={errors.campaignId}
+            className="crm-form-field--flush"
+          >
+            <Form.Select value={values.campaignId} onChange={set('campaignId')} disabled={!values.sourceId || !campaignList.length}>
+              <option value="">No campaign</option>
+              {campaignList.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </Form.Select>
+          </FormField>
+        </div>
+      </fieldset>
+
+      <fieldset disabled={saving} className="crm-form-grid">
+        <legend className="crm-legend">Assignment &amp; classification</legend>
+        {assignment ? (
+          <>
+            <div className="crm-span-6">
+              <FormField
+                label="Assigned team"
+                optional
+                help={values.teamId && !values.ownerId ? 'The lead waits in this team’s queue until someone takes it.' : undefined}
+                error={errors.teamId}
+                className="crm-form-field--flush"
+              >
+                <Form.Select value={values.teamId} onChange={changeTeam}>
+                  <option value="">Unassigned</option>
+                  {teams.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </Form.Select>
+              </FormField>
+            </div>
+            <div className="crm-span-6">
+              <FormField
+                label="Assigned agent"
+                optional
+                help={
+                  values.teamId && !agentsOfTeam.length
+                    ? 'No eligible agents in this team.'
+                    : !values.teamId && !values.ownerId
+                      ? 'Leave team and agent empty to put the lead in the unassigned queue.'
+                      : undefined
+                }
+                error={errors.ownerId}
+                className="crm-form-field--flush"
+              >
+                <Form.Select value={values.ownerId} onChange={changeAgent}>
+                  <option value="">Unassigned</option>
+                  {agentsOfTeam.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {agentLabel(a)}
+                    </option>
+                  ))}
+                </Form.Select>
+              </FormField>
+            </div>
+          </>
+        ) : null}
+        <div className="crm-span-6">
+          <FormField label="Lead temperature" help="How interested the customer is. Leave as Not assessed until you have spoken to them." className="crm-form-field--flush">
             <Form.Select value={values.priority} onChange={set('priority')}>
-              {['hot', 'warm', 'cold'].map((p) => (
+              {TEMPERATURES.map((p) => (
                 <option key={p} value={p}>
                   {STATUS_PRESETS.leadPriority[p].label}
                 </option>
@@ -383,53 +531,26 @@ export function LeadForm({ mode, lead, lookups, owners, onSubmit, onCancel, subm
             </Form.Select>
           </FormField>
         </div>
-        {create && owners ? (
-          <div className="crm-span-4">
-            <FormField label="Assigned agent" optional help="Leave empty to put the lead in the unassigned queue." className="crm-form-field--flush">
-              <Form.Select value={values.ownerId} onChange={set('ownerId')}>
-                <option value="">Unassigned</option>
-                {owners.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name}
-                  </option>
-                ))}
-              </Form.Select>
-            </FormField>
-          </div>
-        ) : null}
-        {create && owners && teams.length ? (
-          <div className="crm-span-4">
-            <FormField
-              label="Assigned team"
-              optional
-              help={values.ownerId ? 'The agent’s own team is used when an agent is chosen.' : undefined}
-              className="crm-form-field--flush"
-            >
-              <Form.Select value={values.teamId} onChange={set('teamId')} disabled={Boolean(values.ownerId)}>
-                <option value="">No team</option>
-                {teams.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </Form.Select>
-            </FormField>
-          </div>
-        ) : null}
-        <div className="crm-span-6">
-          <FormField label="Tags" optional help="Separate with commas." className="crm-form-field--flush">
-            <Form.Control value={values.tags} onChange={set('tags')} />
-          </FormField>
-        </div>
-        <CustomFieldInputs fields={lookups.customFields} values={values.custom} errors={errors} onChange={(custom) => setValues((v) => ({ ...v, custom }))} />
         {create ? (
-          <div className="crm-span-12">
-            <FormField label="Notes" optional help="Saved as the first note on the lead timeline, visible to the team." className="crm-form-field--flush">
-              <Form.Control as="textarea" rows={3} value={values.notes} onChange={set('notes')} />
+          <div className="crm-span-6">
+            <FormField label="Tags" optional help="Pick an existing tag or type a new one and press Enter." className="crm-form-field--flush">
+              <TagInput value={values.tags} onChange={(tags) => setValues((v) => ({ ...v, tags }))} suggestions={tagSuggestions.data?.data ?? []} disabled={saving} />
             </FormField>
           </div>
         ) : null}
+        <CustomFieldInputs fields={lookups.customFields} values={values.custom} errors={errors} onChange={(custom) => setValues((v) => ({ ...v, custom }))} />
       </fieldset>
+
+      {create ? (
+        <fieldset disabled={saving} className="crm-form-grid">
+          <legend className="crm-legend">Internal notes</legend>
+          <div className="crm-span-12">
+            <FormField label="Internal note" optional help="Saved on the lead timeline with your name and the time. Only CRM staff can see it, never the customer." className="crm-form-field--flush">
+              <Form.Control as="textarea" rows={3} value={values.notes} onChange={set('notes')} placeholder="Anything the team should know about this lead" />
+            </FormField>
+          </div>
+        </fieldset>
+      ) : null}
 
       <div className="crm-cluster">
         <Button type="submit" variant="primary" loading={saving}>
