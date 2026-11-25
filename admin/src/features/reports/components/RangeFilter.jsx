@@ -44,7 +44,7 @@ export function RangeFilter({ value, onChange }) {
         </Form.Group>
         <div className="crm-cluster">
           {PRESETS.map(([days, label]) => (
-            <Button key={days} size="sm" onClick={() => onChange(lastDays(days))}>
+            <Button key={days} onClick={() => onChange(lastDays(days))}>
               {label}
             </Button>
           ))}
