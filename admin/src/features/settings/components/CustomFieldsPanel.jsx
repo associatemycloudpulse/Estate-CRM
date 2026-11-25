@@ -69,6 +69,7 @@ function Editor({ fields, canManage }) {
         <div className="crm-form-actions">
           <Button className="me-auto" icon={<PlusLg aria-hidden />} onClick={() => setRows((r) => [...r, { label: '', type: 'text', required: false, active: true, optionsText: '', isNew: true }])} disabled={rows.length >= 30}>Add field</Button>
           <Button variant="primary" onClick={submit} loading={save.isPending} disabled={!dirty}>Save fields</Button>
+          <Button onClick={() => { setRows(toRows(fields)); setError(''); }} disabled={save.isPending || !dirty}>Cancel</Button>
         </div>
       ) : null}
     </Card>

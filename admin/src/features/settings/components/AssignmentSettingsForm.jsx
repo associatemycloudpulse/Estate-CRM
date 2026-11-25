@@ -14,7 +14,7 @@ const intIn = (value, min, max) => {
 /** Lead assignment, follow-up defaults and booking hold settings. */
 export function AssignmentSettingsForm({ settings, canManage, onSave }) {
   const { assignment, followUp, booking } = settings;
-  const [values, setValues] = useState({
+  const toValues = () => ({
     mode: assignment.mode,
     responseTargetMinutes: String(assignment.responseTargetMinutes),
     acceptanceRequired: assignment.acceptanceRequired,
@@ -26,7 +26,13 @@ export function AssignmentSettingsForm({ settings, canManage, onSave }) {
     holdHours: String(booking.reservationHoldHours),
     discountPercent: String(booking.discountApprovalThresholdPercent),
   });
+  const [values, setValues] = useState(toValues);
   const [errors, setErrors] = useState({});
+  const dirty = JSON.stringify(values) !== JSON.stringify(toValues());
+  function handleCancel() {
+    setValues(toValues());
+    setErrors({});
+  }
   const [saving, setSaving] = useState(false);
   const set = (key) => (event) =>
     setValues((v) => ({ ...v, [key]: event.target.type === 'checkbox' ? event.target.checked : event.target.value }));
@@ -147,6 +153,9 @@ export function AssignmentSettingsForm({ settings, canManage, onSave }) {
           <div className="crm-mt-4 crm-form-actions">
             <Button type="submit" variant="primary" loading={saving}>
               Save changes
+            </Button>
+            <Button onClick={handleCancel} disabled={saving || !dirty}>
+              Cancel
             </Button>
           </div>
         ) : null}

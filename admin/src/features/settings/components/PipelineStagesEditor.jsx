@@ -334,6 +334,9 @@ export function PipelineStagesEditor({ stages, canManage, onSave, onDelete }) {
           <Button variant="primary" onClick={handleSave} loading={saving} disabled={!dirty}>
             Save pipeline
           </Button>
+          <Button onClick={() => { setRows(stages.map((s) => ({ ...s }))); setErrors({}); }} disabled={saving || !dirty}>
+            Cancel
+          </Button>
         </div>
       ) : null}
 
