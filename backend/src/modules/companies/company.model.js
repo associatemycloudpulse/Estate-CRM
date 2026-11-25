@@ -36,6 +36,8 @@ const companySchema = new mongoose.Schema(
       auditRetentionDays: { type: Number, default: null, min: 90, max: 3650 }, // null = audit entries are kept forever
       maxFileMb: { type: Number, default: null, min: 1, max: 25 }, // largest single upload; null = the built-in limit of each file kind
       storageQuotaMb: { type: Number, default: null, min: 10, max: 10_000_000 }, // total file storage; null = no quota
+      // Super Admin is a system-level role, not a sales desk: manual lead entry / import is off unless this emergency switch is on.
+      superAdminLeadEntry: { type: Boolean, default: false },
       deletedFileRetentionDays: { type: Number, default: null, min: 1, max: 365 }, // how long a deleted file stays recoverable before it is erased; null = 30
     },
   },

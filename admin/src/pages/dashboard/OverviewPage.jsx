@@ -23,7 +23,7 @@ import { apiParams, pipelineFunnel, readFilters } from '@/features/dashboard/das
 import { useDashboardOverview, useDashboardSections } from '@/features/dashboard/hooks/useDashboard';
 import { useUserOptions } from '@/features/leads/hooks/useLeads';
 import { useLookups } from '@/features/settings/hooks/useSettings';
-import { can, canAny } from '@/lib/permissions/can';
+import { can, canAny, leadEntryBlocked } from '@/lib/permissions/can';
 import { useAuthStore } from '@/store/auth.store';
 import './OverviewPage.css';
 
@@ -41,6 +41,7 @@ const cap = (text) => text[0].toUpperCase() + text.slice(1);
 export function OverviewPage() {
   const user = useAuthStore((s) => s.user);
   const permissions = useAuthStore((s) => s.permissions);
+  const access = useAuthStore((s) => s.access);
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(() => readFilters(searchParams), [searchParams]);
   const params = useMemo(() => apiParams(filters), [filters]);
@@ -90,7 +91,7 @@ export function OverviewPage() {
       subtitle={subtitle}
       actions={
         <>
-          {can(permissions, 'lead:create') ? (
+          {can(permissions, 'lead:create') && !leadEntryBlocked(user?.roleKey, access) ? (
             <Button as={Link} to={ROUTES.leadCreate} variant="primary" icon={<PlusLg aria-hidden />}>
               Add lead
             </Button>

@@ -394,3 +394,33 @@ describe('Super Admin protection in roles and users', () => {
     expect(onlyAdmin.body.code).toBe('LAST_ADMIN');
   });
 });
+
+describe('Super Admin lead entry (emergency switch)', () => {
+  const setSwitch = (on) => api('patch', '/super-admin/company', superToken).send({ controls: { superAdminLeadEntry: on } });
+
+  it('refuses manual lead creation and import for the Super Admin by default, but not for Admin', async () => {
+    const create = await api('post', '/leads', superToken).send({});
+    expect(create.status).toBe(403);
+    expect(create.body.code).toBe('SUPER_ADMIN_LEAD_ENTRY_OFF');
+    const imp = await api('post', '/leads/import', superToken).send({});
+    expect(imp.body.code).toBe('SUPER_ADMIN_LEAD_ENTRY_OFF');
+    expect((await api('post', '/leads', adminToken).send({})).body.code).not.toBe('SUPER_ADMIN_LEAD_ENTRY_OFF');
+  });
+
+  it('keeps every system-level lead view available to the Super Admin', async () => {
+    for (const path of ['/leads', '/audit-logs']) expect((await api('get', path, superToken)).status).toBe(200);
+  });
+
+  it('lets the Super Admin enter leads once the switch is on, and tells the browser', async () => {
+    expect((await setSwitch(true)).body.data.controls.superAdminLeadEntry).toBe(true);
+    const create = await api('post', '/leads', superToken).send({});
+    expect(create.body.code).not.toBe('SUPER_ADMIN_LEAD_ENTRY_OFF');
+    expect((await setSwitch(false)).body.data.controls.superAdminLeadEntry).toBe(false);
+    expect((await api('post', '/leads', superToken).send({})).body.code).toBe('SUPER_ADMIN_LEAD_ENTRY_OFF');
+  });
+
+  it('only the Super Admin can flip the switch', async () => {
+    const res = await api('patch', '/super-admin/company', adminToken).send({ controls: { superAdminLeadEntry: true } });
+    expect(res.body.code).toBe('SUPER_ADMIN_ONLY');
+  });
+});

@@ -32,7 +32,7 @@ import { useLookups } from '@/features/settings/hooks/useSettings';
 import { useNotice } from '@/hooks/useNotice';
 import { downloadFile } from '@/lib/api/download';
 import { toQueryString } from '@/lib/api/query';
-import { can } from '@/lib/permissions/can';
+import { can, leadEntryBlocked } from '@/lib/permissions/can';
 import { toIsoDate } from '@/lib/utils/format';
 import { useAuthStore } from '@/store/auth.store';
 import './LeadListPage.css';
@@ -64,13 +64,16 @@ function toApiParams(params) {
 
 export function LeadListPage() {
   const permissions = useAuthStore((s) => s.permissions);
-  const canCreate = can(permissions, 'lead:create');
+  const roleKey = useAuthStore((s) => s.user?.roleKey);
+  const access = useAuthStore((s) => s.access);
+  const entryBlocked = leadEntryBlocked(roleKey, access);
+  const canCreate = can(permissions, 'lead:create') && !entryBlocked;
   const canUpdate = can(permissions, 'lead:update');
   const canAssign = can(permissions, 'lead:assign');
   const canArchive = can(permissions, 'lead:archive');
   const canDelete = can(permissions, 'lead:delete');
   const canExport = can(permissions, 'lead:export');
-  const canImport = can(permissions, 'lead:import');
+  const canImport = can(permissions, 'lead:import') && !entryBlocked;
 
   const { show } = useNotice();
   const [exporting, setExporting] = useState(false);
@@ -370,11 +373,12 @@ export function LeadListPage() {
               </option>
             ))}
           </Form.Select>
-          <Form.Select aria-label="Filter by priority" value={params.priority} onChange={setFilter('priority')}>
-            <option value="">All priorities</option>
+          <Form.Select aria-label="Filter by lead temperature" value={params.priority} onChange={setFilter('priority')}>
+            <option value="">All temperatures</option>
             <option value="hot">Hot</option>
             <option value="warm">Warm</option>
             <option value="cold">Cold</option>
+            <option value="not_assessed">Not assessed</option>
           </Form.Select>
           <Form.Select aria-label="Filter by source" value={params.sourceId} onChange={setFilter('sourceId')}>
             <option value="">All sources</option>

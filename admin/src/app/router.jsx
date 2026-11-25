@@ -95,8 +95,8 @@ export const router = createBrowserRouter([
           { path: ROUTES.dashboard, element: <ProtectedRoute permission="dashboard:view"><OverviewPage /></ProtectedRoute> },
           // Leads: list, create, import, pipeline board, assignment, detail
           { path: ROUTES.leads, element: <ProtectedRoute permission="lead:view"><LeadListPage /></ProtectedRoute> },
-          { path: ROUTES.leadCreate, element: <ProtectedRoute permission="lead:create"><LeadCreatePage /></ProtectedRoute> },
-          { path: ROUTES.leadImport, element: <ProtectedRoute permission="lead:import"><LeadImportPage /></ProtectedRoute> },
+          { path: ROUTES.leadCreate, element: <ProtectedRoute permission="lead:create" leadEntry><LeadCreatePage /></ProtectedRoute> },
+          { path: ROUTES.leadImport, element: <ProtectedRoute permission="lead:import" leadEntry><LeadImportPage /></ProtectedRoute> },
           { path: ROUTES.leadPipeline, element: <ProtectedRoute permission="lead:view"><LeadPipelinePage /></ProtectedRoute> },
           { path: ROUTES.leadAssignment, element: <ProtectedRoute permission="lead:assign"><LeadAssignmentPage /></ProtectedRoute> },
           { path: ROUTES.leadDetail, element: <ProtectedRoute permission="lead:view"><LeadDetailPage /></ProtectedRoute> },

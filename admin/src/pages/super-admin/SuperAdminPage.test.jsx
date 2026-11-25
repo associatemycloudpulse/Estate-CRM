@@ -269,7 +269,7 @@ describe('company controls', () => {
       name: 'Acme Realty',
       legalName: 'Acme Estates Pvt Ltd',
       contact: { email: 'hello@acme.test', phone: '+919811100001', website: null },
-      controls: { disabledModules: ['payments'], maxUsers: 12, auditRetentionDays: null, maxFileMb: null, storageQuotaMb: null, deletedFileRetentionDays: null },
+      controls: { disabledModules: ['payments'], maxUsers: 12, auditRetentionDays: null, maxFileMb: null, storageQuotaMb: null, deletedFileRetentionDays: null, superAdminLeadEntry: false },
     });
     expect(await screen.findByText('Company controls saved.')).toBeInTheDocument();
   });
@@ -282,7 +282,7 @@ describe('company controls', () => {
     await userEvent.clear(screen.getByLabelText(/maximum staff accounts/i));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Payments' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save controls' }));
-    await waitFor(() => expect(superAdminApi.updateCompany).toHaveBeenCalledWith(expect.objectContaining({ controls: { disabledModules: [], maxUsers: null, auditRetentionDays: null, maxFileMb: null, storageQuotaMb: null, deletedFileRetentionDays: null } })));
+    await waitFor(() => expect(superAdminApi.updateCompany).toHaveBeenCalledWith(expect.objectContaining({ controls: { disabledModules: [], maxUsers: null, auditRetentionDays: null, maxFileMb: null, storageQuotaMb: null, deletedFileRetentionDays: null, superAdminLeadEntry: false } })));
   });
 
   it('validates the name and the limit without calling the API', async () => {

@@ -37,6 +37,7 @@ export const updateCompanyBody = z
         auditRetentionDays: z.union([z.number().int().min(90).max(3650), z.null()]),
         maxFileMb: z.union([z.number().int().min(1).max(25), z.null()]),
         storageQuotaMb: z.union([z.number().int().min(10).max(10_000_000), z.null()]),
+        superAdminLeadEntry: z.boolean(),
         deletedFileRetentionDays: z.union([z.number().int().min(1).max(365), z.null()]),
       })
       .partial(),

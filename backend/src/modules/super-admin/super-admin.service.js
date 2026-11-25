@@ -71,6 +71,7 @@ function serializeCompany(company) {
       maxFileMb: company.controls?.maxFileMb ?? null,
       storageQuotaMb: company.controls?.storageQuotaMb ?? null,
       deletedFileRetentionDays: company.controls?.deletedFileRetentionDays ?? null,
+      superAdminLeadEntry: company.controls?.superAdminLeadEntry === true,
     },
     createdAt: company.createdAt,
     updatedAt: company.updatedAt,
@@ -215,6 +216,7 @@ export async function updateCompany({ req, body }) {
   for (const key of ['auditRetentionDays', 'maxFileMb', 'storageQuotaMb', 'deletedFileRetentionDays']) {
     if (body.controls?.[key] !== undefined) company.set(`controls.${key}`, body.controls[key] ?? undefined);
   }
+  if (body.controls?.superAdminLeadEntry !== undefined) company.set('controls.superAdminLeadEntry', body.controls.superAdminLeadEntry);
   await company.save();
   const after = serializeCompany(company);
   await writeAudit({ req, action: 'superadmin.company_update', entityType: 'Company', entityId: company._id, summary: `Updated company controls for ${company.name}`, before, after });

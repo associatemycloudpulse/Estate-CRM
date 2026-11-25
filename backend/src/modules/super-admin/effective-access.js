@@ -43,8 +43,10 @@ export function effectivePermissions({ roleKey, rolePermissions = [], restrictio
 }
 
 /** What the browser is told about restrictions, so it can explain them instead of showing mysterious 403s. */
-export function accessSummary({ roleKey, restrictions, disabledModules }) {
-  if (roleKey === SYSTEM_ROLES.SUPER_ADMIN) return { restricted: false, readOnly: false, deniedPermissions: [], disabledModules: [], reason: null };
+export function accessSummary({ roleKey, restrictions, disabledModules, superAdminLeadEntry }) {
+  if (roleKey === SYSTEM_ROLES.SUPER_ADMIN) {
+    return { restricted: false, readOnly: false, deniedPermissions: [], disabledModules: [], reason: null, leadEntry: superAdminLeadEntry === true };
+  }
   return {
     restricted: hasControls({ restrictions, disabledModules }),
     readOnly: Boolean(restrictions?.readOnly),
@@ -72,7 +74,7 @@ async function loadCompany(companyId) {
 
 export async function resolveAccess(user, role) {
   const company = await loadCompany(user.companyId);
-  const input = { roleKey: role?.key, rolePermissions: role?.permissions ?? [], restrictions: user.restrictions, disabledModules: company?.controls?.disabledModules };
+  const input = { roleKey: role?.key, rolePermissions: role?.permissions ?? [], restrictions: user.restrictions, disabledModules: company?.controls?.disabledModules, superAdminLeadEntry: company?.controls?.superAdminLeadEntry };
   return {
     companyStatus: company?.status ?? null,
     permissions: effectivePermissions(input),
