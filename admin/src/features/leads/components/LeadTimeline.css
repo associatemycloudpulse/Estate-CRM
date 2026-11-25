@@ -32,7 +32,7 @@
 .crm-timeline-table > tbody td {
   padding: 0.7rem 0.75rem;
   vertical-align: top;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   word-break: normal;
 }
 
@@ -43,27 +43,24 @@
 /* Fixed column shares so the table stays inside the card with no horizontal scroll. */
 .crm-timeline-table th:nth-child(1),
 .crm-timeline-table td:nth-child(1) {
-  width: 18%;
+  width: 27%;
 }
 
-.crm-timeline-table th:nth-child(2) {
-  width: 42%;
-  text-align: center;
-}
-
+/* The heading sits over its content: left, like every other column. */
+.crm-timeline-table th:nth-child(2),
 .crm-timeline-table td:nth-child(2) {
-  width: 42%;
+  width: 32%;
   text-align: left;
 }
 
 .crm-timeline-table th:nth-child(3),
 .crm-timeline-table td:nth-child(3) {
-  width: 22%;
+  width: 20%;
 }
 
 .crm-timeline-table th:nth-child(4),
 .crm-timeline-table td:nth-child(4) {
-  width: 18%;
+  width: 21%;
 }
 
 .crm-timeline-table__activity {
@@ -73,12 +70,23 @@
   min-width: 0;
 }
 
+.crm-timeline-table__activity > :first-child {
+  flex: none;
+}
+
 .crm-timeline-table__activity-text {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem 0.5rem;
   min-width: 0;
+  /* The activity name ("Completed", "Scheduled") is one short word: it wraps between words, never inside one. */
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.crm-timeline-table__activity-text > span:first-child {
+  white-space: nowrap;
 }
 
 .crm-timeline-table__details {
@@ -107,6 +115,10 @@
 @media (max-width: 767.98px) {
   .crm-timeline-table > thead th,
   .crm-timeline-table > tbody td {
-    padding: 0.5rem 0.55rem;
+    padding: 0.5rem 0.4rem;
+  }
+
+  .crm-timeline-table__activity {
+    gap: 0.35rem;
   }
 }

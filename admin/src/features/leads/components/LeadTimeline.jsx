@@ -129,7 +129,8 @@ function ActivityDetails({ activity }) {
     title = summary.replace(new RegExp(RAW_TS.source, 'g'), (raw) => formatDate(parseRawTimestamp(raw)) || raw);
   }
 
-  const whenIso = when ? parseRawTimestamp(when) ?? when : null;
+  const parsed = when ? (parseRawTimestamp(when) ?? when) : null;
+  const whenIso = parsed && !Number.isNaN(new Date(parsed).getTime()) ? parsed : null;
 
   return (
     <div className={`crm-timeline-table__details${activity.type === 'note' ? ' crm-prewrap' : ''}`}>
