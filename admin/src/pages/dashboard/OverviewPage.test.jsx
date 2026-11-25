@@ -447,9 +447,29 @@ describe('OverviewPage: states', () => {
   });
 
   it('keeps the page header actions tied to permissions', async () => {
-    renderPage({ permissions: ['dashboard:view'] });
+    renderPage({ permissions: ['dashboard:view', 'lead:view', 'followup:view'] });
     await screen.findByText('120');
     expect(screen.queryByRole('link', { name: /add lead/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Pipeline' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Pipeline' })).toBeInTheDocument(); // lead:view
+  });
+
+  it('shows only what the role may open: no lead or follow-up figures, lists or charts without those permissions', async () => {
+    renderPage({ permissions: ['dashboard:view'] });
+    await screen.findByLabelText('Key figures');
+    for (const label of ['Total leads', 'New leads', 'Active pipeline leads', 'Converted customers', 'Pipeline value', 'Pending follow-ups', 'Overdue follow-ups']) {
+      expect(screen.queryByText(label, { selector: '.crm-stat-card__label' })).not.toBeInTheDocument();
+    }
+    for (const name of ['Recent leads', 'Upcoming follow-ups', 'Overdue follow-ups', 'Leads by stage']) {
+      expect(screen.queryByRole('heading', { name })).not.toBeInTheDocument();
+    }
+    expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument();
+  });
+
+  it('shows follow-up figures and lists to a role with followup:view, but not the lead ones', async () => {
+    renderPage({ permissions: ['dashboard:view', 'followup:view'] });
+    expect(await screen.findByText('Pending follow-ups', { selector: '.crm-stat-card__label' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Upcoming follow-ups' })).toBeInTheDocument();
+    expect(screen.queryByText('Total leads', { selector: '.crm-stat-card__label' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Recent leads' })).not.toBeInTheDocument();
   });
 });

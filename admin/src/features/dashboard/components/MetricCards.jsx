@@ -14,6 +14,7 @@ import { useNavigate } from 'react-router-dom';
 import { StatCard } from '@/components/ui';
 import { ROUTES } from '@/constants/routePaths';
 import { changeText, compactMoney } from '@/features/dashboard/dashboardFormat';
+import { can } from '@/lib/permissions/can';
 
 const num = (n) => (n ?? 0).toLocaleString('en-IN');
 
@@ -29,7 +30,7 @@ function deltaFor(metric, { label = 'vs previous period', goodWhen = 'up' } = {}
  * cannot see (site visits, bookings) is simply not shown, and nothing is filled in with made-up values.
  * Meta text stays short: comparison label and only hints that add a fact the title does not already say.
  */
-export function MetricCards({ metrics, currency, loading }) {
+export function MetricCards({ metrics, currency, loading, permissions }) {
   const navigate = useNavigate();
   const m = metrics ?? {};
   const bookings = m.bookings?.value ?? 0;
@@ -37,6 +38,7 @@ export function MetricCards({ metrics, currency, loading }) {
   const cards = [
     {
       key: 'total',
+      needs: 'lead:view',
       label: 'Total leads',
       value: num(m.totalLeads?.value),
       icon: <People />,
@@ -45,6 +47,7 @@ export function MetricCards({ metrics, currency, loading }) {
     },
     {
       key: 'new',
+      needs: 'lead:view',
       label: 'New leads',
       value: num(m.newLeads?.value),
       icon: <PersonPlus />,
@@ -54,6 +57,7 @@ export function MetricCards({ metrics, currency, loading }) {
     },
     {
       key: 'pipeline',
+      needs: 'lead:view',
       label: 'Active pipeline leads',
       value: num(m.activePipeline?.value),
       icon: <Funnel />,
@@ -61,6 +65,7 @@ export function MetricCards({ metrics, currency, loading }) {
     },
     {
       key: 'converted',
+      needs: 'lead:view',
       label: 'Converted customers',
       value: num(m.converted?.value),
       icon: <PersonCheck />,
@@ -71,6 +76,7 @@ export function MetricCards({ metrics, currency, loading }) {
     },
     {
       key: 'today',
+      needs: 'lead:view',
       label: 'Today’s leads',
       value: num(m.todaysLeads?.value),
       icon: <Sunrise />,
@@ -78,6 +84,7 @@ export function MetricCards({ metrics, currency, loading }) {
     },
     {
       key: 'pending',
+      needs: 'followup:view',
       label: 'Pending follow-ups',
       value: num(m.pendingFollowUps?.value),
       icon: <Telephone />,
@@ -86,6 +93,7 @@ export function MetricCards({ metrics, currency, loading }) {
     },
     {
       key: 'overdue',
+      needs: 'followup:view',
       label: 'Overdue follow-ups',
       value: num(m.overdueFollowUps?.value),
       icon: <ExclamationTriangle />,
@@ -118,6 +126,7 @@ export function MetricCards({ metrics, currency, loading }) {
   }
   cards.push({
     key: 'value',
+    needs: 'lead:view',
     label: 'Pipeline value',
     value: compactMoney(m.pipelineValueMinor?.value, currency),
     icon: <CashStack />,
@@ -125,14 +134,19 @@ export function MetricCards({ metrics, currency, loading }) {
     hint: `${num(withBudget)} with budget`,
   });
 
+  // Only the cards this role may see. Site-visit and booking cards were already left out by the API.
+  const shown = permissions ? cards.filter((c) => !c.needs || can(permissions, c.needs)) : cards;
+
   // When a card has both a comparison and a short extra fact, show them on one meta line.
-  for (const card of cards) {
+  for (const card of shown) {
     if (card.delta && card.hint) card.delta = { ...card.delta, label: `${card.delta.label} · ${card.hint}` };
   }
 
   return (
     <div className="crm-kpi-grid crm-kpi-grid--metrics" aria-label="Key figures">
-      {cards.map(({ key, ...card }) => (
+      {/* `needs` only decides visibility above; it is not a StatCard prop. */}
+      {/* eslint-disable-next-line no-unused-vars */}
+      {shown.map(({ key, needs, ...card }) => (
         <StatCard key={key} loading={loading} {...card} />
       ))}
     </div>
