@@ -55,3 +55,9 @@
 .crm-history-table td:last-child {
   padding-right: 0;
 }
+
+/* A date inside a label / value row sits at the right edge like every other value, with the time under it. */
+.crm-propinfo__row .crm-stage-when {
+  align-items: flex-end;
+  text-align: right;
+}
