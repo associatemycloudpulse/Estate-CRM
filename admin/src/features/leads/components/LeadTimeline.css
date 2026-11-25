@@ -8,6 +8,7 @@
 }
 
 .crm-timeline-wrap {
+  container-type: inline-size; /* the layout below follows the width of this box, not of the screen */
   max-width: 100%;
   overflow-x: hidden;
   border: 1px solid var(--crm-border);
@@ -132,5 +133,80 @@
 
   .crm-timeline-table__activity {
     gap: 0.35rem;
+  }
+}
+
+/*
+ * A narrow box (a half-width card, a phone, a browser with its tools open): four columns no longer fit, so each activity
+ * becomes a small stacked card instead of squeezing every column until words break letter by letter.
+ *   [ icon + activity name ............ date & time ]
+ *   [ labelled details (With / Outcome / Due ...) ]
+ *   [ By: who did it ]
+ */
+@container (max-width: 40rem) {
+  .crm-timeline-table,
+  .crm-timeline-table > tbody,
+  .crm-timeline-table > tbody > tr,
+  .crm-timeline-table > tbody > tr > td {
+    display: block;
+    width: 100%;
+  }
+
+  .crm-timeline-table > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .crm-timeline-table > tbody > tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.4rem 0.75rem;
+    padding: 0.75rem 0.85rem;
+    border-bottom: 1px solid var(--crm-border);
+  }
+
+  .crm-timeline-table > tbody > tr:last-child {
+    border-bottom: 0;
+  }
+
+  .crm-timeline-table > tbody > tr > td {
+    width: auto !important;
+    padding: 0 !important;
+    border: 0;
+  }
+
+  .crm-timeline-table > tbody > tr > td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .crm-timeline-table > tbody > tr > td:nth-child(4) {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+
+  .crm-timeline-table > tbody > tr > td:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .crm-timeline-table > tbody > tr > td:nth-child(3) {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    color: var(--crm-text-muted);
+    font-size: 0.8125rem;
+  }
+
+  .crm-timeline-table > tbody > tr > td:nth-child(3)::before {
+    content: 'By ';
+    font-weight: 600;
+  }
+
+  .crm-timeline-table__activity-text {
+    white-space: nowrap;
   }
 }

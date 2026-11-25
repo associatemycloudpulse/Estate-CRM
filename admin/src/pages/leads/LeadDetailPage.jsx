@@ -374,17 +374,19 @@ export function LeadDetailPage() {
                 </div>
               </dl>
             </Card>
-            <LazyMount fallback={<LoadingSkeleton count={2} label="Loading follow-ups" />}>
-              <Card body>
-                <h2 className="crm-card-title crm-card-title--spaced">Follow-ups</h2>
-                <LeadFollowUps
-                  lead={l}
-                  canManage={can(permissions, 'followup:manage')}
-                  owners={canAssign ? (owners.data?.data ?? []) : undefined}
-                  onMessage={show}
-                />
-              </Card>
-            </LazyMount>
+            {can(permissions, 'followup:view') ? (
+              <LazyMount fallback={<LoadingSkeleton count={2} label="Loading follow-ups" />}>
+                <Card body>
+                  <h2 className="crm-card-title crm-card-title--spaced">Follow-ups</h2>
+                  <LeadFollowUps
+                    lead={l}
+                    canManage={can(permissions, 'followup:manage')}
+                    owners={canAssign ? (owners.data?.data ?? []) : undefined}
+                    onMessage={show}
+                  />
+                </Card>
+              </LazyMount>
+            ) : null}
             {can(permissions, 'sitevisit:view') ? (
               <LazyMount fallback={<LoadingSkeleton count={2} label="Loading site visits" />}>
                 <Card body>

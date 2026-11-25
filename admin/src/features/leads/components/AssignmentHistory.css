@@ -22,7 +22,8 @@
 
 .crm-assign-hist__fact {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* The caption takes the width of its own text and the value gets the rest, so a name is not squeezed into half a column. */
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: var(--crm-space-3);
   align-items: start;
   min-width: 0;
@@ -32,7 +33,17 @@
 .crm-assign-hist__fact > dd {
   margin: 0;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word; /* wraps between words; only a very long word may break */
+}
+
+.crm-assign-hist__fact > dt {
+  white-space: nowrap;
+}
+
+/* A date stays on one line ("25 Nov 2026"); the time sits under it. */
+.crm-assign-hist__fact .crm-stage-when__date,
+.crm-assign-hist__fact .crm-stage-when__time {
+  white-space: nowrap;
 }
 
 .crm-assign-hist__fact > dd {

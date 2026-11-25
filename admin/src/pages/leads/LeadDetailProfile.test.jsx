@@ -162,6 +162,18 @@ describe('LeadDetailPage profile (Part 4)', () => {
     expect(screen.queryByRole('heading', { name: 'Site visits' })).not.toBeInTheDocument();
   });
 
+  it('does not show the Follow-ups card, or an error in its place, to a role without followup:view', async () => {
+    renderPage({ permissions: ['lead:view'] });
+    await screen.findByRole('heading', { name: 'Ownership' });
+    expect(screen.queryByRole('heading', { name: 'Follow-ups' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument();
+  });
+
+  it('shows the Follow-ups card to a role with followup:view', async () => {
+    renderPage({ permissions: ['lead:view', 'followup:view'] });
+    expect(await screen.findByRole('heading', { name: 'Follow-ups' })).toBeInTheDocument();
+  });
+
   it('opens straight in edit mode from the list row action (?edit=1)', async () => {
     renderPage({ route: '/leads/l1?edit=1' });
     expect(await screen.findByLabelText(/customer name/i)).toHaveValue('Anita Rao');

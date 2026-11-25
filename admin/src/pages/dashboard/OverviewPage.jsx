@@ -57,6 +57,9 @@ export function OverviewPage() {
   const lookups = useLookups();
   const agents = useUserOptions(canAny(permissions, ['user:view', 'user:manage', 'lead:assign']));
   const canSeeConversations = can(permissions, 'communication:view');
+  // Each part of the dashboard is shown only to roles that may open the pages behind it.
+  const canLeads = can(permissions, 'lead:view');
+  const canFollowUps = can(permissions, 'followup:view');
   const inbox = useInbox({}, { enabled: canSeeConversations });
 
   const setFilters = useCallback(
@@ -139,9 +142,9 @@ export function OverviewPage() {
         onReset={() => setSearchParams(new URLSearchParams(), { replace: true })}
       />
 
-      <MetricCards metrics={o?.metrics} currency={currency} loading={overview.isLoading && Boolean(params)} />
+      <MetricCards metrics={o?.metrics} currency={currency} loading={overview.isLoading && Boolean(params)} permissions={permissions} />
 
-      {o ? (
+      {o && canLeads ? (
         <>
           <div className="crm-dash__row crm-dash__row--halves">
             <DonutChart title="Leads by stage" items={o.charts.stage.map((x) => ({ key: x.key, name: x.name, count: x.count }))} colors={STAGE_COLORS} totalLabel="Leads" emptyText="No leads in this period." />
@@ -176,12 +179,12 @@ export function OverviewPage() {
       {s ? (
         <>
           <div className="crm-dash__row crm-dash__row--thirds">
-            <RecentActivity items={s.recentActivity} />
-            <FollowUpList title="Upcoming follow-ups" data={s.upcomingFollowUps} emptyTitle="No pending follow-ups" />
-            <FollowUpList title="Overdue follow-ups" data={s.overdueFollowUps} overdue emptyTitle="Nothing is overdue" />
+            {canLeads ? <RecentActivity items={s.recentActivity} /> : null}
+            {canFollowUps ? <FollowUpList title="Upcoming follow-ups" data={s.upcomingFollowUps} emptyTitle="No pending follow-ups" /> : null}
+            {canFollowUps ? <FollowUpList title="Overdue follow-ups" data={s.overdueFollowUps} overdue emptyTitle="Nothing is overdue" /> : null}
           </div>
           <div className="crm-dash__row crm-dash__row--thirds">
-            <RecentLeads items={s.recentLeads} />
+            {canLeads ? <RecentLeads items={s.recentLeads} /> : null}
             {s.unassignedLeads ? <UnassignedLeads data={s.unassignedLeads} /> : null}
             {s.recentBookings ? <RecentBookings items={s.recentBookings} currency={currency} /> : null}
             {canSeeConversations ? (
