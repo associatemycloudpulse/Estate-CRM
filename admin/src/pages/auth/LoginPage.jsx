@@ -8,6 +8,7 @@ import { ROUTES } from '@/constants/routePaths';
 import { useToast } from '@/hooks/useToast';
 import { login } from '@/lib/auth/session';
 import { safeReturnPath } from '@/lib/permissions/returnPath';
+import { useAuthStore } from '@/store/auth.store';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -43,7 +44,7 @@ export function LoginPage() {
       const user = await login({ email: email.trim(), password });
       const first = welcomeName(user);
       toast.success(first ? `Welcome back, ${first}!` : 'Welcome back!');
-      navigate(safeReturnPath(location.state?.from), { replace: true });
+      navigate(safeReturnPath(location.state?.from, { switchedUser: useAuthStore.getState().switchedUser }), { replace: true });
     } catch (err) {
       setError(
         err.code === 'INVALID_CREDENTIALS'
