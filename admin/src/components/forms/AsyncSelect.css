@@ -75,8 +75,21 @@
 }
 
 .crm-async-select__option:hover,
+.crm-async-select__option[data-active],
 .crm-async-select__option[aria-selected='true'] {
   background: var(--crm-accent-bg);
+}
+
+.crm-async-select__option[aria-selected='true'] .crm-async__label::after {
+  content: ' ✓';
+}
+
+/* The chosen value stays on one line and clear of the buttons on the right. */
+.crm-async-select__value {
+  max-width: calc(100% - 5.25rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .crm-async-select__message {

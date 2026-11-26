@@ -15,7 +15,6 @@ import {
   typeLabel,
 } from '@/features/follow-ups/followUpFormat';
 import { useAddFollowUpNote, useFollowUp, useFollowUpHistory, useFollowUpReminders } from '@/features/follow-ups/hooks/useFollowUps';
-import { useUserOptions } from '@/features/leads/hooks/useLeads';
 import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
 import { formatDate } from '@/lib/utils/format';
@@ -157,11 +156,9 @@ export function FollowUpDetailPage() {
   const { followUpId } = useParams();
   const permissions = useAuthStore((s) => s.permissions);
   const canManage = can(permissions, 'followup:manage');
-  const canAssign = can(permissions, 'lead:assign');
   const { notice, show, clear } = useNotice();
   const task = useFollowUp(followUpId);
-  const owners = useUserOptions(canAssign);
-  const { open, dialogs } = useFollowUpDialogs({ owners: canAssign ? (owners.data?.data ?? []) : undefined, onMessage: show });
+  const { open, dialogs } = useFollowUpDialogs({ onMessage: show });
 
   if (task.isLoading) return <LoadingSkeleton count={5} label="Loading task" />;
   if (task.isError) {

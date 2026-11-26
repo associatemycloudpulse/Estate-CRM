@@ -519,8 +519,10 @@ export async function completeVisit({ req, id, body }) {
     try {
       followUp = await createFollowUp({
         req,
+        fallbackToSelf: true,
         body: { leadId: lead._id.toString(), type: body.followUp.type, dueAt: body.followUp.dueAt, title: `Follow up after ${visit.visitCode}`, notes: body.outcome.nextStep },
       });
+      warning = followUp.assignmentWarning ?? warning;
     } catch (error) {
       warning = `The visit was saved, but the follow-up could not be scheduled: ${error.message}`;
     }

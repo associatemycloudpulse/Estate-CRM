@@ -17,7 +17,7 @@ import {
  * `open(kind, followUp?)`: 'create' | 'edit' | 'reschedule' | 'complete' | 'outcome' | 'cancel' show a dialog;
  * 'start' runs at once. Render the returned `dialogs` node somewhere on the page. `onMessage(text, variant)` reports results.
  */
-export function useFollowUpDialogs({ owners, lead, onMessage }) {
+export function useFollowUpDialogs({ lead, onMessage }) {
   const [dialog, setDialog] = useState(null); // { kind, followUp }
   const create = useCreateFollowUp();
   const update = useUpdateFollowUp();
@@ -43,7 +43,6 @@ export function useFollowUpDialogs({ owners, lead, onMessage }) {
         <FollowUpFormModal
           mode="create"
           lead={lead}
-          owners={owners}
           onClose={close}
           onSubmit={async (body) => {
             await create.mutateAsync(body);
@@ -56,7 +55,6 @@ export function useFollowUpDialogs({ owners, lead, onMessage }) {
         <FollowUpFormModal
           mode="edit"
           followUp={dialog.followUp}
-          owners={owners}
           onClose={close}
           onSubmit={async (body) => {
             await update.mutateAsync({ id: dialog.followUp.id, body });
@@ -83,7 +81,9 @@ export function useFollowUpDialogs({ owners, lead, onMessage }) {
           onSubmit={async (body) => {
             const res = await complete.mutateAsync({ id: dialog.followUp.id, body });
             close();
-            onMessage?.(res.data.next ? 'Follow-up completed and the next one is scheduled.' : 'Follow-up completed.');
+            const warning = res.data.next?.assignmentWarning;
+            if (warning) onMessage?.(`Follow-up completed. ${warning}`, 'warning');
+            else onMessage?.(res.data.next ? 'Follow-up completed and the next one is scheduled.' : 'Follow-up completed.');
           }}
         />
       ) : null}

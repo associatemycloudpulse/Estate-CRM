@@ -1,15 +1,16 @@
 import Form from 'react-bootstrap/Form';
 import { FormField } from '@/components/ui';
+import { AssigneeSelect } from '@/features/follow-ups/components/AssigneeSelect';
 import { FOLLOW_UP_PRIORITIES, FOLLOW_UP_TYPES, REMINDER_OPTIONS, isBefore, todayInput } from '@/features/follow-ups/followUpFormat';
 import { offered } from '@/features/settings/crmOptions';
 import './FollowUpForms.css';
 
 /**
  * The fields of a task, shared by the quick dialog and the full Create/Edit page.
- * `values` / `errors` come from followUpForm.js; `set(key)` returns a change handler; `owners` (people the user may
- * assign to) switches on the "Assigned to" picker; `editing` changes the wording of the assignee hint.
+ * `values` / `errors` come from followUpForm.js; `set(key)` returns a change handler. `leadId` is the lead the task is
+ * for (it decides the default assignee); `current` is `{ id, name }` of the assignee of a task being edited.
  */
-export function FollowUpFields({ values, errors = {}, set, owners, editing = false }) {
+export function FollowUpFields({ values, errors = {}, set, leadId, current }) {
   return (
     <>
       <div className="crm-form-grid">
@@ -66,20 +67,15 @@ export function FollowUpFields({ values, errors = {}, set, owners, editing = fal
             </Form.Select>
           </FormField>
         </div>
-        {owners ? (
-          <div className="crm-span-6">
-            <FormField label="Assigned to" className="crm-form-field--flush">
-              <Form.Select value={values.ownerId} onChange={set('ownerId')}>
-                <option value="">{editing ? 'Keep current assignee' : 'Lead owner / me'}</option>
-                {owners.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name}
-                  </option>
-                ))}
-              </Form.Select>
-            </FormField>
-          </div>
-        ) : null}
+        <div className="crm-span-6">
+          <AssigneeSelect
+            value={values.ownerId}
+            onChange={(ownerId) => set('ownerId')({ target: { value: ownerId } })}
+            leadId={leadId}
+            current={current}
+            error={errors.ownerId}
+          />
+        </div>
       </div>
       <div className="crm-followup__title">
         <FormField label="Description" optional error={errors.description}>

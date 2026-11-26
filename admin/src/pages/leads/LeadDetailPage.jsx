@@ -383,7 +383,6 @@ export function LeadDetailPage() {
                   <LeadFollowUps
                     lead={l}
                     canManage={can(permissions, 'followup:manage')}
-                    owners={canAssign ? (owners.data?.data ?? []) : undefined}
                     onMessage={show}
                   />
                 </Card>

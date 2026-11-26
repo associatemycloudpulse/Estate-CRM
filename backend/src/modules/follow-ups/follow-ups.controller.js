@@ -14,6 +14,10 @@ export const calendar = asyncHandler(async (req, res) => {
   res.json(await followUps.followUpCalendar({ req, query: req.validated.query }));
 });
 
+export const assignees = asyncHandler(async (req, res) => {
+  res.json(await followUps.followUpAssignees({ req, query: req.validated.query }));
+});
+
 export const get = asyncHandler(async (req, res) => {
   res.json({ data: await followUps.getFollowUp({ req, id: req.params.id }) });
 });

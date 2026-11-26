@@ -17,6 +17,7 @@ import { contextVars, missingMessage } from '../communications/template-context.
 import { approvalBlock, leadVars, renderText } from '../communications/templates.service.js';
 import { remainingToday } from '../communications/usage.service.js';
 import { renderHtml, sanitizeEmailHtml } from '../campaigns/email-html.js';
+import { eligibleUser } from '../follow-ups/follow-up-assignees.service.js';
 import { FollowUp } from '../follow-ups/follow-up.model.js';
 import { FollowUpEvent } from '../follow-ups/follow-up-event.model.js';
 import { syncNextFollowUp } from '../follow-ups/follow-ups.service.js';
@@ -92,6 +93,7 @@ async function createFollowUp(ctx) {
   const { type = 'call', title, dueInMinutes = 60, priority = 'normal', description } = ctx.action.params;
   const owner = await activeOwner(ctx.lead);
   if (!owner) return skipped('The lead has no active owner to give the follow-up to');
+  if (!(await eligibleUser(ctx.companyId, owner._id))) return skipped(`The lead owner ${owner.name} cannot work on follow-ups`);
   return createTask(ctx, { owner, type, title: title || `Follow up with ${ctx.lead.name}`, notes: description, priority, dueAt: new Date(Date.now() + dueInMinutes * 60_000) });
 }
 
@@ -99,10 +101,10 @@ async function createEscalationTask(ctx) {
   const { title, dueInMinutes = 60 } = ctx.action.params;
   const owner = await activeOwner(ctx.lead);
   const [manager] = await escalationTargets(ctx.companyId, owner);
-  const assignee = manager ?? owner;
+  const assignee = (await eligibleUser(ctx.companyId, manager?._id)) ?? (await eligibleUser(ctx.companyId, owner?._id));
   if (!assignee) return skipped('There is nobody to give the escalation task to');
   return createTask(ctx, {
-    owner: assignee,
+    owner: { _id: assignee._id, name: assignee.name, teamId: assignee.teamId?._id },
     type: 'task',
     title: title || `Escalation: ${ctx.lead.name} (${ctx.lead.leadCode})`,
     notes: `Raised by automation "${ctx.rule.name}".`,

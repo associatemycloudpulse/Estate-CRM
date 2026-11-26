@@ -36,7 +36,7 @@ export function FollowUpListPage({ bucket = 'all' }) {
   const [title, subtitle, emptyTitle, emptyText] = PAGES[bucket] ?? PAGES.all;
 
   const owners = useUserOptions(canAssign);
-  const { open, dialogs } = useFollowUpDialogs({ owners: canAssign ? (owners.data?.data ?? []) : undefined, onMessage: show });
+  const { open, dialogs } = useFollowUpDialogs({ onMessage: show });
   const list = useFollowUps({
     bucket,
     search: filters.search.trim() || undefined,

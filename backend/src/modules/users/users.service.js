@@ -11,6 +11,7 @@ import * as sessions from '../auth/sessions.service.js';
 import { sendVerificationEmail, sendVerificationInBackground } from '../auth/account-recovery.service.js';
 import { assertCanGrant, assertCanGrantScope } from '../roles/roles.service.js';
 import { assertUserLimit } from '../super-admin/super-admin.service.js';
+import { handOverFollowUps, resolveHandOverTarget } from '../follow-ups/follow-up-assignees.service.js';
 import { countOpenLeads, releaseLeadsOfUser, resolveReleaseTarget } from '../leads/lead-assignment.service.js';
 
 const SORTABLE = ['name', 'email', 'status', 'createdAt', 'lastLoginAt'];
@@ -223,7 +224,7 @@ export async function updateUser({ req, id, body }) {
   return serializeUser(saved);
 }
 
-export async function setUserStatus({ req, id, status, leads = 'keep', reassignToId }) {
+export async function setUserStatus({ req, id, status, leads = 'keep', reassignToId, followUps = 'keep', followUpAssigneeId }) {
   const user = await loadUser(req.companyId, id);
   assertCanManageTarget(req, user);
   if (user.status === status) return serializeUser(user);
@@ -233,6 +234,7 @@ export async function setUserStatus({ req, id, status, leads = 'keep', reassignT
   if (status === 'active' && user.status === 'inactive') await assertUserLimit(req.companyId);
   if (status === 'inactive') await assertNotLastAdmin(req.companyId, user);
   if (status === 'inactive') await resolveReleaseTarget({ req, user, mode: leads, reassignToId });
+  const heir = status === 'inactive' && followUps === 'reassign' ? await resolveHandOverTarget({ req, user, assigneeId: followUpAssigneeId }) : null;
 
   const before = { status: user.status };
   user.status = status;
@@ -243,6 +245,8 @@ export async function setUserStatus({ req, id, status, leads = 'keep', reassignT
     released = await releaseLeadsOfUser({ req, user, mode: leads, reassignToId });
   }
 
+  const movedFollowUps = heir ? await handOverFollowUps({ req, user, target: heir }) : 0;
+
   await writeAudit({
     req,
     action: status === 'active' ? 'user.activate' : 'user.deactivate',
@@ -251,9 +255,9 @@ export async function setUserStatus({ req, id, status, leads = 'keep', reassignT
     summary: `${status === 'active' ? 'Activated' : 'Deactivated'} user ${user.email}`,
     before,
     after: { status },
-    meta: released ? { leads, ...released } : undefined,
+    meta: released || heir ? { ...(released ? { leads, ...released } : {}), ...(heir ? { movedFollowUps, followUpAssigneeId: heir._id.toString() } : {}) } : undefined,
   });
-  return { ...serializeUser(user), openLeads: await countOpenLeads(req.companyId, user._id), released };
+  return { ...serializeUser(user), openLeads: await countOpenLeads(req.companyId, user._id), released, movedFollowUps };
 }
 
 export async function resetUserPassword({ req, id, password }) {

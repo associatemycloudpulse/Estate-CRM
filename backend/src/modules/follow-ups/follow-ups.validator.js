@@ -39,6 +39,8 @@ export const updateFollowUpBody = z
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
 
+export const assigneesQuery = z.object({ leadId: objectId.optional() });
+
 export const rescheduleBody = z.object({ dueAt, reason: text(300) });
 
 export const completeFollowUpBody = z.object({

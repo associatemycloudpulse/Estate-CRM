@@ -7,6 +7,7 @@ export const followUpKeys = {
   counts: ['follow-ups', 'counts'],
   calendar: (params) => ['follow-ups', 'calendar', params],
   detail: (id) => ['follow-ups', 'detail', id],
+  assignees: (leadId) => ['follow-ups', 'assignees', leadId ?? null],
   history: (id) => ['follow-ups', 'history', id],
   reminders: (id) => ['follow-ups', 'reminders', id],
 };
@@ -32,6 +33,17 @@ export function useFollowUpCalendar(params, options = {}) {
     placeholderData: keepPreviousData,
     ...options,
   });
+}
+
+/** The people a task can be given to, and who gets it by default (for `leadId`, when given). */
+export const assigneesQuery = (leadId) => ({
+  queryKey: followUpKeys.assignees(leadId),
+  queryFn: () => followUpsApi.assignees(leadId ? { leadId } : {}),
+  staleTime: 30_000,
+});
+
+export function useAssignees(leadId, options = {}) {
+  return useQuery({ ...assigneesQuery(leadId), ...options });
 }
 
 export function useFollowUp(id) {

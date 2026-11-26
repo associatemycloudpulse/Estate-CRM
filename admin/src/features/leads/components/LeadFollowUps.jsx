@@ -40,10 +40,9 @@ function FollowUpSummary({ lead, items }) {
 }
 
 /** A lead's follow-ups (pending first) with schedule / complete / reschedule / cancel. */
-export function LeadFollowUps({ lead, canManage, owners, onMessage }) {
+export function LeadFollowUps({ lead, canManage, onMessage }) {
   const list = useFollowUps({ leadId: lead.id, limit: 20, page: 1, sort: 'dueAt' });
   const { open, dialogs } = useFollowUpDialogs({
-    owners,
     lead: { id: lead.id, name: lead.name, leadCode: lead.leadCode },
     onMessage,
   });
