@@ -36,6 +36,8 @@
 .crm-fu-nav__link.active .crm-fu-nav__count { background: rgb(255 255 255 / 0.25); color: inherit; }
 .crm-fu-nav__count.is-danger { background: #fee4e2; color: #d92d20; }
 .crm-fu-filters .form-control, .crm-fu-filters .form-select { border-radius: 999px; padding-inline: 1rem; }
+/* Keep room on the right for the dropdown arrow so it never sits on top of the label. */
+.crm-fu-filters .form-select { padding-inline-end: 2.75rem; }
 .crm-fu-filters .form-control[type='search'] { min-width: 16rem; }
 
 .crm-fu-nav__count {

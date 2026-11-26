@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { authApi } from '@/features/auth/api/auth.api';
 
-// The server ends a session after 30 minutes without genuine activity. "Genuine" means the person touched the page: a click,
+// The server ends a session after 60 minutes without genuine activity. "Genuine" means the person touched the page: a click,
 // a key, a scroll, a touch. Background work (live updates, polling, token refresh) never counts, so this hook is the only
 // thing that moves the idle clock, and it reports at most once a minute.
 const EVENTS = ['pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart'];

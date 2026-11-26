@@ -141,6 +141,11 @@
   background: none;
   padding: 0;
   text-align: left;
+}
+
+/* Two classes, so the underline stays whichever order .crm-link is loaded in. */
+.crm-link.crm-linklike,
+.crm-linklike {
   text-decoration: underline;
 }
 

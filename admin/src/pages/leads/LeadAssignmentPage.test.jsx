@@ -74,7 +74,7 @@ describe('LeadAssignmentPage (Part 7)', () => {
     renderWithProviders(<LeadAssignmentPage />);
     await screen.findByText('Anita Rao');
     await userEvent.click(screen.getByRole('button', { name: 'Assign Bharat Singh' }));
-    await userEvent.click(await screen.findByText(/^Meera/, { selector: '.dropdown-item' }));
+    await userEvent.click(await screen.findByText(/^Meera/, { selector: '.crm-assign-bar__name' }));
     await waitFor(() => expect(leadsApi.bulkAssign).toHaveBeenCalledTimes(1));
     expect(leadsApi.bulkAssign.mock.calls[0][0]).toEqual({ leadIds: ['l2'], ownerId: 'u1' });
     expect(await screen.findByText('Assigned Bharat Singh.')).toBeInTheDocument();
@@ -84,7 +84,7 @@ describe('LeadAssignmentPage (Part 7)', () => {
     leadsApi.bulkAssign.mockResolvedValue({ data: { assigned: 0, skipped: [{ id: 'l1', reason: 'already_assigned' }] } });
     renderWithProviders(<LeadAssignmentPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'Assign Anita Rao' }));
-    await userEvent.click(await screen.findByText(/^Meera/, { selector: '.dropdown-item' }));
+    await userEvent.click(await screen.findByText(/^Meera/, { selector: '.crm-assign-bar__name' }));
     expect(await screen.findByText(/Assigned 0 lead\(s\)\. Skipped 1: already assigned/)).toBeInTheDocument();
   });
 
@@ -92,7 +92,7 @@ describe('LeadAssignmentPage (Part 7)', () => {
     leadsApi.bulkAssign.mockRejectedValue(new ApiError('Choose an active user from your company', { status: 422 }));
     renderWithProviders(<LeadAssignmentPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'Assign Anita Rao' }));
-    await userEvent.click(await screen.findByText(/^Meera/, { selector: '.dropdown-item' }));
+    await userEvent.click(await screen.findByText(/^Meera/, { selector: '.crm-assign-bar__name' }));
     expect(await screen.findByText('Choose an active user from your company')).toBeInTheDocument();
   });
 });
