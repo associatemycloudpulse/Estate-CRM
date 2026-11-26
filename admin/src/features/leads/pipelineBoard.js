@@ -77,3 +77,7 @@ export function isOwnMove(leadId, now = Date.now()) {
   }
   return true;
 }
+
+/** The same memory for a temperature change made here: the lead page already shows it, so its announcement reloads nothing. */
+export const rememberOwnPriority = (leadId, now) => rememberOwnMove(`priority:${leadId}`, now);
+export const isOwnPriority = (leadId, now) => isOwnMove(`priority:${leadId}`, now);

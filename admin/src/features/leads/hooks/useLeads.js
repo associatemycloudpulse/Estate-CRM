@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { agentKeys } from '@/features/agents/hooks/useAgents';
 import { leadsApi } from '@/features/leads/api/leads.api';
-import { moveLeadInBoard, rememberOwnMove } from '@/features/leads/pipelineBoard';
+import { moveLeadInBoard, rememberOwnMove, rememberOwnPriority } from '@/features/leads/pipelineBoard';
 
 export const leadKeys = {
   all: ['leads'],
@@ -93,6 +93,31 @@ export function useCreateLead() {
 export function useUpdateLead() {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: ({ id, body }) => leadsApi.update(id, body), onSuccess: invalidate });
+}
+
+/**
+ * Changes only the lead temperature. The lead page shows the new value at once and puts the old one back if the server
+ * refuses. Only the lead and its timeline are read again; other lead data is marked stale and reloads when next opened.
+ */
+export function useChangeLeadPriority() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, priority }) => leadsApi.update(id, { priority }),
+    onMutate: async ({ id, priority }) => {
+      rememberOwnPriority(id);
+      await qc.cancelQueries({ queryKey: leadKeys.detail(id) }); // an answer already on its way must not undo the change
+      const previous = qc.getQueryData(leadKeys.detail(id));
+      qc.setQueryData(leadKeys.detail(id), (old) => old && { ...old, data: { ...old.data, priority } });
+      return { previous };
+    },
+    onError: (error, { id }, context) => qc.setQueryData(leadKeys.detail(id), context?.previous),
+    // Nothing is returned, so the form is free again as soon as the save answers, not after the reloads.
+    onSettled: (data, error, { id }) => {
+      qc.invalidateQueries({ queryKey: leadKeys.all, refetchType: 'none' });
+      qc.invalidateQueries({ queryKey: leadKeys.detail(id) });
+      qc.invalidateQueries({ queryKey: ['leads', 'activities', id] });
+    },
+  });
 }
 
 /** Record or withdraw WhatsApp / email consent: `{ id, body: { channel, status, source, note } }`. */

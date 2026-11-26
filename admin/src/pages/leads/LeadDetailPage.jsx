@@ -27,6 +27,7 @@ import { PROPERTY_TYPES, PURPOSES, TIMELINES, formatArea, formatBudget, labelOf 
 import {
   useArchiveLead,
   useAssignLead,
+  useChangeLeadPriority,
   useChangeLeadStage,
   useLead,
   useRestoreLead,
@@ -193,6 +194,7 @@ export function LeadDetailPage() {
   const owners = useUserOptions(canAssign);
   const tagSuggestions = useTagSuggestions(canUpdate);
   const updateLead = useUpdateLead();
+  const changePriority = useChangeLeadPriority();
   const updateConsent = useUpdateLeadConsent();
   const changeStage = useChangeLeadStage();
   const assignLead = useAssignLead();
@@ -278,7 +280,7 @@ export function LeadDetailPage() {
   async function handlePriority(priority) {
     if (priority === l.priority) return;
     try {
-      await updateLead.mutateAsync({ id: l.id, body: { priority } });
+      await changePriority.mutateAsync({ id: l.id, priority });
       show('Lead temperature updated.');
     } catch (error) {
       show(error.message, 'danger');
@@ -482,7 +484,7 @@ export function LeadDetailPage() {
                         className="crm-lead-meta__priority"
                         aria-label="Change lead temperature"
                         value={l.priority}
-                        disabled={updateLead.isPending}
+                        disabled={changePriority.isPending}
                         onChange={(e) => handlePriority(e.target.value)}
                       >
                         <option value="hot">Hot</option>
