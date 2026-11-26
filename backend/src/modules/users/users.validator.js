@@ -56,7 +56,10 @@ export const setStatusBody = z
     status: z.enum(['active', 'inactive']),
     leads: z.enum(['keep', 'unassign', 'reassign']).default('keep'),
     reassignToId: blankToUndefined(objectId.optional()),
+    followUps: z.enum(['keep', 'reassign']).default('keep'),
+    followUpAssigneeId: blankToUndefined(objectId.optional()),
   })
-  .refine((v) => v.leads !== 'reassign' || v.reassignToId, { message: 'Choose who takes over the leads', path: ['reassignToId'] });
+  .refine((v) => v.leads !== 'reassign' || v.reassignToId, { message: 'Choose who takes over the leads', path: ['reassignToId'] })
+  .refine((v) => v.followUps !== 'reassign' || v.followUpAssigneeId, { message: 'Choose who takes over the follow-ups', path: ['followUpAssigneeId'] });
 
 export const resetPasswordBody = z.object({ password: passwordSchema });

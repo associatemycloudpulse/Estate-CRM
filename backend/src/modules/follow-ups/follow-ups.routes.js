@@ -5,6 +5,7 @@ import { requirePermission } from '../../middlewares/permission.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
 import { idParams } from '../../helpers/common.validator.js';
 import {
+  assigneesQuery,
   calendarQuery,
   cancelBody,
   completeFollowUpBody,
@@ -29,6 +30,8 @@ router.get('/', view, validate({ query: listFollowUpsQuery }), controller.list);
 router.get('/counts', view, controller.counts);
 // GET /api/v1/follow-ups/calendar: tasks in a date range (max 62 days) with a per-day summary
 router.get('/calendar', view, validate({ query: calendarQuery }), controller.calendar);
+// GET /api/v1/follow-ups/assignees: the people the caller can give a task to, and who gets it by default
+router.get('/assignees', manage, validate({ query: assigneesQuery }), controller.assignees);
 // POST /api/v1/follow-ups: create a task (linked to a lead, a customer, both, or neither)
 router.post('/', manage, validate({ body: createFollowUpBody }), controller.create);
 // GET /api/v1/follow-ups/:id: single follow-up (task details)

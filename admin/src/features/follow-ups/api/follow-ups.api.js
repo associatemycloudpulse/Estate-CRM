@@ -5,6 +5,7 @@ export const followUpsApi = {
   list: (params) => apiRequest(`/follow-ups${toQueryString(params)}`),
   counts: () => apiRequest('/follow-ups/counts'),
   calendar: (params) => apiRequest(`/follow-ups/calendar${toQueryString(params)}`),
+  assignees: (params) => apiRequest(`/follow-ups/assignees${toQueryString(params)}`),
   get: (id) => apiRequest(`/follow-ups/${id}`),
   history: (id) => apiRequest(`/follow-ups/${id}/history`),
   reminders: (id) => apiRequest(`/follow-ups/${id}/reminders`),

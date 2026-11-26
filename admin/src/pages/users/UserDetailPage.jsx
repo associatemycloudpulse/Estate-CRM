@@ -7,6 +7,7 @@ import { useRoles } from '@/features/roles/hooks/useRoles';
 import { useTeams } from '@/features/teams/hooks/useTeams';
 import { LoginHistoryPanel, SessionsPanel } from '@/features/auth/components/SessionsPanel';
 import { ResetPasswordModal } from '@/features/users/components/ResetPasswordModal';
+import { DeactivateAgentModal } from '@/features/agents/components/DeactivateAgentModal';
 import { UserFormModal, toUserPayload } from '@/features/users/components/UserFormModal';
 import { useResetUserPassword, useSendUserVerification, useSetUserStatus, useUpdateUser, useUser } from '@/features/users/hooks/useUsers';
 import { useNotice } from '@/hooks/useNotice';
@@ -72,8 +73,8 @@ export function UserDetailPage() {
 
   async function handleStatus() {
     try {
-      await setStatus.mutateAsync({ id: u.id, status: activating ? 'active' : 'inactive' });
-      show(activating ? 'User activated.' : 'User deactivated and signed out everywhere.');
+      await setStatus.mutateAsync({ id: u.id, status: 'active' });
+      show('User activated.');
     } catch (error) {
       show(error.message, 'danger');
     }
@@ -157,18 +158,26 @@ export function UserDetailPage() {
       {dialog === 'password' ? (
         <ResetPasswordModal user={u} onClose={() => setDialog(null)} onSubmit={handleReset} />
       ) : null}
-      {dialog === 'status' ? (
+      {dialog === 'status' && !activating ? (
+        <DeactivateAgentModal
+          user={u}
+          onClose={() => setDialog(null)}
+          onSubmit={async (options) => {
+            const res = await setStatus.mutateAsync({ id: u.id, status: 'inactive', ...options });
+            setDialog(null);
+            const moved = res?.data?.movedFollowUps;
+            show(moved ? `User deactivated. ${moved} follow-up(s) moved.` : 'User deactivated and signed out everywhere.');
+          }}
+        />
+      ) : null}
+      {dialog === 'status' && activating ? (
         <Modal
           open
-          title={activating ? `Activate ${u.name}?` : `Deactivate ${u.name}?`}
-          description={
-            activating
-              ? 'They will be able to sign in again.'
-              : 'They will be signed out immediately and cannot sign in until reactivated. Their records are kept.'
-          }
+          title={`Activate ${u.name}?`}
+          description="They will be able to sign in again."
           onClose={() => setDialog(null)}
           onSubmit={handleStatus}
-          submitText={activating ? 'Activate' : 'Deactivate'}
+          submitText="Activate"
         />
       ) : null}
     </div>

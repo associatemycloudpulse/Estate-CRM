@@ -8,10 +8,9 @@ import './FollowUpForms.css';
 
 /**
  * Quick create (with a fixed `lead`, or a lead picker) or edit of a follow-up in a dialog.
- * `owners` enables the "Assigned to" picker (only for people who can assign). The full page is
- * pages/follow-ups/FollowUpFormPage.jsx; both use the same fields and rules.
+ * The full page is pages/follow-ups/FollowUpFormPage.jsx; both use the same fields and rules.
  */
-export function FollowUpFormModal({ mode = 'create', followUp, lead, owners, onClose, onSubmit }) {
+export function FollowUpFormModal({ mode = 'create', followUp, lead, onClose, onSubmit }) {
   const [picked, setPicked] = useState(lead ?? null);
   const [values, setValues] = useState(() => initialValues(followUp));
   const [errors, setErrors] = useState({});
@@ -46,7 +45,13 @@ export function FollowUpFormModal({ mode = 'create', followUp, lead, owners, onC
           {() => <LeadPicker value={picked} onChange={setPicked} />}
         </FormField>
       ) : null}
-      <FollowUpFields values={values} errors={errors} set={set} owners={owners} editing={mode === 'edit'} />
+      <FollowUpFields
+        values={values}
+        errors={errors}
+        set={set}
+        leadId={mode === 'edit' ? followUp.leadId : picked?.id}
+        current={mode === 'edit' ? { id: followUp.ownerId, name: followUp.ownerName } : undefined}
+      />
     </Modal>
   );
 }

@@ -1,13 +1,11 @@
 import { emitDashboardChange } from '../../realtime/dashboard-events.js';
-import { hasPermission } from '../../helpers/permissions.helper.js';
-import { SYSTEM_ROLES } from '../../constants/roles.js';
+import { listAssignees, resolveAssignee } from './follow-up-assignees.service.js';
 import { FollowUp } from './follow-up.model.js';
 import { FollowUpEvent } from './follow-up-event.model.js';
 import { ReminderExecution } from './reminder-execution.model.js';
 import { FOLLOW_UP_OUTCOMES, confirmsContact } from './follow-up.constants.js';
 import { CustomerProfile } from '../bookings/customer-profile.model.js';
 import { Lead } from '../leads/lead.model.js';
-import { User } from '../users/user.model.js';
 import { AppError } from '../../utils/AppError.js';
 import { buildSearchFilter, buildSort, paginate } from '../../utils/pagination.js';
 import { dayBounds } from '../../utils/timezone.js';
@@ -107,6 +105,30 @@ async function loadFollowUp(req, id) {
   const f = await FollowUp.findOne({ _id: id, ...followUpScopeFilter(req) }).populate(POPULATE);
   if (!f) throw notFound();
   return f;
+}
+
+/**
+ * A task just saved, read back for the answer. Not limited to the caller's scope: someone may hand a task to a person
+ * whose tasks they do not list, and the save must still be answered as the success it was.
+ */
+async function reload(req, id) {
+  const f = await FollowUp.findOne({ _id: id, companyId: req.companyId }).populate(POPULATE);
+  if (!f) throw notFound();
+  return f;
+}
+
+/** The people a task can be given to, and who gets it when nobody is chosen (for `leadId`, when given). */
+export async function followUpAssignees({ req, query }) {
+  const lead = query.leadId ? await loadLead(req, query.leadId, { populate: false }) : null;
+  return listAssignees({ req, lead });
+}
+
+/** The lead a new task is for, refused when it can no longer be worked on. */
+async function leadForNewTask(req, leadId) {
+  if (!leadId) return null;
+  const lead = await loadLead(req, leadId, { populate: false });
+  if (lead.archivedAt) throw new AppError('Archived leads are read-only. Restore the lead first.', { status: 409, code: 'ARCHIVED' });
+  return lead;
 }
 
 /** One entry in the task's own history. */
@@ -280,34 +302,17 @@ export async function followUpReminders({ req, id }) {
 
 /* ----------------------------------------------------------------- writes */
 
-async function resolveOwner(req, lead, ownerId) {
-  const target = ownerId ?? lead?.ownerId?.toString() ?? req.user._id.toString();
-  const noSuperAdmin = 'A task cannot be assigned to the Super Admin. Choose another user';
-  if (target === req.user._id.toString()) {
-    if (req.roleKey === SYSTEM_ROLES.SUPER_ADMIN) throw invalid('ownerId', noSuperAdmin);
-    return req.user;
-  }
-  if (!hasPermission(req.permissions, 'lead:assign') && ownerId) {
-    throw new AppError('You can only schedule follow-ups for yourself', { status: 403, code: 'FORBIDDEN', details: { required: ['lead:assign'] } });
-  }
-  const user = await User.findOne({ _id: target, companyId: req.companyId, status: 'active' }).populate({ path: 'roleId', select: 'key' });
-  if (!user) throw invalid('ownerId', 'Choose an active user from your company');
-  if (user.roleId?.key === SYSTEM_ROLES.SUPER_ADMIN) throw invalid('ownerId', noSuperAdmin);
-  return user;
-}
-
 async function resolveCustomer(req, customerId) {
   const customer = await CustomerProfile.findOne({ _id: customerId, companyId: req.companyId }).select('name');
   if (!customer) throw invalid('customerId', 'Choose a customer from your company');
   return customer;
 }
 
-export async function createFollowUp({ req, body }) {
+export async function createFollowUp({ req, body, fallbackToSelf = false }) {
   await assertTypeOffered({ companyId: req.companyId, kind: 'follow-up-types', key: body.type });
-  const lead = body.leadId ? await loadLead(req, body.leadId, { populate: false }) : null;
-  if (lead?.archivedAt) throw new AppError('Archived leads are read-only. Restore the lead first.', { status: 409, code: 'ARCHIVED' });
+  const lead = await leadForNewTask(req, body.leadId);
   const customer = body.customerId ? await resolveCustomer(req, body.customerId) : null;
-  const owner = await resolveOwner(req, lead, body.ownerId);
+  const { owner, warning } = await resolveAssignee(req, lead, body.ownerId, { fallbackToSelf });
   const settings = await getSettingsDocument(req.companyId);
 
   const subject = lead?.name ?? customer?.name ?? '';
@@ -316,7 +321,7 @@ export async function createFollowUp({ req, body }) {
     leadId: lead?._id,
     customerId: customer?._id,
     ownerId: owner._id,
-    teamId: owner.teamId ?? undefined,
+    teamId: owner.teamId?._id ?? owner.teamId ?? undefined,
     createdBy: req.user._id,
     type: body.type,
     title: body.title ?? `${DEFAULT_TITLE[body.type]} ${subject}`.trim(),
@@ -346,7 +351,8 @@ export async function createFollowUp({ req, body }) {
       link: lead ? { kind: 'lead', id: lead._id.toString() } : { kind: 'follow_up', id: followUp._id.toString() },
     });
   }
-  return serializeFollowUp(await loadFollowUp(req, followUp._id));
+  const saved = serializeFollowUp(await reload(req, followUp._id));
+  return warning ? { ...saved, assignmentWarning: warning } : saved;
 }
 
 /** Moves the due time of a loaded, pending task and records it. The caller saves. Returns true when the time changed. */
@@ -366,13 +372,12 @@ export async function updateFollowUp({ req, id, body }) {
   const before = serializeFollowUp(f);
   const previousDue = f.dueAt;
   const changed = [];
+  let newOwner = null;
 
   if (body.ownerId && body.ownerId !== idOf(f.ownerId)) {
-    const lead = f.leadId ? await loadLead(req, idOf(f.leadId), { populate: false }) : null;
-    const owner = await resolveOwner(req, lead, body.ownerId);
-    f.ownerId = owner._id;
-    f.teamId = owner.teamId ?? undefined;
-    await recordEvent(req, f, 'reassigned', { text: `Assigned to ${owner.name}`, data: { from: before.ownerName, to: owner.name } });
+    ({ owner: newOwner } = await resolveAssignee(req, null, body.ownerId));
+    f.ownerId = newOwner._id;
+    f.teamId = newOwner.teamId?._id ?? newOwner.teamId ?? undefined;
     changed.push('owner');
   }
   const description = body.description ?? body.notes;
@@ -387,6 +392,23 @@ export async function updateFollowUp({ req, id, body }) {
   await f.save();
   await syncNextFollowUp(req.companyId, idOf(f.leadId));
 
+  if (newOwner) {
+    await recordEvent(req, f, 'reassigned', {
+      text: `Assigned to ${newOwner.name}`,
+      data: { from: before.ownerName, to: newOwner.name, fromId: before.ownerId, toId: newOwner._id.toString() },
+    });
+    if (!newOwner._id.equals(req.user._id)) {
+      const leadId = idOf(f.leadId);
+      await notify({
+        companyId: req.companyId,
+        userId: newOwner._id,
+        type: 'followup_assigned',
+        title: `Follow-up assigned to you: ${f.title}`,
+        body: `Due ${fmt(f.dueAt)}`,
+        link: leadId ? { kind: 'lead', id: leadId } : { kind: 'follow_up', id: f._id.toString() },
+      });
+    }
+  }
   if (rescheduled) {
     await recordEvent(req, f, 'rescheduled', { text: body.reason, data: { from: previousDue, to: f.dueAt } });
     await leadTimeline(req, f, `Follow-up rescheduled to ${fmt(f.dueAt)}: ${f.title}`, { from: previousDue, to: f.dueAt });
@@ -394,7 +416,7 @@ export async function updateFollowUp({ req, id, body }) {
   if (changed.some((c) => c !== 'owner')) {
     await recordEvent(req, f, 'updated', { text: `Changed ${changed.filter((c) => c !== 'owner').join(', ')}` });
   }
-  const saved = await loadFollowUp(req, id);
+  const saved = await reload(req, id);
   await writeAudit({
     req,
     action: rescheduled ? 'followup.reschedule' : 'followup.update',
@@ -445,6 +467,14 @@ async function applyOutcomeToLead(f, outcomeCode, when) {
 export async function completeFollowUp({ req, id, body }) {
   const f = await loadFollowUp(req, id);
   assertPending(f);
+  const nextBody = body.next
+    ? { leadId: idOf(f.leadId) ?? undefined, customerId: idOf(f.customerId) ?? undefined, ownerId: undefined, ...body.next }
+    : null;
+  // Everything the next task needs is checked first, so a task is never left completed behind an error.
+  if (nextBody) {
+    await assertTypeOffered({ companyId: req.companyId, kind: 'follow-up-types', key: nextBody.type });
+    await resolveAssignee(req, await leadForNewTask(req, nextBody.leadId), undefined, { fallbackToSelf: true });
+  }
   const now = new Date();
   f.status = 'completed';
   f.completedAt = now;
@@ -470,13 +500,7 @@ export async function completeFollowUp({ req, id, body }) {
     meta: { onTime: f.dueAt.getTime() >= now.getTime(), outcomeCode: body.outcomeCode ?? null },
   });
 
-  let next = null;
-  if (body.next) {
-    next = await createFollowUp({
-      req,
-      body: { leadId: idOf(f.leadId) ?? undefined, customerId: idOf(f.customerId) ?? undefined, ownerId: undefined, ...body.next },
-    });
-  }
+  const next = nextBody ? await createFollowUp({ req, body: nextBody, fallbackToSelf: true }) : null;
   return { followUp: serializeFollowUp(await loadFollowUp(req, id)), next };
 }
 

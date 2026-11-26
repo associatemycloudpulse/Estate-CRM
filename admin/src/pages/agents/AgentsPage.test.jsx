@@ -16,12 +16,16 @@ vi.mock('@/features/users/api/users.api', () => ({
 vi.mock('@/features/roles/api/roles.api', () => ({ rolesApi: { list: vi.fn() } }));
 vi.mock('@/features/teams/api/teams.api', () => ({ teamsApi: { list: vi.fn() } }));
 vi.mock('@/features/projects/api/projects.api', () => ({ projectsApi: { list: vi.fn() } }));
+vi.mock('@/features/follow-ups/api/follow-ups.api', () => ({
+  followUpsApi: { list: vi.fn().mockResolvedValue({ data: [], meta: { total: 0 } }), assignees: vi.fn() },
+}));
 
 const { agentsApi } = await import('@/features/agents/api/agents.api');
 const { usersApi } = await import('@/features/users/api/users.api');
 const { rolesApi } = await import('@/features/roles/api/roles.api');
 const { teamsApi } = await import('@/features/teams/api/teams.api');
 const { projectsApi } = await import('@/features/projects/api/projects.api');
+const { followUpsApi } = await import('@/features/follow-ups/api/follow-ups.api');
 
 const meta = (total) => ({ page: 1, limit: 10, total, totalPages: Math.max(Math.ceil(total / 10), 1) });
 const workload = (over = {}) => ({
@@ -207,6 +211,27 @@ describe('AgentsPage', () => {
     await userEvent.selectOptions(await within(dialog).findByLabelText(/new owner/i), 'u2');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Deactivate' }));
     await waitFor(() => expect(usersApi.setStatus).toHaveBeenCalledWith('u1', 'inactive', { leads: 'reassign', reassignToId: 'u2' }));
+  });
+
+  it('gives their pending follow-ups to someone else when asked', async () => {
+    agentsApi.list.mockResolvedValue({ data: [agent()], meta: meta(1) });
+    agentsApi.get.mockResolvedValue({ data: { ...agent(), performance: {}, teamLeaderName: null } });
+    usersApi.setStatus.mockResolvedValue({ data: agent({ status: 'inactive' }) });
+    followUpsApi.list.mockResolvedValueOnce({ data: [], meta: { total: 3 } });
+    followUpsApi.assignees.mockResolvedValue({ data: [{ id: 'u1', name: 'Asha Verma' }, { id: 'u7', name: 'Ravi Nair', roleName: 'Telecaller' }], auto: {} });
+    renderWithProviders(<AgentsPage />);
+    await screen.findByText('Asha Verma');
+    await openAction('Deactivate');
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(await within(dialog).findByLabelText('Give the follow-ups to someone else'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Deactivate' }));
+    expect(await within(dialog).findByText('Choose who takes over')).toBeInTheDocument();
+    await within(dialog).findByRole('option', { name: 'Ravi Nair · Telecaller' });
+    expect(within(dialog).queryByRole('option', { name: 'Asha Verma' })).not.toBeInTheDocument(); // never the person leaving
+    await userEvent.selectOptions(within(dialog).getByLabelText(/new assignee/i), 'u7');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Deactivate' }));
+    await waitFor(() => expect(usersApi.setStatus).toHaveBeenCalledWith('u1', 'inactive', { followUps: 'reassign', followUpAssigneeId: 'u7' }));
+    expect(followUpsApi.list).toHaveBeenCalledWith({ ownerId: 'u1', status: 'pending', page: 1, limit: 1 });
   });
 
   it('hides add, edit and deactivate without user:manage', async () => {

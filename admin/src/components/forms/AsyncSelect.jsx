@@ -20,8 +20,11 @@ export function AsyncSelect({
   noResultsText = 'No results',
   placeholder = 'Select…',
   className = '',
+  clearable = true,
+  inputProps = {},
 }) {
   const listboxId = useId();
+  const [active, setActive] = useState(-1); // the option the arrow keys are on
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [options, setOptions] = useState([]);
@@ -60,6 +63,7 @@ export function AsyncSelect({
       const result = await loadOptions(query, controller.signal);
       if (controller.signal.aborted || seq !== requestSeq.current) return;
       setOptions(result ?? []);
+      setActive(-1);
     } catch (err) {
       if (controller.signal.aborted || seq !== requestSeq.current) return;
       setError(err);
@@ -119,6 +123,25 @@ export function AsyncSelect({
     }
   }
 
+  function handleKeyDown(event) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!open) return openMenu();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      setActive((i) => (options.length ? (Math.max(i, step > 0 ? -1 : 0) + step + options.length) % options.length : -1));
+    } else if (event.key === 'Enter' && open) {
+      event.preventDefault(); // choosing an option must not send the form
+      if (options[active]) pick(options[active]);
+    } else if (event.key === 'Escape' && open) {
+      event.preventDefault();
+      event.stopPropagation(); // closes the list, not the dialog around it
+      setOpen(false);
+    } else if (event.key === 'Tab') {
+      setOpen(false);
+    }
+    return undefined;
+  }
+
   function clear() {
     onChange?.(multiple ? [] : null, multiple ? [] : null);
   }
@@ -141,9 +164,14 @@ export function AsyncSelect({
           </div>
         ) : null}
         <input
-          className="form-control"
+          {...inputProps}
+          className={`form-control${inputProps['aria-invalid'] ? ' is-invalid' : ''}`}
           role="combobox"
           aria-label={ariaLabel}
+          aria-activedescendant={open && options[active] ? `${listboxId}-${active}` : undefined}
+          autoComplete="off"
+          onClick={openMenu}
+          onKeyDown={handleKeyDown}
           aria-expanded={open}
           aria-controls={listboxId}
           aria-autocomplete="list"
@@ -153,7 +181,7 @@ export function AsyncSelect({
           onFocus={openMenu}
         />
         <div className="crm-async-select__actions">
-          {selectedValues.length ? (
+          {clearable && selectedValues.length ? (
             <button type="button" className="crm-async-select__icon-btn" aria-label="Clear" onClick={clear}>
               <X />
             </button>
@@ -178,9 +206,12 @@ export function AsyncSelect({
             </div>
           ) : null}
           {showEmpty ? <div className="crm-async-select__message">{noResultsText}</div> : null}
-          {options.map((option) => (
+          {options.map((option, index) => (
             <button
               key={option.value}
+              id={`${listboxId}-${index}`}
+              data-active={index === active || undefined}
+              ref={index === active ? (el) => el?.scrollIntoView?.({ block: 'nearest' }) : undefined}
               type="button"
               role="option"
               className="crm-async-select__option"

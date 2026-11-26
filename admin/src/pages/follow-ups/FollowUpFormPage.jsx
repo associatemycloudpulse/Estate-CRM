@@ -9,16 +9,11 @@ import { FollowUpFields } from '@/features/follow-ups/components/FollowUpFields'
 import { buildBody, initialValues, validate } from '@/features/follow-ups/followUpForm';
 import { useCreateFollowUp, useFollowUp, useUpdateFollowUp } from '@/features/follow-ups/hooks/useFollowUps';
 import { LeadPicker } from '@/components/forms/LeadPicker';
-import { useUserOptions } from '@/features/leads/hooks/useLeads';
 import { fieldErrorsFromApi } from '@/lib/api/query';
-import { can } from '@/lib/permissions/can';
-import { useAuthStore } from '@/store/auth.store';
 
 /** The form itself. `followUp` is set when editing; `key` it by id so a different task starts from its own values. */
 function TaskForm({ mode, followUp }) {
   const navigate = useNavigate();
-  const canAssign = can(useAuthStore((s) => s.permissions), 'lead:assign');
-  const owners = useUserOptions(canAssign);
   const create = useCreateFollowUp();
   const update = useUpdateFollowUp();
   const [lead, setLead] = useState(null);
@@ -60,7 +55,13 @@ function TaskForm({ mode, followUp }) {
             Linked to: {followUp.leadName ? `${followUp.leadName} (${followUp.leadCode})` : (followUp.customerName ?? 'General task')}
           </p>
         )}
-        <FollowUpFields values={values} errors={errors} set={set} owners={canAssign ? (owners.data?.data ?? []) : undefined} editing={mode === 'edit'} />
+        <FollowUpFields
+          values={values}
+          errors={errors}
+          set={set}
+          leadId={mode === 'edit' ? followUp.leadId : lead?.id}
+          current={mode === 'edit' ? { id: followUp.ownerId, name: followUp.ownerName } : undefined}
+        />
         <div className="crm-form-actions">
           <Button as={Link} to={mode === 'edit' ? followUpDetailPath(followUp.id) : ROUTES.followUps}>
             Cancel
