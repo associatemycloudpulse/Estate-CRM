@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DASHBOARD_REFRESH_DELAY_MS, bindRealtime } from './useRealtime';
+import { DASHBOARD_REFRESH_DELAY_MS, RECONNECT_MIN_DELAY_MS, bindRealtime, bindReconnect } from './useRealtime';
 
 /** A minimal socket: handlers by event name, and a way to "receive" an event. */
 function fakeSocket() {
@@ -122,5 +122,54 @@ describe('bindRealtime: stage moves made in this browser', () => {
     bindRealtime(socket, real);
     socket.receive('lead:changed', { id: 'someone-elses-lead', type: 'stage_changed' });
     expect(stale(real, ['leads', 'pipeline', {}])).toBe(true);
+  });
+});
+
+describe('bindReconnect', () => {
+  const setup = (probe = vi.fn().mockResolvedValue()) => {
+    const socket = { ...fakeSocket(), active: false, connect: vi.fn() };
+    const stop = bindReconnect(socket, probe);
+    return { socket, probe, stop };
+  };
+
+  it('refreshes the session and reconnects when the server closes the socket', async () => {
+    const { socket, probe } = setup();
+    socket.receive('disconnect', 'io server disconnect');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(probe).toHaveBeenCalledTimes(1);
+    expect(socket.connect).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves network failures to the client own retries', async () => {
+    const { socket, probe } = setup();
+    socket.active = true;
+    socket.receive('connect_error');
+    socket.receive('disconnect', 'transport close');
+    await vi.advanceTimersByTimeAsync(RECONNECT_MIN_DELAY_MS);
+    expect(probe).not.toHaveBeenCalled();
+    expect(socket.connect).not.toHaveBeenCalled();
+  });
+
+  it('waits longer after a repeated refusal, even when the probe fails', async () => {
+    const { socket } = setup(vi.fn().mockRejectedValue(new Error('offline')));
+    socket.receive('connect_error');
+    await vi.advanceTimersByTimeAsync(0);
+    socket.receive('connect_error');
+    await vi.advanceTimersByTimeAsync(RECONNECT_MIN_DELAY_MS - 1);
+    expect(socket.connect).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(socket.connect).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not reopen the socket after cleanup', async () => {
+    let finish;
+    const { socket, stop } = setup(() => new Promise((resolve) => (finish = resolve)));
+    socket.receive('connect_error');
+    await vi.advanceTimersByTimeAsync(0);
+    stop();
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(socket.connect).not.toHaveBeenCalled();
+    expect(socket.has('connect_error')).toBe(false);
   });
 });
