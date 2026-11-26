@@ -116,6 +116,19 @@ describe('bindRealtime: stage moves made in this browser', () => {
     expect(stale(real, ['leads', 'list', {}])).toBe(true);
   });
 
+  it('reloads nothing for our own temperature change, only marks lead data stale', async () => {
+    const { rememberOwnPriority } = await import('@/features/leads/pipelineBoard');
+    const real = seeded();
+    const spy = vi.spyOn(real, 'invalidateQueries');
+    const socket = fakeSocket();
+    bindRealtime(socket, real);
+    rememberOwnPriority('l2');
+    socket.receive('lead:changed', { id: 'l2', type: 'updated' });
+    socket.receive('lead:changed', { id: 'l2', type: 'priority_changed' });
+    expect(spy.mock.calls.map(([filters]) => filters.refetchType)).toEqual(['none', 'none']);
+    expect(stale(real, ['leads', 'list', {}])).toBe(true);
+  });
+
   it('still reloads the board when somebody else moves a lead', () => {
     const real = seeded();
     const socket = fakeSocket();

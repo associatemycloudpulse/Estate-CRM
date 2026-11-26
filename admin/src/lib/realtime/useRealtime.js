@@ -3,7 +3,7 @@ import { io } from 'socket.io-client';
 import { apiRequest } from '@/lib/api/http';
 import { getAccessToken } from '@/lib/auth/accessToken';
 import { refreshAccess } from '@/lib/auth/session';
-import { isOwnMove } from '@/features/leads/pipelineBoard';
+import { isOwnMove, isOwnPriority } from '@/features/leads/pipelineBoard';
 import { queryClient } from '@/lib/query/queryClient';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
@@ -34,6 +34,11 @@ export function bindRealtime(socket, client = queryClient) {
     if (notification?.type === 'access_changed') refreshAccess();
   });
   socket.on('lead:changed', (change) => {
+    // Our own temperature change is already on screen and the save refreshes what it touched.
+    if (['updated', 'priority_changed'].includes(change?.type) && isOwnPriority(change.id)) {
+      client.invalidateQueries({ queryKey: ['leads'], refetchType: 'none' });
+      return;
+    }
     // Our own stage move already updated the board; reloading it again would only repeat that work.
     const ownStageMove = change?.type === 'stage_changed' && isOwnMove(change.id);
     client.invalidateQueries({ queryKey: ['leads'], predicate: (query) => !(ownStageMove && query.queryKey[1] === 'pipeline') });
