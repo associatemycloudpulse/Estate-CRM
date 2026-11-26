@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { io } from 'socket.io-client';
+import { apiRequest } from '@/lib/api/http';
 import { getAccessToken } from '@/lib/auth/accessToken';
 import { refreshAccess } from '@/lib/auth/session';
 import { isOwnMove } from '@/features/leads/pipelineBoard';
@@ -53,6 +54,49 @@ export function bindRealtime(socket, client = queryClient) {
   };
 }
 
+export const RECONNECT_MIN_DELAY_MS = 1_000;
+export const RECONNECT_MAX_DELAY_MS = 15_000;
+
+/**
+ * Socket.IO does not retry by itself when the server refuses the handshake or closes the socket, which is what happens once
+ * the access token expires. Any authenticated call triggers the 401 -> refresh flow in http.js, and the next attempt then
+ * sends the new token. If the session is really over, http.js signs the user out and the cleanup stops the retries.
+ */
+export function bindReconnect(socket, probe = () => apiRequest('/auth/me')) {
+  let timer = null;
+  let delay = 0; // the first attempt is immediate, repeated refusals back off
+  let stopped = false;
+  const recover = () => {
+    if (stopped || timer !== null) return;
+    timer = setTimeout(async () => {
+      try {
+        await probe();
+      } catch {
+        // signed out, or a temporary failure: a refused attempt below comes back here after a longer wait
+      }
+      timer = null;
+      if (!stopped) socket.connect();
+    }, delay);
+    delay = Math.min(Math.max(delay * 2, RECONNECT_MIN_DELAY_MS), RECONNECT_MAX_DELAY_MS);
+  };
+  socket.on('connect', () => {
+    delay = 0;
+  });
+  socket.on('connect_error', () => {
+    if (!socket.active) recover(); // still active means a network failure, which the client retries itself
+  });
+  socket.on('disconnect', (reason) => {
+    if (reason === 'io server disconnect') recover();
+  });
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+    socket.off('connect');
+    socket.off('connect_error');
+    socket.off('disconnect');
+  };
+}
+
 /** Opens the authenticated Socket.IO connection for the signed-in staff user. */
 export function useRealtime() {
   useEffect(() => {
@@ -62,8 +106,10 @@ export function useRealtime() {
       reconnectionDelayMax: 15_000,
     });
     const unbind = bindRealtime(socket);
+    const unbindReconnect = bindReconnect(socket);
     return () => {
       unbind();
+      unbindReconnect();
       socket.close();
     };
   }, []);
