@@ -1,4 +1,4 @@
-// Part: secure authentication and session management. Covers the server-enforced idle (30 min) and absolute (8 h) limits,
+// Part: secure authentication and session management. Covers the server-enforced idle (60 min) and absolute (8 h) limits,
 // the session registry, logout / logout-all, password-change revocation, IDOR, session id regeneration, CSRF, login rate
 // limiting, role checks, and a browser that restores its cookies after a restart.
 //
@@ -58,7 +58,7 @@ describe('1-2. sign-in and bad credentials', () => {
     const hours = (row.absoluteExpiresAt.getTime() - Date.now()) / HOUR;
     expect(hours).toBeGreaterThan(7.9);
     expect(hours).toBeLessThanOrEqual(8);
-    expect(res.body.data.session.idleTimeoutMinutes).toBe(30);
+    expect(res.body.data.session.idleTimeoutMinutes).toBe(60);
   });
 
   it('answers a wrong password, an unknown email and an inactive account with the same message', async () => {
@@ -77,13 +77,13 @@ describe('1-2. sign-in and bad credentials', () => {
   });
 });
 
-describe('3. inactivity limit (30 minutes)', () => {
-  it('rejects a session idle for 31 minutes on every protected API, and it stays ended', async () => {
+describe('3. inactivity limit (60 minutes)', () => {
+  it('rejects a session idle for 61 minutes on every protected API, and it stays ended', async () => {
     const res = await login(alice);
     const token = res.body.data.accessToken;
     expect((await api('get', '/auth/me', token)).status).toBe(200);
 
-    await AuthSession.updateOne({ sessionId: sidOf(res) }, { $set: { lastActivityAt: ago(31 * MIN) } });
+    await AuthSession.updateOne({ sessionId: sidOf(res) }, { $set: { lastActivityAt: ago(61 * MIN) } });
     const me = await api('get', '/auth/me', token);
     expect(me.status).toBe(401);
     expect(me.body.code).toBe('SESSION_EXPIRED');
@@ -98,10 +98,10 @@ describe('3. inactivity limit (30 minutes)', () => {
     expect(refreshed.body.code).toBe('SESSION_EXPIRED');
   });
 
-  it('keeps a session idle for 29 minutes, and a heartbeat restarts the 30-minute clock', async () => {
+  it('keeps a session idle for 59 minutes, and a heartbeat restarts the 60-minute clock', async () => {
     const res = await login(alice);
     const token = res.body.data.accessToken;
-    await AuthSession.updateOne({ sessionId: sidOf(res) }, { $set: { lastActivityAt: ago(29 * MIN) } });
+    await AuthSession.updateOne({ sessionId: sidOf(res) }, { $set: { lastActivityAt: ago(59 * MIN) } });
     const beat = await api('post', '/auth/activity', token);
     expect(beat.status).toBe(200);
     expect((await rowOf(res)).lastActivityAt.getTime()).toBeGreaterThan(Date.now() - 5000);
@@ -329,9 +329,9 @@ describe('14. a browser that restores its cookies after a restart', () => {
     expect(maxAge).toBeGreaterThan(0);
     expect(maxAge).toBeLessThanOrEqual(8 * 3600);
 
-    // The browser is closed for 40 minutes, then reopened and "continues where it left off" with the same cookies.
+    // The browser is closed for 70 minutes, then reopened and "continues where it left off" with the same cookies.
     const restored = cookiePairs(res);
-    await AuthSession.updateOne({ sessionId: sidOf(res) }, { $set: { lastActivityAt: ago(40 * MIN) } });
+    await AuthSession.updateOne({ sessionId: sidOf(res) }, { $set: { lastActivityAt: ago(70 * MIN) } });
     const first = await refreshOf(res, { cookies: restored });
     expect(first.status).toBe(401);
     expect(first.body.code).toBe('SESSION_EXPIRED');

@@ -3,64 +3,68 @@ import { GuestRoute, ProtectedRoute } from '@/lib/permissions/ProtectedRoute';
 import { AuthLayout } from '@/layouts/AuthLayout';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { ROUTES } from '@/constants/routePaths';
+import { lazyPage } from '@/app/lazyPage';
+import { PageLoadError } from '@/app/PageLoadError';
 
 import { LoginPage } from '@/pages/auth/LoginPage';
-import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
-import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage';
-import { SessionExpiredPage } from '@/pages/auth/SessionExpiredPage';
-import { VerifyEmailPage } from '@/pages/auth/VerifyEmailPage';
-import { OverviewPage } from '@/pages/dashboard/OverviewPage';
-import { LeadListPage } from '@/pages/leads/LeadListPage';
-import { LeadCreatePage } from '@/pages/leads/LeadCreatePage';
-import { LeadDetailPage } from '@/pages/leads/LeadDetailPage';
-import { LeadImportPage } from '@/pages/leads/LeadImportPage';
-import { LeadPipelinePage } from '@/pages/leads/LeadPipelinePage';
-import { LeadAssignmentPage } from '@/pages/leads/LeadAssignmentPage';
-import { FollowUpDetailPage } from '@/pages/follow-ups/FollowUpDetailPage';
-import { FollowUpFormPage } from '@/pages/follow-ups/FollowUpFormPage';
-import { FollowUpListPage } from '@/pages/follow-ups/FollowUpListPage';
-import { FollowUpCalendarPage } from '@/pages/follow-ups/FollowUpCalendarPage';
-import { TemplatesPage } from '@/pages/communications/TemplatesPage';
-import { InboxPage } from '@/pages/communications/InboxPage';
-import { AutomationHistoryPage } from '@/pages/automation/AutomationHistoryPage';
-import { AutomationRuleEditorPage } from '@/pages/automation/AutomationRuleEditorPage';
-import { AutomationRulesPage } from '@/pages/automation/AutomationRulesPage';
-import { AutomationScoringPage } from '@/pages/automation/AutomationScoringPage';
-import { CampaignDetailPage } from '@/pages/campaigns/CampaignDetailPage';
-import { CampaignEditorPage } from '@/pages/campaigns/CampaignEditorPage';
-import { CampaignsPage } from '@/pages/campaigns/CampaignsPage';
-import { UsersPage } from '@/pages/users/UsersPage';
-import { UserDetailPage } from '@/pages/users/UserDetailPage';
-import { TeamsPage } from '@/pages/teams/TeamsPage';
-import { TeamDetailPage } from '@/pages/teams/TeamDetailPage';
-import { AgentsPage } from '@/pages/agents/AgentsPage';
-import { AgentProfilePage } from '@/pages/agents/AgentProfilePage';
-import { RolesAndPermissionsPage } from '@/pages/roles/RolesAndPermissionsPage';
-import { ReportCenterPage } from '@/pages/reports/ReportCenterPage';
-import { ReportsPage } from '@/pages/reports/ReportsPage';
-import { AgentPerformancePage } from '@/pages/reports/AgentPerformancePage';
-import { AuditLogsPage } from '@/pages/audit-logs/AuditLogsPage';
-import { NotificationsPage } from '@/pages/notifications/NotificationsPage';
-import { CompanySettingsPage } from '@/pages/settings/CompanySettingsPage';
-import { ProfileSettingsPage } from '@/pages/settings/ProfileSettingsPage';
-import { WebsiteSettingsPage } from '@/pages/website/WebsiteSettingsPage';
-import { ThemeSettingsPage } from '@/pages/settings/ThemeSettingsPage';
-import { IntegrationsPage } from '@/pages/settings/IntegrationsPage';
-import { ProjectsPage } from '@/pages/projects/ProjectsPage';
-import { ProjectDetailPage } from '@/pages/projects/ProjectDetailPage';
-import { PropertyInventoryPage } from '@/pages/properties/PropertyInventoryPage';
-import { PropertyDetailPage } from '@/pages/properties/PropertyDetailPage';
-import { SiteVisitCalendarPage } from '@/pages/site-visits/SiteVisitCalendarPage';
-import { SiteVisitDetailPage } from '@/pages/site-visits/SiteVisitDetailPage';
-import { SiteVisitSchedulePage } from '@/pages/site-visits/SiteVisitSchedulePage';
-import { SiteVisitsPage } from '@/pages/site-visits/SiteVisitsPage';
-import { BookingsPage } from '@/pages/bookings/BookingsPage';
-import { BookingDetailPage } from '@/pages/bookings/BookingDetailPage';
-import { PaymentsPage } from '@/pages/payments/PaymentsPage';
-import { InstallmentsPage } from '@/pages/payments/InstallmentsPage';
-import { SuperAdminPage } from '@/pages/super-admin/SuperAdminPage';
-import { ForbiddenPage } from '@/pages/errors/ForbiddenPage';
-import { NotFoundPage } from '@/pages/errors/NotFoundPage';
+
+// The sign-in page is in the first download; every other screen arrives when it is first opened.
+const ForgotPasswordPage = lazyPage(() => import('@/pages/auth/ForgotPasswordPage'), 'ForgotPasswordPage');
+const ResetPasswordPage = lazyPage(() => import('@/pages/auth/ResetPasswordPage'), 'ResetPasswordPage');
+const SessionExpiredPage = lazyPage(() => import('@/pages/auth/SessionExpiredPage'), 'SessionExpiredPage');
+const VerifyEmailPage = lazyPage(() => import('@/pages/auth/VerifyEmailPage'), 'VerifyEmailPage');
+const OverviewPage = lazyPage(() => import('@/pages/dashboard/OverviewPage'), 'OverviewPage');
+const LeadListPage = lazyPage(() => import('@/pages/leads/LeadListPage'), 'LeadListPage');
+const LeadCreatePage = lazyPage(() => import('@/pages/leads/LeadCreatePage'), 'LeadCreatePage');
+const LeadDetailPage = lazyPage(() => import('@/pages/leads/LeadDetailPage'), 'LeadDetailPage');
+const LeadImportPage = lazyPage(() => import('@/pages/leads/LeadImportPage'), 'LeadImportPage');
+const LeadPipelinePage = lazyPage(() => import('@/pages/leads/LeadPipelinePage'), 'LeadPipelinePage');
+const LeadAssignmentPage = lazyPage(() => import('@/pages/leads/LeadAssignmentPage'), 'LeadAssignmentPage');
+const FollowUpDetailPage = lazyPage(() => import('@/pages/follow-ups/FollowUpDetailPage'), 'FollowUpDetailPage');
+const FollowUpFormPage = lazyPage(() => import('@/pages/follow-ups/FollowUpFormPage'), 'FollowUpFormPage');
+const FollowUpListPage = lazyPage(() => import('@/pages/follow-ups/FollowUpListPage'), 'FollowUpListPage');
+const FollowUpCalendarPage = lazyPage(() => import('@/pages/follow-ups/FollowUpCalendarPage'), 'FollowUpCalendarPage');
+const TemplatesPage = lazyPage(() => import('@/pages/communications/TemplatesPage'), 'TemplatesPage');
+const InboxPage = lazyPage(() => import('@/pages/communications/InboxPage'), 'InboxPage');
+const AutomationHistoryPage = lazyPage(() => import('@/pages/automation/AutomationHistoryPage'), 'AutomationHistoryPage');
+const AutomationRuleEditorPage = lazyPage(() => import('@/pages/automation/AutomationRuleEditorPage'), 'AutomationRuleEditorPage');
+const AutomationRulesPage = lazyPage(() => import('@/pages/automation/AutomationRulesPage'), 'AutomationRulesPage');
+const AutomationScoringPage = lazyPage(() => import('@/pages/automation/AutomationScoringPage'), 'AutomationScoringPage');
+const CampaignDetailPage = lazyPage(() => import('@/pages/campaigns/CampaignDetailPage'), 'CampaignDetailPage');
+const CampaignEditorPage = lazyPage(() => import('@/pages/campaigns/CampaignEditorPage'), 'CampaignEditorPage');
+const CampaignsPage = lazyPage(() => import('@/pages/campaigns/CampaignsPage'), 'CampaignsPage');
+const UsersPage = lazyPage(() => import('@/pages/users/UsersPage'), 'UsersPage');
+const UserDetailPage = lazyPage(() => import('@/pages/users/UserDetailPage'), 'UserDetailPage');
+const TeamsPage = lazyPage(() => import('@/pages/teams/TeamsPage'), 'TeamsPage');
+const TeamDetailPage = lazyPage(() => import('@/pages/teams/TeamDetailPage'), 'TeamDetailPage');
+const AgentsPage = lazyPage(() => import('@/pages/agents/AgentsPage'), 'AgentsPage');
+const AgentProfilePage = lazyPage(() => import('@/pages/agents/AgentProfilePage'), 'AgentProfilePage');
+const RolesAndPermissionsPage = lazyPage(() => import('@/pages/roles/RolesAndPermissionsPage'), 'RolesAndPermissionsPage');
+const ReportCenterPage = lazyPage(() => import('@/pages/reports/ReportCenterPage'), 'ReportCenterPage');
+const ReportsPage = lazyPage(() => import('@/pages/reports/ReportsPage'), 'ReportsPage');
+const AgentPerformancePage = lazyPage(() => import('@/pages/reports/AgentPerformancePage'), 'AgentPerformancePage');
+const AuditLogsPage = lazyPage(() => import('@/pages/audit-logs/AuditLogsPage'), 'AuditLogsPage');
+const NotificationsPage = lazyPage(() => import('@/pages/notifications/NotificationsPage'), 'NotificationsPage');
+const CompanySettingsPage = lazyPage(() => import('@/pages/settings/CompanySettingsPage'), 'CompanySettingsPage');
+const ProfileSettingsPage = lazyPage(() => import('@/pages/settings/ProfileSettingsPage'), 'ProfileSettingsPage');
+const WebsiteSettingsPage = lazyPage(() => import('@/pages/website/WebsiteSettingsPage'), 'WebsiteSettingsPage');
+const ThemeSettingsPage = lazyPage(() => import('@/pages/settings/ThemeSettingsPage'), 'ThemeSettingsPage');
+const IntegrationsPage = lazyPage(() => import('@/pages/settings/IntegrationsPage'), 'IntegrationsPage');
+const ProjectsPage = lazyPage(() => import('@/pages/projects/ProjectsPage'), 'ProjectsPage');
+const ProjectDetailPage = lazyPage(() => import('@/pages/projects/ProjectDetailPage'), 'ProjectDetailPage');
+const PropertyInventoryPage = lazyPage(() => import('@/pages/properties/PropertyInventoryPage'), 'PropertyInventoryPage');
+const PropertyDetailPage = lazyPage(() => import('@/pages/properties/PropertyDetailPage'), 'PropertyDetailPage');
+const SiteVisitCalendarPage = lazyPage(() => import('@/pages/site-visits/SiteVisitCalendarPage'), 'SiteVisitCalendarPage');
+const SiteVisitDetailPage = lazyPage(() => import('@/pages/site-visits/SiteVisitDetailPage'), 'SiteVisitDetailPage');
+const SiteVisitSchedulePage = lazyPage(() => import('@/pages/site-visits/SiteVisitSchedulePage'), 'SiteVisitSchedulePage');
+const SiteVisitsPage = lazyPage(() => import('@/pages/site-visits/SiteVisitsPage'), 'SiteVisitsPage');
+const BookingsPage = lazyPage(() => import('@/pages/bookings/BookingsPage'), 'BookingsPage');
+const BookingDetailPage = lazyPage(() => import('@/pages/bookings/BookingDetailPage'), 'BookingDetailPage');
+const PaymentsPage = lazyPage(() => import('@/pages/payments/PaymentsPage'), 'PaymentsPage');
+const InstallmentsPage = lazyPage(() => import('@/pages/payments/InstallmentsPage'), 'InstallmentsPage');
+const SuperAdminPage = lazyPage(() => import('@/pages/super-admin/SuperAdminPage'), 'SuperAdminPage');
+const ForbiddenPage = lazyPage(() => import('@/pages/errors/ForbiddenPage'), 'ForbiddenPage');
+const NotFoundPage = lazyPage(() => import('@/pages/errors/NotFoundPage'), 'NotFoundPage');
 
 /**
  * Admin route map. Paths live in constants/routePaths.js; screens live in pages/<name>/;
@@ -74,6 +78,7 @@ export const router = createBrowserRouter([
     children: [
       {
         element: <AuthLayout />,
+        errorElement: <PageLoadError />,
         children: [
           { path: ROUTES.login, element: <LoginPage /> },
           { path: ROUTES.forgotPassword, element: <ForgotPasswordPage /> },
@@ -91,6 +96,8 @@ export const router = createBrowserRouter([
       {
         element: <DashboardLayout />,
         children: [
+          // A screen that fails shows its message here, with the sidebar and header still usable.
+          { errorElement: <PageLoadError />, children: [
           // Dashboard
           { path: ROUTES.dashboard, element: <ProtectedRoute permission="dashboard:view"><OverviewPage /></ProtectedRoute> },
           // Leads: list, create, import, pipeline board, assignment, detail
@@ -162,6 +169,7 @@ export const router = createBrowserRouter([
           // Error screens
           { path: ROUTES.forbidden, element: <ForbiddenPage /> },
           { path: ROUTES.notFound, element: <NotFoundPage /> },
+          ] },
         ],
       },
     ],

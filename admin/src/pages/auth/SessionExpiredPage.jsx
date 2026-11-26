@@ -10,7 +10,7 @@ import { useAuthStore } from '@/store/auth.store';
 const MESSAGES = {
   idle: {
     title: 'You were signed out for inactivity',
-    text: 'There was no activity for 30 minutes, so for your security you were signed out. Sign in again to carry on.',
+    text: 'There was no activity for 1 hour, so for your security you were signed out. Sign in again to carry on.',
   },
   absolute: {
     title: 'Your session reached its time limit',

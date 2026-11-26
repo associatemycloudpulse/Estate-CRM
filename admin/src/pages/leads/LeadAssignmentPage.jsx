@@ -135,11 +135,12 @@ export function LeadAssignmentPage() {
                       {time ? <div className="crm-small crm-muted">{time}</div> : null}
                     </td>
                     <td className="crm-queue__assign">
-                      <Dropdown align="end">
+                      {/* Opens above the button; flips below only when there is no room above. */}
+                      <Dropdown align="end" drop="up">
                         <Dropdown.Toggle size="sm" variant="outline-secondary" id={`assign-${lead.id}`} aria-label={`Assign ${lead.name}`} disabled={bulkAssign.isPending || !ownerList.length}>
                           Assign
                         </Dropdown.Toggle>
-                        <Dropdown.Menu className="crm-assign-bar__menu">
+                        <Dropdown.Menu className="crm-assign-bar__menu" popperConfig={{ strategy: 'fixed' }}>
                           {!ownerList.length ? (
                             <Dropdown.Item disabled>No agents available</Dropdown.Item>
                           ) : (
@@ -149,8 +150,8 @@ export function LeadAssignmentPage() {
                               const detail = load ? `${workloadLabel(load)}${blocked ? ` · ${blocked}` : ''}` : o.roleName || '';
                               return (
                                 <Dropdown.Item key={o.id} onClick={() => handleAssign(lead, o.id)} disabled={bulkAssign.isPending}>
-                                  {o.name}
-                                  {detail ? ` — ${detail}` : ''}
+                                  <span className="crm-assign-bar__name">{o.name}</span>
+                                  {detail ? <span className="crm-assign-bar__detail">{detail}</span> : null}
                                 </Dropdown.Item>
                               );
                             })

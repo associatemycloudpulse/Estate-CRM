@@ -72,7 +72,7 @@
 .crm-leads-table .crm-leads-col--budget { width: 9.5rem; min-width: 9.5rem; max-width: 9.5rem; }
 .crm-leads-table .crm-leads-col--source { width: 9rem; min-width: 9rem; max-width: 9rem; }
 .crm-leads-table .crm-leads-col--stage { width: 8.5rem; min-width: 8.5rem; max-width: 8.5rem; }
-.crm-leads-table .crm-leads-col--priority { width: 6.5rem; min-width: 6.5rem; max-width: 6.5rem; }
+.crm-leads-table .crm-leads-col--priority { width: 10rem; min-width: 10rem; max-width: 10rem; }
 .crm-leads-table .crm-leads-col--owner { width: 10rem; min-width: 10rem; max-width: 10rem; }
 .crm-leads-table .crm-leads-col--createdAt,
 .crm-leads-table .crm-leads-col--lastContactedAt,
@@ -126,7 +126,7 @@
   justify-content: center;
 }
 .crm-leads-table .crm-leads-col--priority .crm-badge {
-  width: 4.75rem;
+  width: 6.75rem;
   justify-content: center;
 }
 

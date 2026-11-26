@@ -11,7 +11,7 @@ export function setSessionExpiredHandler(fn) {
 
 /**
  * Called by the HTTP layer when the server says the session is over. `reason` is what the server reported:
- * 'idle' (30 minutes without activity), 'absolute' (the 8-hour limit) or 'revoked' (signed out elsewhere, password changed...).
+ * 'idle' (60 minutes without activity), 'absolute' (the 8-hour limit) or 'revoked' (signed out elsewhere, password changed...).
  */
 export function notifySessionExpired(reason) {
   handler?.(reason);

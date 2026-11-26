@@ -3,7 +3,9 @@
  * Centered form over a lightly blurred property hero.
  * Map: `features/auth/README.md`
  */
+import { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
+import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 import './AuthLayout.css';
 
 export function AuthLayout() {
@@ -21,7 +23,9 @@ export function AuthLayout() {
 
       <main className="crm-auth-layout__stage">
         <div className="crm-auth-layout__panel">
-          <Outlet />
+          <Suspense fallback={<LoadingSkeleton count={3} label="Loading page" />}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
     </div>

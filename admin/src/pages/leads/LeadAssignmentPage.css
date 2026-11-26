@@ -24,9 +24,21 @@
 }
 
 .crm-assign-bar__menu .dropdown-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
   white-space: normal;
   padding-top: 0.55rem;
   padding-bottom: 0.55rem;
+}
+
+.crm-assign-bar__name {
+  font-weight: 600;
+}
+
+.crm-assign-bar__detail {
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted, #6b7280);
 }
 
 /* Agent workload: Open leads and Hot are separate number columns. */

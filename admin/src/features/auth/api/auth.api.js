@@ -8,7 +8,7 @@ import { apiRequest } from '@/lib/api/http';
 export const authApi = {
   login: (body) => apiRequest('/auth/login', { method: 'POST', auth: false, body }),
   logout: () => apiRequest('/auth/logout', { method: 'POST' }),
-  /** Genuine user activity (not polling): restarts the server's 30-minute idle clock. */
+  /** Genuine user activity (not polling): restarts the server's 60-minute idle clock. */
   activity: () => apiRequest('/auth/activity', { method: 'POST' }),
   logoutAll: () => apiRequest('/auth/sessions/logout-all', { method: 'POST' }),
   me: () => apiRequest('/auth/me'),

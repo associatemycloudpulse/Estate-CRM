@@ -74,7 +74,7 @@ export const envSchema = z.object({
   // Server-enforced session limits. A session ends after SESSION_IDLE_MINUTES without real user activity (the admin sends a
   // heartbeat only for genuine input, never for background polling) and always after SESSION_ABSOLUTE_HOURS from sign-in,
   // whatever the activity. Both are checked against server timestamps.
-  SESSION_IDLE_MINUTES: int(1, 1440, 30),
+  SESSION_IDLE_MINUTES: int(1, 1440, 60),
   SESSION_ABSOLUTE_HOURS: int(1, 168, 8),
   // A refresh token is single-use. If the page is reloaded (or a second tab starts) while the first refresh is still on its way
   // back, the browser may never receive the new cookie and presents the old one again. Within this many seconds that is treated
