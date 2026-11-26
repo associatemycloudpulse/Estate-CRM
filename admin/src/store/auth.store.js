@@ -6,6 +6,23 @@ import { create } from 'zustand';
 import { clearAccessToken, setAccessToken } from '@/lib/auth/accessToken';
 import { setSessionExpiredHandler } from '@/lib/auth/sessionEvents';
 
+// Who last signed in on this tab, kept through a reload, so a page left behind is only reopened for that same person.
+const LAST_USER_KEY = 'estate_last_user';
+function readLastUser() {
+  try {
+    return sessionStorage.getItem(LAST_USER_KEY);
+  } catch {
+    return null;
+  }
+}
+function rememberUser(id) {
+  try {
+    sessionStorage.setItem(LAST_USER_KEY, id);
+  } catch {
+    // storage can be blocked; the copy in memory still covers this visit
+  }
+}
+
 export const useAuthStore = create((set) => ({
   user: null,
   permissions: [],
@@ -14,16 +31,24 @@ export const useAuthStore = create((set) => ({
   status: 'idle', // idle | loading | authenticated | anonymous | expired (was signed in; the server ended the session) | unavailable (server unreachable while restoring: retry, not a sign-out)
   error: null,
   expiredReason: null, // why the server ended the session: idle | absolute | revoked
+  signedOut: false, // the person chose to sign out, so the next sign-in here starts on the dashboard
+  lastUserId: readLastUser(),
+  switchedUser: false, // someone else signed in after the last person, so their page is not reopened
 
   setSession({ user, permissions = [], access = null, accessToken }) {
     if (accessToken) setAccessToken(accessToken);
-    set({
+    const id = user?.id ? String(user.id) : null;
+    if (id) rememberUser(id);
+    set((state) => ({
+      lastUserId: id ?? state.lastUserId,
+      switchedUser: Boolean(id && state.lastUserId && id !== state.lastUserId),
       user: user ?? null,
       permissions: permissions ?? [],
       access: access ?? null,
       status: user ? 'authenticated' : 'anonymous',
       error: null,
-    });
+      signedOut: false,
+    }));
   },
 
   /** Merges changed fields (a new name, a new photo version) into the signed-in user without touching the session. */
@@ -50,9 +75,9 @@ export const useAuthStore = create((set) => ({
     set({ user: null, permissions: [], access: null, status: 'expired', error: null, expiredReason: reason });
   },
 
-  clearSession() {
+  clearSession({ signedOut = false } = {}) {
     clearAccessToken();
-    set({ user: null, permissions: [], access: null, status: 'anonymous', error: null, expiredReason: null });
+    set({ user: null, permissions: [], access: null, status: 'anonymous', error: null, expiredReason: null, signedOut });
   },
 }));
 

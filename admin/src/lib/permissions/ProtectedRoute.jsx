@@ -17,6 +17,7 @@ export function ProtectedRoute({ permission, anyPermission, superAdminOnly = fal
   const permissions = useAuthStore((s) => s.permissions);
   const roleKey = useAuthStore((s) => s.user?.roleKey);
   const access = useAuthStore((s) => s.access);
+  const signedOut = useAuthStore((s) => s.signedOut);
   const location = useLocation();
   const [retrying, setRetrying] = useState(false);
   // The page they were on, with its query string and #hash, so signing in again brings them back to exactly the same place.
@@ -59,7 +60,8 @@ export function ProtectedRoute({ permission, anyPermission, superAdminOnly = fal
   }
 
   if (status !== 'authenticated') {
-    return <Navigate to={ROUTES.login} replace state={{ from: here }} />;
+    // After a deliberate sign-out the next person, who may be someone else, must not be sent to this page.
+    return <Navigate to={ROUTES.login} replace state={signedOut ? undefined : { from: here }} />;
   }
 
   if (superAdminOnly && roleKey !== 'super_admin') return <Navigate to={ROUTES.forbidden} replace />;
@@ -78,13 +80,14 @@ export function ProtectedRoute({ permission, anyPermission, superAdminOnly = fal
  */
 export function GuestRoute({ children }) {
   const status = useAuthStore((s) => s.status);
+  const switchedUser = useAuthStore((s) => s.switchedUser);
   const location = useLocation();
 
   // While the session is being restored the sign-in page is shown at once instead of a skeleton: a slow or sleeping server
   // would otherwise leave the page blank. If the session does come back, the user is sent on a moment later.
 
   if (status === 'authenticated') {
-    return <Navigate to={safeReturnPath(location.state?.from)} replace />;
+    return <Navigate to={safeReturnPath(location.state?.from, { switchedUser })} replace />;
   }
 
   return children ?? <Outlet />;

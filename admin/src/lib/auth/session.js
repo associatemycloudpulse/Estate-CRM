@@ -6,6 +6,7 @@
 import { authApi } from '@/features/auth/api/auth.api';
 import { forgetCsrf, hasSessionHint } from '@/lib/api/http';
 import { clearAccessToken, getAccessToken, setAccessToken } from '@/lib/auth/accessToken';
+import { queryClient } from '@/lib/query/queryClient';
 import { useAuthStore } from '@/store/auth.store';
 
 /** Stores user, permissions and access token from a login/me response in the auth store. */
@@ -24,6 +25,7 @@ export async function login({ email, password }) {
   // come back to a fresh page with its error message gone. The form shows its own busy state on the button.
   try {
     const payload = await authApi.login({ email, password });
+    queryClient.clear(); // nothing fetched for an earlier session may show up in this one
     return applySessionPayload(payload);
   } catch (error) {
     useAuthStore.getState().setError(error);
@@ -40,7 +42,7 @@ export async function logout() {
   } finally {
     forgetCsrf();
     clearAccessToken();
-    useAuthStore.getState().clearSession();
+    useAuthStore.getState().clearSession({ signedOut: true });
   }
 }
 
