@@ -117,7 +117,7 @@ function detailRows(activity) {
       due(dataWhen ?? m[1]);
       return rows;
     }
-    if ((m = /^Follow-up (?:completed|cancelled):\s*(.+)$/.exec(summary))) {
+    if ((m = /^(?:Follow-up (?:completed|cancelled)|Outcome updated):\s*(.+)$/.exec(summary))) {
       withTitle(m[1]);
       return rows;
     }
