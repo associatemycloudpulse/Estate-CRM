@@ -15,7 +15,7 @@ import './SiteVisitDetailPage.css';
 
 function Field({ label, children }) {
   return (
-    <div className="crm-col-sm-6">
+    <div className="crm-field-row">
       <dt className="crm-small crm-muted crm-normal">{label}</dt>
       <dd className="crm-flush crm-visit-value">{children || '—'}</dd>
     </div>
@@ -126,7 +126,7 @@ export function SiteVisitDetailPage() {
         <div className="crm-col-lg-7 crm-stack crm-stack--lg">
           <Card body>
             <h2 className="crm-card-title crm-card-title--spaced">Visit</h2>
-            <dl className="crm-grid crm-flush">
+            <dl className="crm-fields crm-flush">
               <Field label="Lead / customer">
                 <Link to={leadDetailPath(v.leadId)}>{v.leadName}</Link>
                 {v.leadCode ? <div className="crm-small crm-muted">{v.leadCode}</div> : null}
@@ -165,7 +165,7 @@ export function SiteVisitDetailPage() {
                   </Button>
                 ) : null}
               </div>
-              <dl className="crm-grid crm-flush">
+              <dl className="crm-fields crm-flush">
                 <Field label="Interest level">{INTEREST_LABEL[v.outcome?.interestLevel] ?? v.outcome?.interestLevel}</Field>
                 <Field label="Attendees">{v.outcome?.attendees != null ? String(v.outcome.attendees) : null}</Field>
                 <div className="crm-col-12">

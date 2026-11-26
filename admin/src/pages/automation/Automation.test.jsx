@@ -101,7 +101,7 @@ describe('lead score and property matches', () => {
     expect(await screen.findByText('Budget fit')).toBeInTheDocument();
     expect(screen.getByText('Within the budget')).toBeInTheDocument();
     expect(screen.getByText('Medium score')).toBeInTheDocument();
-    expect(screen.getByText(/does not change the stage or the Hot \/ Warm \/ Cold priority/i)).toBeInTheDocument();
+    expect(screen.getByText(/advisory only — does not change stage or Hot \/ Warm \/ Cold/i)).toBeInTheDocument();
     automationApi.refreshLeadScore.mockResolvedValue({ data: { value: 70, category: 'high', advisory: true, calculatedAt: '2026-11-20T10:00:00.000Z', factors: [] } });
     await userEvent.click(screen.getByRole('button', { name: /recalculate/i }));
     expect(await screen.findByText('High score')).toBeInTheDocument();

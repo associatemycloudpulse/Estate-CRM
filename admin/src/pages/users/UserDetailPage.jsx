@@ -16,7 +16,7 @@ import { useAuthStore } from '@/store/auth.store';
 
 function Field({ label, children }) {
   return (
-    <div className="crm-col-sm-6">
+    <div className="crm-field-row">
       <dt className="crm-small crm-muted crm-normal">{label}</dt>
       <dd className="crm-flush">{children || '—'}</dd>
     </div>
@@ -123,7 +123,7 @@ export function UserDetailPage() {
       <NoticeBanner notice={notice} onClose={clear} />
 
       <Card body>
-        <dl className="crm-grid crm-flush">
+        <dl className="crm-fields crm-flush">
           <Field label="Role">{u.roleName}</Field>
           <Field label="Team">{u.teamName}</Field>
           <Field label="Phone">{u.phone}</Field>

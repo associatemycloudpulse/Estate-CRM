@@ -21,7 +21,7 @@ import { useAuthStore } from '@/store/auth.store';
 
 function Field({ label, children }) {
   return (
-    <div className="crm-col-sm-6 crm-col-lg-4">
+    <div className="crm-field-row">
       <dt className="crm-small crm-muted crm-normal">{label}</dt>
       <dd className="crm-flush">{children || '—'}</dd>
     </div>
@@ -112,7 +112,7 @@ export function ProjectDetailPage() {
 
       <Card body>
         <h2 className="crm-card-title crm-card-title--spaced">Details</h2>
-        <dl className="crm-grid crm-flush">
+        <dl className="crm-fields crm-flush">
           <Field label="Address">{[p.address.line1, p.address.locality, p.address.city, p.address.state, p.address.pincode].filter(Boolean).join(', ')}</Field>
           <Field label="Project type">{projectTypeLabel(p.projectType)}</Field>
           <Field label="Project manager">{p.managerName}</Field>

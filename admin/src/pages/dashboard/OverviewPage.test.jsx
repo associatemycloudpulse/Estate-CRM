@@ -156,7 +156,7 @@ describe('OverviewPage: figures', () => {
     expect(card('Pipeline value')).toHaveTextContent('₹ 48 L');
     expect(card('Pipeline value')).toHaveTextContent('18 with budget');
     expect(dashboardApi.overview).toHaveBeenCalledWith({ period: 'month', ownerId: '', teamId: '', sourceId: '' });
-    expect(screen.getByTestId('dashboard-updated')).toHaveTextContent(/Live · updated \d{2}:\d{2}/);
+    expect(screen.getByTestId('dashboard-updated')).toHaveTextContent(/Live · updated \d{1,2}:\d{2} (AM|PM)/);
   });
 
   it('shows the sales pipeline as a funnel of leads that reached each stage or went further, with the step between stages', async () => {

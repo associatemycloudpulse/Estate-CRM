@@ -24,7 +24,7 @@ import './FollowUpPages.css';
 
 function Field({ label, children }) {
   return (
-    <div className="crm-col-sm-6">
+    <div className="crm-field-row">
       <dt className="crm-small crm-muted crm-normal">{label}</dt>
       <dd className="crm-flush">{children || '—'}</dd>
     </div>
@@ -223,7 +223,7 @@ export function FollowUpDetailPage() {
         <div className="crm-col-lg-7 crm-stack">
           <Card body className="crm-stack">
             <h2 className="crm-card-title">Details</h2>
-            <dl className="crm-grid crm-flush crm-fu-fields">
+            <dl className="crm-fields crm-flush">
               <Field label="Linked to">
                 {f.leadId ? (
                   <Link to={leadDetailPath(f.leadId)} className="crm-link">
@@ -258,7 +258,7 @@ export function FollowUpDetailPage() {
                   </Button>
                 ) : null}
               </div>
-              <dl className="crm-grid crm-flush crm-fu-fields">
+              <dl className="crm-fields crm-flush">
                 <Field label="Result">{f.outcomeLabel ?? 'Not recorded'}</Field>
                 <Field label="Completed"><StackedWhen value={f.completedAt} /></Field>
                 <Field label="Contact with the customer">{f.contactConfirmed ? 'Confirmed' : 'Not confirmed'}</Field>
