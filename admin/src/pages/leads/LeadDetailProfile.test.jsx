@@ -117,7 +117,8 @@ describe('LeadDetailPage profile (Part 4)', () => {
     const card = (await screen.findByRole('heading', { name: 'Ownership' })).closest('.card');
     expect(within(card).getByText('Meera')).toBeInTheDocument();
     expect(within(card).getByText('Closers')).toBeInTheDocument();
-    expect(within(card).getByText(/Admin ·/)).toBeInTheDocument();
+    expect(within(card).getByText('Created by')).toBeInTheDocument();
+    expect(within(card).getByText('Admin')).toBeInTheDocument();
     expect(within(card).getByText(/Campaign: Diwali Push/)).toBeInTheDocument();
     const status = screen.getByRole('heading', { name: 'Status and lead temperature' }).closest('.card');
     expect(within(status).getByText('Stage')).toBeInTheDocument();

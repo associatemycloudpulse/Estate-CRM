@@ -22,33 +22,6 @@
   margin: 0;
 }
 
-.crm-lead-meta__row {
-  display: grid;
-  gap: var(--crm-space-1);
-  min-width: 0;
-}
-
-.crm-lead-meta__row--inline {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--crm-space-3);
-  align-items: center;
-}
-
-.crm-lead-meta__row--inline > dd {
-  text-align: right;
-  justify-self: end;
-}
-
-.crm-lead-meta__row > dt {
-  margin: 0;
-}
-
-.crm-lead-meta__row > dd {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .crm-lead-meta__pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -57,8 +30,9 @@
 
 .crm-lead-meta__value {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--crm-space-3);
   min-width: 0;
 }

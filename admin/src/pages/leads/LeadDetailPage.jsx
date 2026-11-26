@@ -107,16 +107,16 @@ function ConsentModal({ lead, change, onClose, onSubmit }) {
 
 function Field({ label, children }) {
   return (
-    <div className="crm-col-sm-6 crm-col-lg-4">
+    <div className="crm-field-row">
       <dt className="crm-small crm-muted crm-normal">{label}</dt>
       <dd className="crm-flush">{children || '—'}</dd>
     </div>
   );
 }
 
-function MetaRow({ label, children, actions, inline = false }) {
+function MetaRow({ label, children, actions }) {
   return (
-    <div className={`crm-lead-meta__row${inline ? ' crm-lead-meta__row--inline' : ''}`}>
+    <div className="crm-field-row">
       <dt className="crm-small crm-muted crm-normal">{label}</dt>
       <dd className={actions ? 'crm-lead-meta__value' : undefined}>
         {actions ? (
@@ -135,7 +135,7 @@ function MetaRow({ label, children, actions, inline = false }) {
 function CreatedByRow({ name, createdAt }) {
   const { date, time } = splitDateTime(createdAt);
   return (
-    <div className="crm-lead-meta__row crm-lead-meta__created">
+    <div className="crm-lead-meta__created">
       <div className="crm-lead-meta__created-side">
         <dt className="crm-small crm-muted crm-normal">Created by</dt>
         <dd className="crm-small crm-muted crm-lead-meta__created-sub">{date || '—'}</dd>
@@ -341,7 +341,7 @@ export function LeadDetailPage() {
             />
             <Card body>
               <h2 className="crm-card-title crm-card-title--spaced">Contact</h2>
-              <dl className="crm-grid crm-flush">
+              <dl className="crm-fields crm-flush">
                 <Field label="Phone">{l.phone}</Field>
                 <Field label="Alternate phone">{l.altPhone}</Field>
                 <Field label="Email">{l.email}</Field>
@@ -354,7 +354,7 @@ export function LeadDetailPage() {
             </Card>
             <Card body>
               <h2 className="crm-card-title crm-card-title--spaced">Requirement</h2>
-              <dl className="crm-grid crm-flush">
+              <dl className="crm-fields crm-flush">
                 <Field label="Purpose">{l.requirement.purpose ? labelOf(PURPOSES, l.requirement.purpose) : null}</Field>
                 <Field label="Budget">{formatBudget(l.requirement.budgetMinMinor, l.requirement.budgetMaxMinor, lk.currency)}</Field>
                 <Field label="Property type">{(l.requirement.propertyTypes ?? []).map((t) => labelOf(PROPERTY_TYPES, t)).join(', ')}</Field>
@@ -431,7 +431,7 @@ export function LeadDetailPage() {
             {(lk.customFields ?? []).length ? (
               <Card body>
                 <h2 className="crm-card-title crm-card-title--spaced">Additional details</h2>
-                <dl className="crm-grid crm-flush">
+                <dl className="crm-fields crm-flush">
                   {lk.customFields.map((f) => (
                     <Field key={f.key} label={f.label}>{customValueText(f, l.customFields?.[f.key])}</Field>
                   ))}
@@ -495,7 +495,7 @@ export function LeadDetailPage() {
                 >
                   <StatusBadge domain="leadPriority" value={l.priority} />
                 </MetaRow>
-                <MetaRow label="In this stage since" inline>
+                <MetaRow label="In this stage since">
                   <StackedWhen value={l.stageEnteredAt} />
                 </MetaRow>
                 {l.stageCategory === 'lost' ? (
@@ -525,14 +525,14 @@ export function LeadDetailPage() {
                 >
                   {l.ownerName ?? 'Unassigned'}
                 </MetaRow>
-                <MetaRow label="Team" inline>
+                <MetaRow label="Team">
                   {l.teamName}
                 </MetaRow>
-                <MetaRow label="Assigned on" inline>
+                <MetaRow label="Assigned on">
                   <StackedWhen value={l.assignedAt} />
                 </MetaRow>
                 <CreatedByRow name={l.createdByName} createdAt={l.createdAt} />
-                <MetaRow label="Lead source" inline>
+                <MetaRow label="Lead source">
                   <div className="crm-lead-meta__source">
                     <SourceBadge lead={l} />
                     {l.sourceDetail ? <span className="crm-small crm-muted">{l.sourceDetail}</span> : null}
