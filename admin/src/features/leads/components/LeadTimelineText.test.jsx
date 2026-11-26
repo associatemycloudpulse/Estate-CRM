@@ -21,8 +21,9 @@ beforeEach(() => {
       row('a5', 'assigned', 'Added to the Pune team queue', { teamId: 't1' }),
       row('a6', 'created', 'Lead created from Email'),
       row('a7', 'stage_changed', 'Stage changed from New to Contacted', { from: 'new', to: 'contacted' }),
+      row('a8', 'follow_up', 'Outcome updated: Call Rohan Gupt — Not reachable or switched off'),
     ],
-    meta: { total: 7 },
+    meta: { total: 8 },
   });
 });
 
@@ -34,6 +35,11 @@ const rows = async () => {
 const pairs = (cell) => [...cell.querySelectorAll('.crm-timeline-table__details-row')].map((r) => [r.querySelector('dt').textContent, r.querySelector('dd').textContent.replace(/\s+/g, ' ').trim()]);
 
 describe('LeadTimeline details structure', () => {
+  it('lays out a changed outcome the same way as a completed follow-up', async () => {
+    const cells = await rows();
+    expect(pairs(cells[7])).toEqual([['With', 'Rohan Gupt'], ['Outcome', 'Not reachable or switched off']]);
+  });
+
   it('shows who a follow-up was with and what came of it, without the type word the icon shows', async () => {
     const cells = await rows();
     expect(pairs(cells[0])).toEqual([['With', 'Rohan Gupt'], ['Outcome', 'Customer is not interested']]);
