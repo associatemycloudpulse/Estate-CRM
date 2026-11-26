@@ -7,8 +7,7 @@ import { useProjectOptions } from '@/features/projects/hooks/useProjects';
 import { useProperties } from '@/features/properties/hooks/useProperties';
 import { VISIT_PURPOSES } from '@/features/site-visits/visitFormat';
 import { fieldErrorsFromApi } from '@/lib/api/query';
-
-const PHONE = /^[+\d][\d\s-]{6,18}$/;
+import { TEN_DIGIT_PHONE_MESSAGE, isTenDigitPhone } from '@/lib/utils/phone';
 
 /**
  * Schedule a visit (`mode="create"`), move one (`mode="reschedule"`) or change its details (`mode="edit"`).
@@ -47,7 +46,7 @@ export function VisitFormModal({ mode = 'create', visit, lead, owners, onClose, 
     if (mode === 'reschedule' && values.reason.trim().length < 2) found.reason = 'Give a reason for rescheduling';
     const minutes = Number(values.durationMinutes);
     if (mode === 'create' && (!Number.isInteger(minutes) || minutes < 15 || minutes > 720)) found.durationMinutes = 'Between 15 and 720 minutes';
-    if (values.contactPhone.trim() && !PHONE.test(values.contactPhone.trim())) found.contactPhone = 'Enter a valid phone number';
+    if (values.contactPhone.trim() && !isTenDigitPhone(values.contactPhone)) found.contactPhone = TEN_DIGIT_PHONE_MESSAGE;
     setErrors(found);
     if (Object.keys(found).length) return;
 

@@ -60,6 +60,8 @@ describe('fields', () => {
     const lead = await makeLead(tokenA);
     expect((await book(tokenA, lead.id, { purpose: 'party' })).status).toBe(422);
     expect((await book(tokenA, lead.id, { contactPhone: 'abc' })).status).toBe(422);
+    expect((await book(tokenA, lead.id, { contactPhone: '88888855' })).status).toBe(422);
+    expect((await book(tokenA, lead.id, { contactPhone: '+91 987654321' })).status).toBe(422);
   });
 
   it('refuses a second overlapping visit for the same customer, even when forced', async () => {

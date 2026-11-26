@@ -26,6 +26,11 @@ export function normalizePhone(input, defaultCountryCode = '91') {
   return E164.test(candidate) ? candidate : null;
 }
 
+/** Exactly 10 digits, optionally after a country code written with "+". Spaces and hyphens are ignored. */
+export function isTenDigitPhone(value) {
+  return /^(\d{10}|\+91\d{10}|\+(?!91)[1-9]\d{0,2}\d{10})$/.test(String(value).replace(/[\s-]/g, ''));
+}
+
 /** Shows only the last two digits, e.g. `+91••••••••10`. */
 export function maskPhone(phone) {
   if (!phone) return phone;

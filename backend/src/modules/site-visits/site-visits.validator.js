@@ -2,15 +2,19 @@
 import { z } from 'zod';
 import { blankToUndefined, objectId } from '../../helpers/common.validator.js';
 import { paginationQuerySchema } from '../../utils/pagination.js';
+import { isTenDigitPhone } from '../../utils/phone.js';
 import { FOLLOW_UP_TYPES } from '../follow-ups/follow-up.model.js';
 import { INTEREST_LEVELS, VISIT_PURPOSES, VISIT_STATUSES } from './site-visit.model.js';
 
 const when = z.coerce.date({ message: 'Enter a valid date and time' });
 const text = (max) => blankToUndefined(z.string().trim().max(max).optional());
 
-const contactPhone = blankToUndefined(
-  z.string().trim().regex(/^[+\d][\d\s-]{6,18}$/, 'Enter a valid phone number').optional(),
-);
+const tenDigitPhone = z
+  .string()
+  .trim()
+  .max(20)
+  .refine(isTenDigitPhone, 'Enter a 10-digit mobile number (country code like +91 is optional)');
+const contactPhone = blankToUndefined(tenDigitPhone.optional());
 
 export const createVisitBody = z
   .object({
@@ -39,7 +43,7 @@ export const updateVisitBody = z
     purpose: z.enum(VISIT_PURPOSES).optional(),
     notes: z.string().trim().max(1000).optional(),
     contactName: z.string().trim().max(120).optional(),
-    contactPhone: z.union([z.literal(''), z.string().trim().regex(/^[+\d][\d\s-]{6,18}$/, 'Enter a valid phone number')]).optional(),
+    contactPhone: z.union([z.literal(''), tenDigitPhone]).optional(),
     force: z.boolean().default(false),
   })
   .refine((v) => Object.keys(v).some((k) => k !== 'force' && v[k] !== undefined), { message: 'Change at least one field' });

@@ -89,9 +89,9 @@ describe('visit form: purpose, notes and contact', () => {
     renderWithProviders(<SiteVisitsPage />);
     await userEvent.click(await screen.findByRole('button', { name: /schedule visit/i }));
     const dialog = await screen.findByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText(/contact phone/i), 'abc');
+    await userEvent.type(within(dialog).getByLabelText(/contact phone/i), '88888855');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Schedule visit' }));
-    expect(await within(dialog).findByText('Enter a valid phone number')).toBeInTheDocument();
+    expect(await within(dialog).findByText(/Enter a 10-digit mobile number/)).toBeInTheDocument();
     expect(siteVisitsApi.create).not.toHaveBeenCalled();
   });
 
