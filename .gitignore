@@ -63,12 +63,9 @@ docs/*.xlsx
 docs/*.pdf
 
 # --- Postman -----------------------------------------------------------------------------------
-# The environment file holds webhook secrets and passwords, and gets real tokens once it is used or
-# re-exported from Postman. Regenerate it with: node postman/build-collection.mjs
-postman/*.postman_environment.json
-postman/*_environment.json
-postman/*.postman_globals.json
-postman/**/*.results.json
+# Local only, never in git: the environment file holds webhook secrets, passwords and real tokens, and
+# the collection is for manual testing on this computer.
+postman/
 
 # --- Dependencies and build output -------------------------------------------------------------
 node_modules/
