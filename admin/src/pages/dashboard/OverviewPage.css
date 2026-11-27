@@ -1,56 +1,4 @@
 
-/* Lists inside dashboard cards (latest leads, follow-ups, conversations): same row rhythm in all three. */
-.crm-feed {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.crm-feed__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--crm-space-3);
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--crm-border);
-}
-
-.crm-feed__row:last-child {
-  border-bottom: 0;
-}
-
-.crm-feed__main {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.crm-feed__title {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-  font-size: 0.875rem;
-}
-
-.crm-feed__sub {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.8125rem;
-  color: var(--crm-text-muted);
-}
-
-.crm-feed__side {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--crm-space-2);
-  font-size: 0.75rem;
-  color: var(--crm-text-muted);
-}
-
 /* Priority + date: same lane widths on every row so Hot/Warm/Cold and dates line up. */
 .crm-feed__side--pair {
   display: grid;
@@ -176,13 +124,6 @@
   height: auto;
 }
 
-.crm-panel__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 0.5rem;
-}
-
 .crm-panel__title {
   margin: 0 0 0.5rem;
   font-size: 1rem;
@@ -191,10 +132,6 @@
 
 .crm-panel__head .crm-panel__title {
   margin-bottom: 0;
-}
-
-.crm-panel__link {
-  font-size: 0.875rem;
 }
 
 .crm-link {
@@ -332,4 +269,62 @@
 .crm-dash__stack > .crm-chart {
   flex: 1 1 auto;
   height: auto;
+}
+
+/* Recent conversations: avatar, then name with time, then the message with its unread count or channel. */
+.crm-feed__row.crm-convo {
+  justify-content: flex-start;
+  gap: var(--crm-space-3);
+}
+
+.crm-convo__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-2);
+  min-width: 0;
+}
+
+.crm-convo__line > .crm-feed__title,
+.crm-convo__line > .crm-feed__sub {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.crm-convo__time,
+.crm-convo__channel {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+/* Recent conversations takes the whole row when it would otherwise sit alone beside empty space. */
+@media (min-width: 992px) {
+  .crm-dash__row > .crm-panel--convos:nth-child(3n + 1):last-child {
+    grid-column: 1 / -1;
+  }
+
+  .crm-dash__row > .crm-panel--convos:nth-child(3n + 1):last-child .crm-feed {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    column-gap: var(--crm-space-5);
+  }
+}
+
+/* Chart and list cards answer the pointer, like the figures above them. */
+.crm-dash .card.crm-chart,
+.crm-dash .card.crm-panel {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.crm-dash .card.crm-chart:hover,
+.crm-dash .card.crm-panel:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--crm-accent) 40%, var(--crm-border));
+  box-shadow: var(--crm-shadow-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crm-dash .card.crm-chart:hover,
+  .crm-dash .card.crm-panel:hover { transform: none; }
 }

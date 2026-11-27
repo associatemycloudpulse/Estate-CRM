@@ -143,6 +143,17 @@ describe('lead scoring settings', () => {
     await waitFor(() => expect(automationApi.saveScoringConfig).toHaveBeenCalledWith({ weights: { budget_fit: 35, buying_timeline: 20 }, mediumMin: 40, highMin: 70 }));
   });
 
+  it('Cancel puts the saved values back without calling the API', async () => {
+    automationApi.scoringConfig.mockResolvedValue(config);
+    renderWithProviders(<AutomationScoringPage />);
+    const input = await screen.findByLabelText('Budget fit');
+    await userEvent.clear(input);
+    await userEvent.type(input, '35');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(input).toHaveValue(20);
+    expect(automationApi.saveScoringConfig).not.toHaveBeenCalled();
+  });
+
   it('is read-only without automation:manage', async () => {
     automationApi.scoringConfig.mockResolvedValue(config);
     renderWithProviders(<AutomationScoringPage />, { permissions: ['automation:view'] });

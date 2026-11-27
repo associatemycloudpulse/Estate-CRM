@@ -52,7 +52,7 @@ beforeEach(() => {
 
 describe('AttachmentsPanel (Part 9)', () => {
   it('lists files with size, uploader and date', async () => {
-    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canAssign={false} />);
+    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canDelete canAssign={false} />);
     expect(await screen.findByText('agreement.pdf')).toBeInTheDocument();
     expect(screen.getByText(/2\.0 KB · Meera/)).toBeInTheDocument();
     expect(screen.getByText('brochure.png')).toBeInTheDocument();
@@ -60,31 +60,31 @@ describe('AttachmentsPanel (Part 9)', () => {
 
   it('shows an empty state and an error state', async () => {
     leadsApi.attachments.mockResolvedValueOnce({ data: [] });
-    const a = renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canAssign={false} />);
+    const a = renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canDelete canAssign={false} />);
     expect(await screen.findByText('No files yet')).toBeInTheDocument();
     a.unmount();
     leadsApi.attachments.mockRejectedValueOnce(new ApiError('boom', { status: 500 }));
-    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canAssign={false} />);
+    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canDelete canAssign={false} />);
     expect(await screen.findByText(/something went wrong/i)).toBeInTheDocument();
   });
 
   it('downloads through the authenticated helper using the stored file name', async () => {
     downloadFile.mockResolvedValue('agreement.pdf');
-    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canAssign={false} />);
+    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canDelete canAssign={false} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Download agreement.pdf' }));
     await waitFor(() => expect(downloadFile).toHaveBeenCalledWith('/leads/l1/attachments/d1/download', 'agreement.pdf'));
   });
 
   it('shows a download failure', async () => {
     downloadFile.mockRejectedValue(new ApiError('File not found', { status: 404 }));
-    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canAssign={false} />);
+    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canDelete canAssign={false} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Download agreement.pdf' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('File not found');
   });
 
   it('uploads a chosen file', async () => {
     leadsApi.uploadAttachment.mockResolvedValue({ data: doc() });
-    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canAssign={false} />);
+    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canDelete canAssign={false} />);
     await screen.findByText('agreement.pdf');
     const f = file('id-proof.pdf', 5000);
     await userEvent.upload(picker(), f);
@@ -94,7 +94,7 @@ describe('AttachmentsPanel (Part 9)', () => {
   });
 
   it('rejects oversize and empty files before calling the API, and reports server rejections', async () => {
-    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canAssign={false} />);
+    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canDelete canAssign={false} />);
     await screen.findByText('agreement.pdf');
     fireEvent.change(picker(), { target: { files: [file('huge.pdf', 11 * 1024 * 1024)] } });
     expect(await screen.findByRole('alert')).toHaveTextContent(/larger than 10\.0 MB/);
@@ -109,7 +109,7 @@ describe('AttachmentsPanel (Part 9)', () => {
 
   it('lets people remove their own files, and assigners remove anyone’s', async () => {
     leadsApi.deleteAttachment.mockResolvedValue({ data: { ok: true } });
-    const a = renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canAssign={false} />);
+    const a = renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canDelete canAssign={false} />);
     await screen.findByText('agreement.pdf');
     expect(screen.getByRole('button', { name: 'Remove agreement.pdf' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remove brochure.png' })).not.toBeInTheDocument();
@@ -118,7 +118,7 @@ describe('AttachmentsPanel (Part 9)', () => {
     expect(leadsApi.deleteAttachment.mock.calls[0].slice(0, 2)).toEqual(['l1', 'd1']);
     a.unmount();
 
-    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canAssign />);
+    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canDelete canAssign />);
     expect(await screen.findByRole('button', { name: 'Remove brochure.png' })).toBeInTheDocument();
   });
 
@@ -129,7 +129,7 @@ describe('AttachmentsPanel (Part 9)', () => {
     expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Download agreement.pdf' })).toBeInTheDocument();
     a.unmount();
-    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canAssign readOnly />);
+    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canDelete canAssign readOnly />);
     await screen.findByText('agreement.pdf');
     expect(screen.queryByRole('button', { name: 'Upload file' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument();

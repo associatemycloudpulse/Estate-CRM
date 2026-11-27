@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { lead as leadFixture, lookups } from '@/test/fixtures';
@@ -79,6 +79,20 @@ describe('InboxPage: status, profile and notes', () => {
     expect(await screen.findByText('Marked as resolved.')).toBeInTheDocument();
   });
 
+  it('shows the new status at once, and puts it back when the change is refused', async () => {
+    let refuse;
+    communicationsApi.setStatus.mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)));
+    await open();
+    const select = await screen.findByLabelText('Conversation status');
+    const before = select.value;
+    await userEvent.selectOptions(select, 'resolved');
+    await waitFor(() => expect(select).toHaveValue('resolved')); // the server has not answered yet
+    expect(select).toBeEnabled();
+    refuse(new Error('Not allowed'));
+    await waitFor(() => expect(select).toHaveValue(before));
+    expect(await screen.findByText('Not allowed')).toBeInTheDocument();
+  });
+
   it('shows the lead profile beside the thread and assigns from it', async () => {
     leadsApi.activities.mockResolvedValue({ data: [{ id: 'a1', type: 'stage_changed', summary: 'Stage changed to Qualified', occurredAt: '2026-11-17T05:00:00.000Z' }], meta: { total: 1 } });
     leadsApi.assign.mockResolvedValue({ data: {} });
@@ -89,10 +103,39 @@ describe('InboxPage: status, profile and notes', () => {
     expect(within(panel).getByText('Next follow-up')).toBeInTheDocument();
     expect(await within(panel).findByText('Stage changed to Qualified')).toBeInTheDocument();
     await userEvent.click(within(panel).getByRole('button', { name: 'Assign' }));
-    await userEvent.selectOptions(await screen.findByLabelText(/Assign to/), 'u2');
+    await userEvent.click(await screen.findByRole('radio', { name: /Meera Joshi/ }));
     const dialog = screen.getByRole('dialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Assign' }));
     await waitFor(() => expect(leadsApi.assign).toHaveBeenCalledWith('l1', expect.objectContaining({ ownerId: 'u2' })));
+  });
+
+  it('uploads a file dropped on the conversation and sends it with the message', async () => {
+    leadsApi.attachments.mockResolvedValue({ data: [{ id: 'att1', name: 'plan.png', size: 4 }] });
+    leadsApi.uploadAttachment.mockResolvedValue({ data: { id: 'att1', name: 'plan.png', size: 4 } });
+    communicationsApi.send.mockResolvedValue({ data: { status: 'sent' } });
+    await open();
+    const thread = await screen.findByRole('log');
+    const first = new File(['abcd'], 'plan.png', { type: 'image/png' });
+    const dataTransfer = { types: ['Files'], files: [first, new File(['x'], 'second.pdf')] };
+    fireEvent.dragEnter(thread, { dataTransfer });
+    expect(screen.getByText('Drop images or files to attach')).toBeInTheDocument();
+    fireEvent.drop(thread, { dataTransfer });
+    expect(await screen.findByTitle('Remove plan.png')).toBeInTheDocument();
+    expect(leadsApi.uploadAttachment).toHaveBeenCalledTimes(1); // WhatsApp takes one file
+    expect(leadsApi.uploadAttachment).toHaveBeenCalledWith('l1', first);
+    expect(screen.getByText(/only "plan.png" was attached/)).toBeInTheDocument();
+    await userEvent.type(screen.getByRole('textbox', { name: /message/i }), 'Here is the plan');
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(communicationsApi.send).toHaveBeenCalled());
+    expect(communicationsApi.send.mock.calls[0][1]).toMatchObject({ attachmentIds: ['att1'] });
+  });
+
+  it('refuses a dropped file of a type that cannot be sent', async () => {
+    await open();
+    const thread = await screen.findByRole('log');
+    fireEvent.drop(thread, { dataTransfer: { types: ['Files'], files: [new File(['x'], 'tool.exe')] } });
+    expect(await screen.findByText(/not a supported file type/)).toBeInTheDocument();
+    expect(leadsApi.uploadAttachment).not.toHaveBeenCalled();
   });
 
   it('keeps internal notes in the thread, clearly marked, and never sends them as a message', async () => {
@@ -178,7 +221,7 @@ describe('Composer: email attachments', () => {
     await userEvent.click(within(group).getByLabelText('brochure.pdf (2.0 KB)'));
     await userEvent.type(screen.getByLabelText(/Subject/), 'Brochure');
     await userEvent.type(screen.getByLabelText('Message'), 'Attached');
-    await userEvent.click(screen.getByRole('button', { name: 'Send Email' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(communicationsApi.send).toHaveBeenCalledWith('l1', { channel: 'email', text: 'Attached', subject: 'Brochure', attachmentIds: ['f1'] }));
     await waitFor(() => expect(within(screen.getByRole('group', { name: /Attachments/ })).getByLabelText('brochure.pdf (2.0 KB)')).not.toBeChecked());
   });
@@ -293,7 +336,7 @@ describe('Thread: files and replying to an email', () => {
     expect(within(group).getByLabelText('plan.pdf (1.0 KB)')).not.toBeChecked();
     expect(within(group).getByLabelText('brochure.pdf (2.0 KB)')).toBeChecked();
     await userEvent.type(screen.getByLabelText('Message'), 'The brochure');
-    await userEvent.click(screen.getByRole('button', { name: 'Send WhatsApp' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(communicationsApi.send).toHaveBeenCalledWith('l1', { channel: 'whatsapp', text: 'The brochure', attachmentIds: ['f2'] }));
 
     await userEvent.click(screen.getByLabelText('Use a template'));

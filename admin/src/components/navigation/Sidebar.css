@@ -336,3 +336,42 @@
     display: none;
   }
 }
+
+/* Widths in rem, so the menu grows with the text on large screens instead of cutting "Estate CRM" short. */
+@media (min-width: 992px) {
+  .crm-sidebar {
+    width: 16.5rem;
+  }
+
+  .crm-sidebar.crm-sidebar--collapsed {
+    width: 4.75rem;
+  }
+}
+
+/* Short windows (or a zoomed-in browser): tighter rows so more of the menu is visible at once. */
+@media (min-width: 992px) and (max-height: 760px) {
+  .crm-sidebar {
+    padding-block: var(--crm-space-2);
+  }
+
+  .crm-sidebar__top {
+    margin-bottom: var(--crm-space-2);
+  }
+
+  .crm-sidebar__nav {
+    gap: var(--crm-space-1);
+  }
+
+  .crm-sidebar__group + .crm-sidebar__group {
+    padding-top: var(--crm-space-1);
+  }
+
+  .crm-sidebar__list {
+    margin-top: var(--crm-space-1);
+    gap: 0;
+  }
+
+  .crm-sidebar__link {
+    padding-block: 0.3rem;
+  }
+}

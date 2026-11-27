@@ -88,8 +88,30 @@ export function useRelinkConversation() {
   });
 }
 
-/** Marks a conversation open, pending or resolved. The inbox is re-read so the list and its filters stay true. */
+/**
+ * Marks a conversation open, pending or resolved. The new status shows at once and a refused change is put back. The inbox
+ * is re-read in the background, so the list and its filters stay true without anything waiting for it.
+ */
 export function useSetConversationStatus() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: ({ leadId, status }) => communicationsApi.setStatus(leadId, status), onSuccess: () => qc.invalidateQueries({ queryKey: commKeys.all }) });
+  const patch = (leadId, status) =>
+    qc.setQueriesData({ queryKey: commKeys.inbox }, (cached) => (cached ? { ...cached, data: cached.data.map((r) => (r.leadId === leadId ? { ...r, status } : r)) } : cached));
+  return useMutation({
+    mutationFn: ({ leadId, status }) => communicationsApi.setStatus(leadId, status),
+    onMutate: async ({ leadId, status }) => {
+      await qc.cancelQueries({ queryKey: commKeys.inbox });
+      const before = qc
+        .getQueriesData({ queryKey: commKeys.inbox })
+        .flatMap(([, cached]) => cached?.data ?? [])
+        .find((r) => r.leadId === leadId)?.status;
+      patch(leadId, status);
+      return { before };
+    },
+    onError: (_error, { leadId }, context) => {
+      if (context?.before) patch(leadId, context.before);
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: commKeys.inbox });
+    },
+  });
 }

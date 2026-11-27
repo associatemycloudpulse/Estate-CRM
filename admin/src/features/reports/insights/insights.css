@@ -361,6 +361,7 @@ html:root[data-theme][data-mode][data-bs-theme] .ins {
 @media (max-width: 575px) {
   .ins-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 0.75rem; }
   .ins-field { min-width: 0; }
+  .ins-field .crm-datepicker { width: 100%; }
   .ins-field input { width: 100%; min-width: 0; }
   .ins-seg--tf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
   .ins-seg--tf button { padding-left: 0.4rem; padding-right: 0.4rem; text-align: center; white-space: normal; line-height: 1.2; }
@@ -426,3 +427,6 @@ html:root[data-theme][data-mode][data-bs-theme] .ins {
 .ins-note,
 .ins-stage { background: color-mix(in srgb, var(--crm-surface-muted) 55%, var(--crm-surface)); }
 .ins-bars__bar { opacity: 0.92; }
+
+/* The title, dates and messages sit straight in the page's own column, so the title can stay in view all the way down. */
+.ins-toolbar-group { display: contents; }

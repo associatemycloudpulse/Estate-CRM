@@ -3,8 +3,9 @@ import { allowNextNavigation, useUnsavedChanges } from '@/store/unsaved.store';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, FormField, LoadingSkeleton, PageHeader } from '@/components/ui';
+import { Button, FormField, LoadingSkeleton, PageHeader } from '@/components/ui';
 import { ROUTES, campaignDetailPath } from '@/constants/routePaths';
+import { CampaignLoadError } from '@/features/campaigns/components/CampaignLoadError';
 import { AudienceStep } from '@/features/campaigns/components/AudienceStep';
 import { MessageStep } from '@/features/campaigns/components/MessageStep';
 import { ReviewStep } from '@/features/campaigns/components/ReviewStep';
@@ -69,7 +70,7 @@ export function CampaignEditorPage() {
   }
 
   if (campaignId && existing.isLoading) return <LoadingSkeleton count={4} label="Loading campaign" />;
-  if (campaignId && existing.isError) return <ErrorState title={existing.error?.status === 404 ? 'Campaign not found' : undefined} onRetry={() => existing.refetch()} />;
+  if (campaignId && existing.isError) return <CampaignLoadError error={existing.error} onRetry={() => existing.refetch()} />;
   if (campaignId && existing.data && existing.data.data.status !== 'draft') {
     return (
       <Card body className="crm-stack">
@@ -155,23 +156,34 @@ export function CampaignEditorPage() {
       <ol className="crm-campaign-steps" aria-label="Steps">
         {STEPS.map((label, i) => (
           <li key={label} className={i === step ? 'is-active' : i < step ? 'is-done' : ''} aria-current={i === step ? 'step' : undefined}>
-            {i + 1}. {label}
+            {i < step ? (
+              // A finished step is the way back to it.
+              <button type="button" className="crm-campaign-steps__back" onClick={() => { setError(''); setStep(i); }}>
+                {i + 1}. {label}
+              </button>
+            ) : (
+              `${i + 1}. ${label}`
+            )}
           </li>
         ))}
       </ol>
 
       <Card body className="crm-stack">
         {step === 0 ? (
-          <div className="crm-stack">
-            <FormField label="Campaign name" required help="For your team only. Customers never see it.">
-              <Form.Control value={form.name} maxLength={120} onChange={(e) => patch({ name: e.target.value })} />
-            </FormField>
-            <FormField label="Channel" required help={draftId ? 'Changing the channel clears the message you wrote.' : undefined}>
-              <Form.Select value={form.channel} onChange={(e) => patch({ channel: e.target.value, templateId: '', subject: '', bodyText: '', design: null })}>
-                <option value="email">Email</option>
-                <option value="whatsapp">WhatsApp (approved template)</option>
-              </Form.Select>
-            </FormField>
+          <div className="crm-grid crm-grid--lg">
+            <div className="crm-col-lg-6">
+              <FormField label="Campaign name" required help="For your team only. Customers never see it." className="crm-form-field--flush">
+                <Form.Control value={form.name} maxLength={120} placeholder="e.g. Diwali offer" onChange={(e) => patch({ name: e.target.value })} />
+              </FormField>
+            </div>
+            <div className="crm-col-lg-6">
+              <FormField label="Channel" required help={draftId ? 'Changing the channel clears the message you wrote.' : undefined} className="crm-form-field--flush">
+                <Form.Select value={form.channel} onChange={(e) => patch({ channel: e.target.value, templateId: '', subject: '', bodyText: '', design: null })}>
+                  <option value="email">Email</option>
+                  <option value="whatsapp">WhatsApp (approved template)</option>
+                </Form.Select>
+              </FormField>
+            </div>
           </div>
         ) : null}
         {step === 1 ? <AudienceStep channel={form.channel} audience={form.audience} onChange={(audience) => patch({ audience })} /> : null}
@@ -185,22 +197,17 @@ export function CampaignEditorPage() {
             {error}
           </div>
         ) : null}
-        <div className="crm-actions-end">
+        <div className="crm-actions-end crm-campaign-footer">
           <div className="crm-cluster">
-            <Button onClick={() => setStep((s) => Math.max(s - 1, 0))} disabled={step === 0}>
-              Back
-            </Button>
-            <Button variant="link" onClick={saveDraftOnly} disabled={form.name.trim().length < 2}>
-              Save draft
-            </Button>
-            <Button variant="link" onClick={closeEditor}>
-              Close
-            </Button>
             {step < STEPS.length - 1 ? (
               <Button variant="primary" onClick={next} loading={create.isPending || update.isPending}>
-                Next
+                Save and next
               </Button>
             ) : null}
+            <Button onClick={saveDraftOnly} disabled={form.name.trim().length < 2}>
+              Save draft
+            </Button>
+            <Button onClick={closeEditor}>Cancel</Button>
           </div>
         </div>
       </Card>

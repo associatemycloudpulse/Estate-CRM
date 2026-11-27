@@ -1,0 +1,115 @@
+/* Choosing a lead's owner: one row per person, the list scrolls inside the dialog. */
+.crm-owners {
+  min-width: 0;
+  margin: 0 0 var(--crm-space-4);
+  padding: 0;
+  border: 0;
+}
+
+.crm-owners > legend {
+  float: none;
+  font-size: 0.9375rem;
+}
+
+.crm-owners__required {
+  color: var(--crm-danger-text);
+}
+
+.crm-owners__search {
+  margin-bottom: var(--crm-space-2);
+}
+
+.crm-owners__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-2);
+  max-height: min(19rem, 40vh);
+  padding: var(--crm-space-1);
+  overflow-y: auto;
+}
+
+.crm-owners__list.is-invalid {
+  border: 1px solid var(--crm-danger-solid);
+  border-radius: var(--crm-radius-md);
+}
+
+.crm-owners__item {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-space-2) var(--crm-space-3);
+  margin: 0;
+  padding: var(--crm-space-2) var(--crm-space-3);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-surface);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.crm-owners__item:hover {
+  border-color: var(--crm-accent);
+}
+
+.crm-owners__item.is-selected {
+  border-color: var(--crm-accent);
+  background: var(--crm-accent-bg);
+}
+
+.crm-owners__item:focus-within {
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--crm-accent) 25%, transparent);
+}
+
+.crm-owners__who {
+  display: flex;
+  flex: 1 1 8rem;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.crm-owners__name {
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.crm-owners__role {
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-owners__load {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-space-1);
+}
+
+.crm-owners__pill {
+  padding: 0.15rem 0.65rem;
+  border-radius: 999px;
+  background: var(--crm-surface-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.crm-owners__pill.is-blocked {
+  background: var(--crm-warning-bg);
+  color: var(--crm-warning-text);
+}
+
+.crm-owners__check {
+  flex: none;
+  color: var(--crm-accent-text);
+  visibility: hidden;
+}
+
+.crm-owners__item.is-selected .crm-owners__check {
+  visibility: visible;
+}
+
+.crm-owners__empty {
+  margin: 0;
+  color: var(--crm-text-muted);
+}

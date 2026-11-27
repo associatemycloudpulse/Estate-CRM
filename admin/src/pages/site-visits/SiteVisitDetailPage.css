@@ -36,3 +36,104 @@
 .crm-visit-history__detail {
   overflow-wrap: anywhere;
 }
+
+/* Header actions: a thin line keeps Cancel / No-show apart from the forward steps. */
+.crm-visit-actions__divider {
+  align-self: center;
+  width: 1px;
+  height: 1.75rem;
+  margin: 0 var(--crm-space-1);
+  background: var(--crm-border, #e5e7eb);
+}
+
+@media (max-width: 767.98px) {
+  .crm-visit-actions__divider {
+    display: none;
+  }
+}
+
+/* Visit card: the time first, then customer, property and arrangement side by side, then notes. */
+.crm-visit-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-space-3);
+  padding: var(--crm-space-3);
+  border: 1px solid var(--crm-border, #e5e7eb);
+  border-radius: 0.75rem;
+}
+
+.crm-visit-when__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.625rem;
+  background: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary);
+  font-size: 1.25rem;
+}
+
+.crm-visit-when__value {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.crm-visit-when__duration {
+  margin-left: auto;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--crm-border, #e5e7eb);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.crm-visit-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: var(--crm-space-4);
+}
+
+.crm-visit-group {
+  min-width: 0;
+}
+
+.crm-visit-group__title {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-2);
+  margin: 0 0 var(--crm-space-3);
+  padding-bottom: var(--crm-space-2);
+  border-bottom: 1px solid var(--crm-border, #e5e7eb);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.crm-visit-group__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-3);
+  margin: 0;
+}
+
+.crm-visit-group__list dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.crm-visit-notes {
+  padding-top: var(--crm-space-3);
+  border-top: 1px solid var(--crm-border, #e5e7eb);
+}
+
+.crm-visit-group__list > .crm-field-row {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.crm-visit-group__list > .crm-field-row.crm-field-row > dd {
+  margin: 0;
+  text-align: left;
+}

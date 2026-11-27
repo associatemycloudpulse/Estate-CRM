@@ -2,7 +2,7 @@ import Dropdown from 'react-bootstrap/Dropdown';
 import Table from 'react-bootstrap/Table';
 import { Calendar3, ClockFill, ThreeDots } from 'react-bootstrap-icons';
 import { Link } from 'react-router-dom';
-import { Button, StatusBadge, TypeTile } from '@/components/ui';
+import { Button, StatusBadge, TypeTile, FloatingMenu } from '@/components/ui';
 import { leadDetailPath, siteVisitDetailPath } from '@/constants/routePaths';
 import { splitDateTime } from '@/lib/utils/format';
 import './VisitTable.css';
@@ -94,22 +94,22 @@ export function VisitTable({ items, canManage, showLead = true, onAction, now = 
                         <Button size="sm" variant="primary" onClick={() => onAction('complete', v)}>
                           Complete
                         </Button>
-                        <Dropdown align="end">
+                        <Dropdown align="end" drop="up">
                           <Dropdown.Toggle
                             size="sm"
                             variant="light"
                             aria-label={`More actions for ${v.visitCode}`}
-                            className="crm-visit-more"
+                            className="crm-more-toggle"
                           >
                             <ThreeDots aria-hidden="true" />
                           </Dropdown.Toggle>
-                          <Dropdown.Menu popperConfig={{ strategy: 'fixed' }}>
+                          <FloatingMenu>
                             <Dropdown.Item onClick={() => onAction('reschedule', v)}>Reschedule</Dropdown.Item>
                             {started ? <Dropdown.Item onClick={() => onAction('no-show', v)}>No-show</Dropdown.Item> : null}
                             <Dropdown.Item className="crm-danger" onClick={() => onAction('cancel', v)}>
                               Cancel
                             </Dropdown.Item>
-                          </Dropdown.Menu>
+                          </FloatingMenu>
                         </Dropdown>
                       </div>
                     ) : null}

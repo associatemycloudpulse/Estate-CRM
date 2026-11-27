@@ -1,4 +1,4 @@
-import { defaultDueInput, joinDateTime, splitDateTime } from '@/features/follow-ups/followUpFormat';
+import { defaultDueInput, isBefore, joinDateTime, splitDateTime, todayInput } from '@/features/follow-ups/followUpFormat';
 
 /** Kinds of task that are about a person, so they must be linked to a lead. A general task may stand alone. */
 export const NEEDS_LEAD = new Set(['call', 'whatsapp', 'email', 'meeting', 'site_visit']);
@@ -20,10 +20,12 @@ export function initialValues(followUp) {
 }
 
 /** Field errors for the form; an empty object means it can be sent. */
-export function validate(values, { mode, lead }) {
+export function validate(values, { mode, lead, followUp }) {
   const found = {};
   if (mode === 'create' && NEEDS_LEAD.has(values.type) && !lead) found.leadId = 'Choose the lead this is about';
+  const saved = followUp ? splitDateTime(followUp.dueAt).date : ''; // an overdue task may keep its date
   if (!joinDateTime(values.date, values.time)) found.dueAt = 'Choose a date and a time';
+  else if (values.date !== saved && isBefore(values.date, todayInput())) found.dueAt = 'The date cannot be in the past';
   if (values.title.trim() && values.title.trim().length < 2) found.title = 'Enter at least 2 characters';
   return found;
 }

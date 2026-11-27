@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { io } from 'socket.io-client';
 import { apiRequest } from '@/lib/api/http';
 import { getAccessToken } from '@/lib/auth/accessToken';
 import { refreshAccess } from '@/lib/auth/session';
@@ -105,17 +104,29 @@ export function bindReconnect(socket, probe = () => apiRequest('/auth/me')) {
 /** Opens the authenticated Socket.IO connection for the signed-in staff user. */
 export function useRealtime() {
   useEffect(() => {
-    const socket = io(socketOrigin(), {
-      auth: (cb) => cb({ token: getAccessToken() }), // re-read on every reconnect so a refreshed token is used
-      transports: ['websocket', 'polling'],
-      reconnectionDelayMax: 15_000,
-    });
-    const unbind = bindRealtime(socket);
-    const unbindReconnect = bindReconnect(socket);
+    let close = null;
+    let left = false;
+    // The Socket.IO library is downloaded once the screen is up, so it never delays the first view.
+    import('socket.io-client')
+      .then(({ io }) => {
+        if (left) return;
+        const socket = io(socketOrigin(), {
+          auth: (cb) => cb({ token: getAccessToken() }), // re-read on every reconnect so a refreshed token is used
+          transports: ['websocket', 'polling'],
+          reconnectionDelayMax: 15_000,
+        });
+        const unbind = bindRealtime(socket);
+        const unbindReconnect = bindReconnect(socket);
+        close = () => {
+          unbind();
+          unbindReconnect();
+          socket.close();
+        };
+      })
+      .catch(() => {}); // offline: the screens still work, they just do not update by themselves
     return () => {
-      unbind();
-      unbindReconnect();
-      socket.close();
+      left = true;
+      close?.();
     };
   }, []);
 }

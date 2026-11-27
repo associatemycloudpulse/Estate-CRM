@@ -218,15 +218,15 @@ describe('assignment (Part 7)', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Reassign' }));
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('option', { name: /Rohan/ });
+    await within(dialog).findByRole('radio', { name: /Rohan/ });
     // The current owner is not offered.
-    expect(within(dialog).queryByRole('option', { name: /Meera/ })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('radio', { name: /Meera/ })).not.toBeInTheDocument();
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Assign' }));
     expect(await within(dialog).findByText('Choose who should own this lead')).toBeInTheDocument();
     expect(leadsApi.assign).not.toHaveBeenCalled();
 
-    await userEvent.selectOptions(within(dialog).getByLabelText(/assign to/i), 'u2');
+    await userEvent.click(within(dialog).getByRole('radio', { name: /Rohan/ }));
     await userEvent.type(within(dialog).getByLabelText(/reason/i), 'Closer to the site');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Assign' }));
     await waitFor(() => expect(leadsApi.assign).toHaveBeenCalledTimes(1));

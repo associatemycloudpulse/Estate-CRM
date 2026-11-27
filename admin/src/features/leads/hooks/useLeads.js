@@ -80,6 +80,29 @@ export function useLeadCampaigns(sourceId) {
   });
 }
 
+/** Every acquisition campaign, for the Lead campaigns screen. `params`: { status, sourceId, q }. */
+export function useLeadCampaignList(params) {
+  return useQuery({ queryKey: ['leads', 'campaigns', 'manage', params], queryFn: () => leadsApi.campaigns(params), placeholderData: keepPreviousData });
+}
+
+/** Refreshes the screen above and the campaign choices on the lead form. */
+function useCampaignMutation(mutationFn) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn, onSuccess: () => qc.invalidateQueries({ queryKey: ['leads', 'campaigns'] }) });
+}
+
+export const useCreateLeadCampaign = () => useCampaignMutation((body) => leadsApi.createCampaign(body));
+export const useUpdateLeadCampaign = () => useCampaignMutation(({ id, body }) => leadsApi.updateCampaign(id, body));
+
+export function useLeadMerges(id) {
+  return useQuery({ queryKey: ['leads', 'merges', id], queryFn: () => leadsApi.merges(id), enabled: Boolean(id) });
+}
+
+export function useUpdateNote() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: ({ id, noteId, text }) => leadsApi.updateNote(id, noteId, { text }), onSuccess: invalidate });
+}
+
 function useInvalidate() {
   const qc = useQueryClient();
   return () => qc.invalidateQueries({ queryKey: leadKeys.all });
@@ -173,12 +196,6 @@ export function useRestoreLead() {
 export function useDeleteLead() {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: (id) => leadsApi.remove(id), onSuccess: invalidate });
-}
-
-/** One call for archive / restore / stage / priority over many leads: `{ action, leadIds, ... }`. */
-export function useBulkLeads() {
-  const invalidate = useInvalidate();
-  return useMutation({ mutationFn: (body) => leadsApi.bulk(body), onSuccess: invalidate });
 }
 
 export function useUploadAttachment() {

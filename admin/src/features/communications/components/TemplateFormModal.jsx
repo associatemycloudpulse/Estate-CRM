@@ -69,15 +69,17 @@ export function TemplateFormModal({ template, onClose, onSubmit }) {
   }
 
   return (
-    <Modal open title={editing ? `Edit ${template.name}` : 'New template'} onClose={onClose} onSubmit={handleSubmit} submitText={editing ? 'Save changes' : 'Create template'} size={isEmail && design ? 'xl' : undefined} dialogClassName="crm-tpl-modal">
+    <Modal open title={editing ? `Edit ${template.name}` : 'New template'} onClose={onClose} onSubmit={handleSubmit} submitText={editing ? 'Save changes' : 'Create template'} size={isEmail && design ? 'xl' : 'lg'} dialogClassName="crm-tpl-modal">
+      <div className={`crm-tpl-layout${design ? ' crm-tpl-layout--wide' : ''}`}>
       <div className="crm-tpl-form">
       {errors._form ? (
         <div className="alert alert-danger" role="alert">
           {errors._form}
         </div>
       ) : null}
-      <FormField label="Name" required error={errors.name}>
-        <Form.Control value={values.name} maxLength={80} onChange={set('name')} />
+      <div className="crm-tpl-form__top">
+      <FormField label="Name" required error={errors.name} className="crm-form-field--flush">
+        <Form.Control value={values.name} maxLength={80} placeholder="e.g. Site visit reminder" onChange={set('name')} />
       </FormField>
       <FormField label="Channel" help={editing ? 'The channel cannot be changed after the template is created.' : undefined} className="crm-form-field--flush">
         <Form.Select value={values.channel} onChange={set('channel')} disabled={editing}>
@@ -88,14 +90,16 @@ export function TemplateFormModal({ template, onClose, onSubmit }) {
           ))}
         </Form.Select>
       </FormField>
+      </div>
       {isEmail ? (
         <FormField label="Subject" required error={errors.subject}>
           <Form.Control value={values.subject} maxLength={200} onChange={set('subject')} />
         </FormField>
       ) : null}
       <FormField label="Message" required error={errors.body} className="crm-form-field--flush">
-        <Form.Control as="textarea" ref={bodyRef} rows={8} className="crm-tpl-form__message" value={values.body} maxLength={2000} onChange={set('body')} />
+        <Form.Control as="textarea" ref={bodyRef} rows={6} placeholder="Hello, write your message here…" className="crm-tpl-form__message" value={values.body} maxLength={2000} onChange={set('body')} />
       </FormField>
+      <span className="crm-tpl-form__count">{values.body.length} / 2000</span>
       <PlaceholderPanel onInsert={insertToken} unknown={unknown} />
       {isEmail ? (
         <div className="crm-stack crm-stack--sm">
@@ -143,17 +147,6 @@ export function TemplateFormModal({ template, onClose, onSubmit }) {
           )}
         </div>
       ) : null}
-      {values.body.trim() && !design ? (
-        <section className="crm-tpl-preview" aria-label="Preview">
-          <h3 className="crm-tpl-preview__title">{isEmail ? 'Email preview' : 'Message preview'} <span className="crm-normal crm-muted crm-small">(example values)</span></h3>
-          <div className="crm-tpl-preview__stage">
-            <div className={`crm-tpl-preview__mail${isEmail ? '' : ' crm-tpl-preview__mail--chat'}`}>
-              {isEmail && values.subject.trim() ? <div className="crm-tpl-preview__subject">{fillSample(values.subject)}</div> : null}
-              <div className="crm-tpl-preview__text">{fillSample(values.body)}</div>
-            </div>
-          </div>
-        </section>
-      ) : null}
       {!isEmail ? (
         <div className="crm-grid crm-grid--sm">
           <div className="crm-col-sm-8">
@@ -169,6 +162,24 @@ export function TemplateFormModal({ template, onClose, onSubmit }) {
         </div>
       ) : null}
       <Form.Check type="switch" id="template-active" label="Active (can be used for sending)" checked={values.active} onChange={(e) => setValues((v) => ({ ...v, active: e.target.checked }))} />
+      </div>
+      {design ? null : (
+        <aside className="crm-tpl-side">
+          {values.body.trim() ? (
+        <section className="crm-tpl-preview" aria-label="Preview">
+          <h3 className="crm-tpl-preview__title">{isEmail ? 'Email preview' : 'Message preview'} <span className="crm-normal crm-muted crm-small">(example values)</span></h3>
+          <div className="crm-tpl-preview__stage">
+            <div className={`crm-tpl-preview__mail${isEmail ? '' : ' crm-tpl-preview__mail--chat'}`}>
+              {isEmail && values.subject.trim() ? <div className="crm-tpl-preview__subject">{fillSample(values.subject)}</div> : null}
+              <div className="crm-tpl-preview__text">{fillSample(values.body)}</div>
+            </div>
+          </div>
+        </section>
+          ) : (
+            <p className="crm-tpl-side__empty">Your message preview appears here as you type.</p>
+          )}
+        </aside>
+      )}
       </div>
     </Modal>
   );

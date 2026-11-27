@@ -1,0 +1,338 @@
+/* KPI cards and the hover motion of the Reports page. Colours come from the app theme. */
+.ins .kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--crm-space-4);
+  transition: opacity 0.25s ease;
+}
+
+/* New figures are on their way: the old ones stay, slightly faded. */
+.ins .kpi-grid.is-refreshing {
+  opacity: 0.6;
+}
+
+@media (max-width: 991.98px) {
+  .ins .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 575.98px) {
+  .ins .kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ins .kpi {
+  --kpi-color: var(--crm-accent);
+  --kpi-soft: var(--crm-accent-bg);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-xl);
+  background: var(--crm-surface);
+  box-shadow: var(--crm-shadow-xs);
+  animation: kpi-enter 0.5s var(--ins-ease) backwards;
+  transition: transform 0.28s var(--ins-ease), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.ins .kpi--won {
+  --kpi-color: var(--crm-success-text);
+  --kpi-soft: var(--crm-success-bg);
+}
+
+.ins .kpi--lost {
+  --kpi-color: var(--crm-warning-text);
+  --kpi-soft: var(--crm-warning-bg);
+}
+
+.ins .kpi--info {
+  --kpi-color: var(--crm-info-text);
+  --kpi-soft: var(--crm-info-bg);
+}
+
+/* Coloured edge that sweeps across the top on hover. */
+.ins .kpi::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--kpi-color);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s var(--ins-ease);
+}
+
+.ins .kpi:hover {
+  transform: translateY(-6px);
+  border-color: color-mix(in srgb, var(--kpi-color) 55%, var(--crm-border));
+  box-shadow: 0 14px 30px -12px color-mix(in srgb, var(--kpi-color) 45%, transparent);
+}
+
+.ins .kpi:hover::before {
+  transform: scaleX(1);
+}
+
+/* Name on the left, icon in the top right corner. */
+.ins .kpi__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.7rem;
+}
+
+.ins .kpi__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--crm-radius-md);
+  background: var(--kpi-soft);
+  color: var(--kpi-color);
+  font-size: 1.1rem;
+  transition: transform 0.35s var(--ins-ease), background-color 0.25s ease, color 0.25s ease;
+}
+
+.ins .kpi:hover .kpi__icon {
+  transform: rotate(-8deg) scale(1.12);
+  background: var(--kpi-color);
+  color: var(--crm-surface);
+}
+
+.ins .kpi__label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-text-muted);
+}
+
+.ins .kpi__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ins .kpi__value {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--crm-text);
+}
+
+.ins .kpi:hover .kpi__value {
+  color: var(--kpi-color);
+}
+
+.ins .kpi__delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--crm-surface-muted);
+  color: var(--crm-text-muted);
+}
+
+.ins .kpi__delta--good {
+  background: var(--crm-success-bg);
+  color: var(--crm-success-text);
+}
+
+.ins .kpi__delta--bad {
+  background: var(--crm-danger-bg);
+  color: var(--crm-danger-text);
+}
+
+/* The strip keeps its height with or without a chart, so every card lines up. */
+.ins .kpi__visual {
+  display: flex;
+  align-items: flex-end;
+  height: 2rem;
+}
+
+.ins .kpi__spark {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ins .kpi__spark-line {
+  fill: none;
+  stroke: var(--kpi-color);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.ins .kpi__spark-area {
+  fill: color-mix(in srgb, var(--kpi-color) 14%, transparent);
+  animation: kpi-fade 0.9s ease backwards;
+  transition: fill 0.25s ease;
+}
+
+.ins .kpi:hover .kpi__spark-area {
+  fill: color-mix(in srgb, var(--kpi-color) 28%, transparent);
+}
+
+.ins .kpi__meter {
+  width: 100%;
+  height: 0.5rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--crm-surface-muted);
+  transition: height 0.25s var(--ins-ease);
+}
+
+.ins .kpi__meter span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--kpi-color);
+  transition: width 0.9s var(--ins-ease);
+}
+
+.ins .kpi:hover .kpi__meter {
+  height: 0.75rem;
+}
+
+.ins .kpi__hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+@keyframes kpi-enter {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@keyframes kpi-fade {
+  from { opacity: 0; }
+}
+
+/* ---- The rest of the page answers the pointer too ---- */
+.ins section.ins-card {
+  transition: transform 0.28s var(--ins-ease), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.ins section.ins-card:hover {
+  border-color: color-mix(in srgb, var(--crm-accent) 40%, var(--crm-border));
+  box-shadow: var(--crm-shadow-lg);
+}
+
+.ins .ins-stage,
+.ins .ins-orb,
+.ins .ins-legend li {
+  transition: transform 0.22s var(--ins-ease), border-color 0.22s ease, background-color 0.22s ease;
+}
+
+.ins .ins-stage:hover {
+  transform: translateY(-3px);
+  border-color: var(--crm-accent);
+}
+
+.ins .ins-legend li:hover {
+  transform: translateX(4px);
+}
+
+.ins .ins-losses li {
+  transition: transform 0.22s var(--ins-ease);
+}
+
+.ins .ins-losses li:hover {
+  transform: translateX(4px);
+}
+
+.ins .ins-bars__col:hover .ins-bars__bar {
+  filter: brightness(1.12);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--crm-accent) 30%, transparent);
+}
+
+.ins .ins-table tbody tr:hover td {
+  background: var(--crm-surface-muted);
+}
+
+.ins .ins-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--crm-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ins .kpi:hover,
+  .ins .kpi:hover .kpi__icon,
+  .ins .ins-stage:hover,
+  .ins .ins-legend li:hover,
+  .ins .ins-losses li:hover,
+  .ins .ins-btn:hover {
+    transform: none;
+  }
+}
+
+/* "Leads by source": more room between the ring and the list, and between its rows. */
+.ins .ins-donut {
+  gap: 2rem;
+}
+
+.ins .ins-legend {
+  gap: 0.875rem;
+}
+
+.ins .ins-legend li {
+  gap: 1rem;
+  padding: 0.7rem 1rem;
+}
+
+/* ---- Cards that fill again from zero when pointed at ---- */
+/* While a card replays, the figures drive the bars frame by frame, so the usual easing steps aside. */
+.ins .ins-gauge.is-replaying .ins-gauge__fill,
+.ins .ins-stage.is-replaying .ins-fill,
+.ins .ins-stage.is-replaying .ins-stage__ring circle.ins-ring {
+  transition: none;
+}
+
+.ins .ins-gauge:focus-visible,
+.ins .ins-stage:focus-visible {
+  outline: 2px solid var(--crm-accent);
+  outline-offset: 2px;
+}
+
+.ins .ins-gauge:hover,
+.ins .ins-gauge:focus-visible {
+  transform: translateY(-6px) scale(1.03);
+  box-shadow: var(--crm-shadow-lg);
+}
+
+/* Stage cards: equal sizes that rearrange by themselves to fit the width (a short last line keeps the same card width). */
+.ins .ins-stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 1.25rem;
+}
+
+.ins .ins-stages .ins-stage {
+  min-width: 0;
+  padding: 1rem;
+  gap: 1rem;
+  transition: transform 0.25s var(--ins-ease), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.ins .ins-stages .ins-stage:hover,
+.ins .ins-stages .ins-stage:focus-visible {
+  box-shadow: var(--crm-shadow-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ins .ins-gauge:hover,
+  .ins .ins-gauge:focus-visible { transform: none; }
+}

@@ -1,34 +1,3 @@
-.crm-dash-chart__svg {
-  display: block;
-  width: 100%;
-  height: 7rem;
-}
-
-.crm-dash-chart__bar {
-  fill: var(--crm-accent);
-  transition: fill 0.2s ease;
-}
-
-.crm-dash-chart__bar:hover {
-  fill: var(--crm-accent-hover);
-}
-
-.crm-dash-chart__previous {
-  fill: var(--crm-border-strong);
-}
-
-.crm-dash-chart__line {
-  fill: none;
-  stroke: var(--crm-secondary);
-  stroke-width: 0.8;
-  vector-effect: non-scaling-stroke;
-  stroke-width: 2px;
-}
-
-.crm-dash-chart__dot {
-  fill: var(--crm-secondary);
-}
-
 .crm-dash-chart__legend {
   display: flex;
   gap: var(--crm-space-4);
@@ -95,4 +64,184 @@
 .crm-dash-chart__scroll:focus-visible {
   outline: 2px solid var(--crm-accent);
   outline-offset: 1px;
+}
+
+/* ---- Conversion trend: three figures, then a bar per bucket filled by its converted share ---- */
+.crm-conv__read {
+  min-height: 1.25rem;
+  margin: 0 0 var(--crm-space-2);
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-conv__plot {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 8rem;
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-conv__col {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  height: 100%;
+  border-radius: 4px 4px 0 0;
+  outline: none;
+  transition: background-color 0.15s ease;
+}
+
+.crm-conv__col.is-active,
+.crm-conv__col:focus-visible {
+  background: var(--crm-surface-muted);
+}
+
+/* The whole bar is what was created; the solid part inside it is what converted. */
+.crm-conv__bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 1rem;
+  overflow: hidden;
+  border-radius: 4px 4px 0 0;
+  background: var(--crm-border-strong);
+  transform-origin: bottom;
+  animation: crm-conv-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--crm-i, 0) * 15ms);
+}
+
+.crm-conv__won {
+  display: block;
+  background: var(--crm-accent);
+}
+
+.crm-conv__col.is-active .crm-conv__bar {
+  filter: brightness(0.92);
+}
+
+/* A day with no new leads keeps a small mark, so the days stay countable. */
+.crm-conv__none {
+  width: 100%;
+  max-width: 1rem;
+  height: 2px;
+  background: var(--crm-border);
+}
+
+@keyframes crm-conv-grow {
+  from { transform: scaleY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crm-conv__bar { animation: none; }
+}
+
+/* ---- Lead creation trend: three figures, then a line graph ---- */
+.crm-trend__read {
+  min-height: 1.25rem;
+  margin: 0 0 var(--crm-space-2);
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-trend__plot {
+  position: relative;
+  height: 8rem;
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-trend__plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.crm-trend__grid {
+  stroke: var(--crm-border);
+  stroke-dasharray: 2 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.crm-trend__area {
+  fill: color-mix(in srgb, var(--crm-accent) 14%, transparent);
+  animation: crm-trend-fade 0.9s ease backwards;
+}
+
+.crm-trend__line,
+.crm-trend__previous {
+  fill: none;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.crm-trend__line {
+  stroke: var(--crm-accent);
+  animation: crm-trend-fade 0.7s ease backwards;
+}
+
+.crm-trend__previous {
+  stroke: var(--crm-border-strong);
+  stroke-dasharray: 5 5;
+}
+
+.crm-trend__dot {
+  position: absolute;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin: -0.3rem 0 0 -0.3rem;
+  border: 2px solid var(--crm-accent);
+  border-radius: 50%;
+  background: var(--crm-surface);
+  pointer-events: none;
+  transition: transform 0.15s ease;
+}
+
+.crm-trend__dot.is-active {
+  transform: scale(1.6);
+  background: var(--crm-accent);
+}
+
+.crm-trend__cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1.5px dashed var(--crm-accent);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* One invisible column per day catches the pointer and the keyboard. */
+.crm-trend__cols {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.crm-trend__cols span {
+  flex: 1;
+  min-width: 0;
+}
+
+.crm-trend__cols span:focus-visible {
+  outline: 2px solid var(--crm-accent);
+  outline-offset: -2px;
+}
+
+@keyframes crm-trend-fade {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crm-trend__area,
+  .crm-trend__line { animation: none; }
+}
+
+.crm-chart__tiles {
+  margin: var(--crm-space-3) 0;
 }

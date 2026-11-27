@@ -135,7 +135,9 @@ describe('AgentsPage', () => {
     await userEvent.selectOptions(within(dialog).getByLabelText(/^role/i), 'r1');
     await userEvent.type(within(dialog).getByLabelText(/^branch/i), 'Mumbai');
     await userEvent.type(within(dialog).getByLabelText(/^territory/i), 'Andheri, Bandra');
+    await userEvent.click(await within(dialog).findByRole('button', { name: /assigned projects.*all projects/i }));
     await userEvent.click(await within(dialog).findByLabelText('Green Valley'));
+    expect(within(dialog).getByRole('button', { name: 'Remove Green Valley' })).toBeInTheDocument();
     await userEvent.type(within(dialog).getByLabelText(/^skills/i), 'Luxury, NRI');
     await userEvent.type(within(dialog).getByLabelText(/^languages/i), 'Hindi, Marathi');
     await userEvent.click(within(dialog).getByRole('button', { name: /create user/i }));
@@ -317,7 +319,7 @@ describe('AgentProfilePage', () => {
     agentsApi.get.mockRejectedValue(new ApiError('Agent not found', { status: 404 }));
     renderProfile();
     expect(await screen.findByText('Agent not found')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /back to agents/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /back to agents/i })).not.toBeInTheDocument(); // the layout's Back button is the only one
   });
 
   it('shows the empty history state', async () => {

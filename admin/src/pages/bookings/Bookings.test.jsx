@@ -396,7 +396,13 @@ describe('payment plan on a booking (Part 12)', () => {
     const dialog = await screen.findByRole('dialog');
     await userEvent.type(within(dialog).getByLabelText(/^title/i), 'On agreement');
     await userEvent.type(within(dialog).getByLabelText(/^amount/i), '99999999');
-    await userEvent.type(within(dialog).getByLabelText(/due date/i), '2026-12-01');
+    const due = within(dialog).getByLabelText(/due date/i);
+    await userEvent.type(due, '2024-02-01');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add instalment' }));
+    expect(await within(dialog).findByText('The due date cannot be in the past')).toBeInTheDocument();
+    expect(bookingsApi.addInstalment).not.toHaveBeenCalled();
+    await userEvent.clear(due);
+    await userEvent.type(due, '2099-12-01');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add instalment' }));
     expect(await within(dialog).findByText(/is left in the plan/)).toBeInTheDocument();
     const amount = within(dialog).getByLabelText(/^amount/i);
@@ -492,8 +498,8 @@ describe('Part 12: edit, documents, deal history and payment history', () => {
       { id: 'h1', action: 'booking.reserve', summary: 'Reserved Green Valley A-101 for LD-000001 (BK-000001)', actorName: 'Meera', at: '2026-11-17T05:00:00.000Z' },
     ] });
     renderPage();
-    const list = await screen.findByRole('table', { name: 'Deal history' });
-    const items = within(list).getAllByRole('row').slice(1);
+    const list = await screen.findByRole('list', { name: 'Deal history' });
+    const items = within(list).getAllByRole('listitem');
     expect(items[0]).toHaveTextContent('Refunded');
     expect(items[1]).toHaveTextContent('Reserved Green Valley A-101');
     expect(items[0]).toHaveTextContent('Meera');

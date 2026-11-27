@@ -122,8 +122,8 @@ describe('Assign modal with workload and availability confirmation', () => {
     renderWithProviders(
       <AssignModal title="Assign" owners={[{ id: 'u1', name: 'Meera' }, { id: 'u2', name: 'Rohan' }]} onClose={() => {}} onSubmit={() => {}} />,
     );
-    expect(await screen.findByRole('option', { name: /Meera – 8 \/ 10 open/ })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /Rohan – 10 \/ 10 open, At capacity/ })).toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: /Meera.*8 \/ 10 open/ })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Rohan.*10 \/ 10 open.*At capacity/ })).toBeInTheDocument();
   });
 
   it('asks to confirm when the server refuses an unavailable agent, then resends with allowUnavailable', async () => {
@@ -134,7 +134,7 @@ describe('Assign modal with workload and availability confirmation', () => {
     renderWithProviders(
       <AssignModal title="Assign" owners={[{ id: 'u2', name: 'Rohan' }]} onClose={() => {}} onSubmit={onSubmit} />,
     );
-    await userEvent.selectOptions(await screen.findByLabelText(/assign to/i), 'u2');
+    await userEvent.click(await screen.findByRole('radio', { name: /Rohan/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
     expect(await screen.findByText(/already has 10 open leads/)).toBeInTheDocument();
     expect(onSubmit).toHaveBeenLastCalledWith({ ownerId: 'u2', reason: undefined });
@@ -152,7 +152,7 @@ describe('Assign modal with workload and availability confirmation', () => {
   it('shows other server errors beside the form instead of the confirmation', async () => {
     const onSubmit = vi.fn().mockRejectedValue(new ApiError('Boom', { status: 500 }));
     renderWithProviders(<AssignModal title="Assign" owners={[{ id: 'u1', name: 'Meera' }]} onClose={() => {}} onSubmit={onSubmit} />);
-    await userEvent.selectOptions(await screen.findByLabelText(/assign to/i), 'u1');
+    await userEvent.click(await screen.findByRole('radio', { name: /Meera/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
     expect(await screen.findByText('Boom')).toBeInTheDocument();
     expect(screen.queryByLabelText('Assign anyway')).not.toBeInTheDocument();

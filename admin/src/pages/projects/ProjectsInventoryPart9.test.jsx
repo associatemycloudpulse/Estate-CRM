@@ -67,7 +67,7 @@ describe('Projects list (Part 09)', () => {
     expect(within(row).getByText('Sector 56')).toBeInTheDocument();
     expect(within(row).getByText('Commercial')).toBeInTheDocument();
     expect(within(row).getByText('Meera Manager')).toBeInTheDocument();
-    expect(within(row).getByText(/₹45,00,000\s*–\s*₹90,00,000/)).toBeInTheDocument();
+    expect(within(row).getByText(/₹ 45 L\s*–\s*₹ 90 L/)).toBeInTheDocument();
     for (const heading of ['Location', 'Type', 'Units', 'Price range', 'Manager']) {
       expect(screen.getByRole('columnheader', { name: heading })).toBeInTheDocument();
     }
@@ -195,8 +195,8 @@ describe('Property detail (Part 09)', () => {
     const table = (await screen.findByText('Festive offer ended')).closest('table');
     expect(propertiesApi.priceHistory).toHaveBeenCalledWith('u1');
     const changed = within(table).getByText('Festive offer ended').closest('tr');
-    expect(within(changed).getByText(/80,00,000/)).toBeInTheDocument();
-    expect(within(changed).getByText(/from .*75,00,000/)).toBeInTheDocument();
+    expect(within(changed).getByText(/^₹ 80 L$/)).toBeInTheDocument();
+    expect(within(changed).getByText(/from ₹ 75 L/)).toBeInTheDocument();
     expect(within(changed).getByText('Asha')).toBeInTheDocument();
     expect(within(table).getByText('Initial price')).toBeInTheDocument();
   });
@@ -216,5 +216,27 @@ describe('Property detail (Part 09)', () => {
     a.unmount();
     renderPage(['property:view', 'property:manage', 'property:price']);
     expect(await screen.findByRole('button', { name: 'Change price' })).toBeEnabled();
+  });
+});
+
+describe('ProjectDocuments drag and drop', () => {
+  const drop = (target, files) => fireEvent.drop(target, { dataTransfer: { files, types: ['Files'] } });
+
+  it('uploads every dropped file that is allowed and says why another was refused', async () => {
+    documentsApi.list.mockResolvedValue({ data: [] });
+    documentsApi.upload.mockReset().mockResolvedValue({ data: {} });
+    renderWithProviders(<ProjectDocuments projectId="p1" kind="floor_plan" canManage />);
+    const area = await screen.findByText('No floor plans yet');
+    drop(area, [new File(['a'], 'one.png', { type: 'image/png' }), new File(['b'], 'run.exe'), new File(['c'], 'two.pdf', { type: 'application/pdf' })]);
+    await waitFor(() => expect(documentsApi.upload).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole('alert')).toHaveTextContent('"run.exe" is not allowed');
+  });
+
+  it('takes no files from people who cannot manage', async () => {
+    documentsApi.list.mockResolvedValue({ data: [] });
+    documentsApi.upload.mockReset();
+    renderWithProviders(<ProjectDocuments projectId="p1" kind="floor_plan" canManage={false} />);
+    drop(await screen.findByText('No floor plans yet'), [new File(['a'], 'one.png', { type: 'image/png' })]);
+    expect(documentsApi.upload).not.toHaveBeenCalled();
   });
 });

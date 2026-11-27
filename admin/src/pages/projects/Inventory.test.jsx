@@ -270,7 +270,7 @@ describe('PropertyDetailPage (Part 11)', () => {
   it('shows details, price history and availability', async () => {
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Green Valley A-101' })).toBeInTheDocument();
-    expect(screen.getAllByText(/75,00,000/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/₹ 75 L/).length).toBeGreaterThan(0);
     expect(screen.getByText('Initial price')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /View project Green Valley/ })).toBeInTheDocument();
   });

@@ -25,9 +25,11 @@ export function ConfirmDialog({ open = true, title, description, confirmText = '
       open={open}
       title={title}
       description={description}
+      confirm
       submitText={confirmText}
       cancelText={cancelText}
       className={danger ? 'crm-modal--danger' : ''}
+      submitVariant={danger ? 'danger' : 'primary'}
       onClose={onClose}
       onSubmit={handleConfirm}
     >

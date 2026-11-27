@@ -22,6 +22,20 @@
   flex: none;
 }
 
-.crm-icon-button.dropdown-toggle::after {
-  display: none;
+.crm-icon-button.dropdown-toggle::after,
+.crm-more-toggle.dropdown-toggle::after {
+  display: none; /* the ⋯ icon already says there is a menu */
+}
+
+/* The main buttons of a page ("Add project", "New booking" ...) are a size up, here once for every page. Page header
+   buttons grow together so a row of them stays one height; "add" buttons elsewhere are marked by Button itself. */
+.crm-page-header__actions .btn:not(.btn-sm),
+.btn.crm-btn-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-space-2);
+  min-height: 2.5rem;
+  padding: 0.4375rem 1.125rem;
+  font-size: 0.9375rem;
 }

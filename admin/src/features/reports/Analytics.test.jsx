@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api/http';
 import { renderWithProviders } from '@/test/render';
 import { BarList, TrendBars } from '../../components/charts/Charts';
 import { isoDay, lastDays } from './components/RangeFilter';
+import { previousRange } from './insights/kpiDelta';
 
 vi.mock('@/features/reports/api/reports.api', () => ({ reportsApi: { summary: vi.fn(), agents: vi.fn(), insights: vi.fn(), campaigns: vi.fn() } }));
 vi.mock('@/features/audit-logs/api/audit-logs.api', () => ({ auditLogsApi: { auditLogs: vi.fn(), auditActions: vi.fn() } }));
@@ -64,6 +65,10 @@ describe('Charts', () => {
     expect(screen.getByText('No leads in this period.')).toBeInTheDocument();
   });
 
+  it('previousRange is the same number of days, ending the day before', () => {
+    expect(previousRange({ from: '2026-03-01', to: '2026-03-07' })).toEqual({ from: '2026-02-22', to: '2026-02-28' });
+  });
+
   it('lastDays builds an inclusive local range', () => {
     expect(lastDays(7, new Date(2026, 10, 17))).toEqual({ from: '2026-11-11', to: '2026-11-17' });
     expect(isoDay(new Date(2026, 0, 5))).toBe('2026-01-05');
@@ -85,7 +90,7 @@ describe('ReportsPage (Part 10)', () => {
     renderWithProviders(<ReportsPage />);
     await screen.findAllByText('20');
     await userEvent.click(screen.getByRole('button', { name: 'Last 7 days' }));
-    await waitFor(() => expect(reportsApi.summary).toHaveBeenLastCalledWith(expect.objectContaining(lastDays(7))));
+    await waitFor(() => expect(reportsApi.summary).toHaveBeenCalledWith(expect.objectContaining(lastDays(7))));
 
     const from = screen.getByLabelText('From');
     await userEvent.clear(from);
@@ -98,6 +103,19 @@ describe('ReportsPage (Part 10)', () => {
       if (params.from && params.to) expect(params.from <= params.to).toBe(true);
     }
     expect(screen.queryByText('Leads created')).not.toBeInTheDocument();
+  });
+
+  it('compares each card with the period before', async () => {
+    const earlier = { data: { ...summary.data, totals: { created: 10, won: 4, lost: 8, conversionRate: 40, avgFirstResponseMinutes: 190 } } };
+    reportsApi.summary.mockImplementation((params) => Promise.resolve(params.to === lastDays(30).to ? summary : earlier));
+    renderWithProviders(<ReportsPage />);
+    const card = (name) => screen.getByRole('article', { name });
+    await waitFor(() => expect(card('Leads created')).toHaveTextContent('Up 100%'));
+    expect(card('Won')).toHaveTextContent('No change');
+    expect(card('Lost')).toHaveTextContent('Down 25%');
+    expect(card('Conversion rate')).toHaveTextContent('Down 20 pts');
+    expect(card('Avg first response')).toHaveTextContent('Down 50%');
+    expect(reportsApi.summary).toHaveBeenCalledWith(previousRange(lastDays(30)));
   });
 
   it('shows error and forbidden states', async () => {

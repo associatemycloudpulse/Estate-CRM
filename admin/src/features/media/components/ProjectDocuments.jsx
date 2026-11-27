@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { FileEarmarkPdf, Trash, Upload } from 'react-bootstrap-icons';
+import { CloudArrowUp, FileEarmarkImage, FileEarmarkPdf, LockFill, Trash, Upload } from 'react-bootstrap-icons';
 import { Button, ConfirmDialog, EmptyState, ErrorState, LoadingSkeleton } from '@/components/ui';
 import { documentsApi } from '@/features/media/api/media.api';
 import { useDocuments, useRemoveDocument, useUploadDocument } from '@/features/media/hooks/useMedia';
@@ -11,10 +11,10 @@ const KINDS = {
   brochure: { title: 'Brochure', hint: 'PDF, up to 10 MB. Up to 5 files.', accept: '.pdf,application/pdf', allowed: ['pdf'] },
   floor_plan: { title: 'Floor plans', hint: 'PDF, PNG, JPG or WebP, up to 10 MB each.', accept: '.pdf,.png,.jpg,.jpeg,.webp', allowed: ['pdf', 'png', 'jpg', 'jpeg', 'webp'] },
   attachment: { title: 'Files', hint: 'PDF, PNG, JPG or WebP, up to 10 MB each.', accept: '.pdf,.png,.jpg,.jpeg,.webp', allowed: ['pdf', 'png', 'jpg', 'jpeg', 'webp'] },
-  id_proof: { title: 'ID proof', hint: 'Sensitive. Only people with access to sensitive files can see these. PDF or image, up to 10 MB.', accept: '.pdf,.png,.jpg,.jpeg,.webp', allowed: ['pdf', 'png', 'jpg', 'jpeg', 'webp'], sensitive: true },
-  agreement: { title: 'Agreement', hint: 'Sensitive. Only people with access to sensitive files can see these. PDF, up to 10 MB.', accept: '.pdf,application/pdf', allowed: ['pdf'], sensitive: true },
+  id_proof: { title: 'ID proof', hint: 'PDF or image, up to 10 MB.', accept: '.pdf,.png,.jpg,.jpeg,.webp', allowed: ['pdf', 'png', 'jpg', 'jpeg', 'webp'], sensitive: true },
+  agreement: { title: 'Agreement', hint: 'PDF, up to 10 MB.', accept: '.pdf,application/pdf', allowed: ['pdf'], sensitive: true },
   receipt_proof: { title: 'Payment proof', hint: 'Bank slip or screenshot of the payment. PDF or image, up to 10 MB.', accept: '.pdf,.png,.jpg,.jpeg,.webp', allowed: ['pdf', 'png', 'jpg', 'jpeg', 'webp'] },
-  booking_document: { title: 'Documents', hint: 'Agreement, ID or payment proof. PDF, PNG, JPG or WebP, up to 10 MB each.', accept: '.pdf,.png,.jpg,.jpeg,.webp', allowed: ['pdf', 'png', 'jpg', 'jpeg', 'webp'] },
+  booking_document: { title: 'Documents', heading: 'Booking papers', hint: 'Agreement, ID or payment proof. PDF, PNG, JPG or WebP, up to 10 MB each.', accept: '.pdf,.png,.jpg,.jpeg,.webp', allowed: ['pdf', 'png', 'jpg', 'jpeg', 'webp'] },
 };
 
 const OWNER_WORD = { bookings: 'booking', customers: 'customer', 'site-visits': 'site visit', payments: 'payment' };
@@ -36,7 +36,8 @@ async function openFile(projectId, doc, owner) {
 
 /**
  * One list of documents (a project's brochure or floor plans, or a booking's papers when `owner="bookings"`) with upload and
- * remove. `projectId` is the owner's id. The server checks the real file content.
+ * remove. Files can be dragged onto the block or chosen, several at a time. `projectId` is the owner's id. The server checks
+ * the real file content.
  */
 export function ProjectDocuments({ projectId, kind, canManage, readOnly = false, owner }) {
   const meta = KINDS[kind];
@@ -46,22 +47,61 @@ export function ProjectDocuments({ projectId, kind, canManage, readOnly = false,
   const remove = useRemoveDocument();
   const [error, setError] = useState('');
   const [removing, setRemoving] = useState(null);
+  const [dragging, setDragging] = useState(false);
+  const canUpload = canManage && !readOnly;
 
-  async function handleFile(event) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    setError('');
-    if (!file) return;
+  /** Why this file cannot be uploaded, or null. */
+  function problemWith(file) {
     const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
-    if (!meta.allowed.includes(ext)) return setError(`"${file.name}" is not allowed. Allowed: ${meta.allowed.join(', ')}.`);
-    if (file.size === 0) return setError(`"${file.name}" is empty.`);
-    if (file.size > MAX_DOCUMENT_BYTES) return setError(`"${file.name}" is larger than ${formatFileSize(MAX_DOCUMENT_BYTES)}.`);
-    try {
-      await upload.mutateAsync({ id: projectId, kind, file, owner });
-    } catch (err) {
-      setError(err.message);
-    }
+    if (!meta.allowed.includes(ext)) return `"${file.name}" is not allowed. Allowed: ${meta.allowed.join(', ')}.`;
+    if (file.size === 0) return `"${file.name}" is empty.`;
+    if (file.size > MAX_DOCUMENT_BYTES) return `"${file.name}" is larger than ${formatFileSize(MAX_DOCUMENT_BYTES)}.`;
+    return null;
   }
+
+  /** Uploads one after another; a refused file does not stop the others, and every reason is shown. */
+  async function addFiles(files) {
+    setError('');
+    const problems = [];
+    for (const file of files) {
+      const problem = problemWith(file);
+      if (problem) problems.push(problem);
+      else {
+        try {
+          await upload.mutateAsync({ id: projectId, kind, file, owner });
+        } catch (err) {
+          problems.push(err.message);
+        }
+      }
+    }
+    if (problems.length) setError(problems.join(' '));
+  }
+
+  function handleFile(event) {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = ''; // choosing the same file again must trigger the change again
+    if (files.length) addFiles(files);
+  }
+
+  const carriesFiles = (event) => Array.from(event.dataTransfer?.types ?? []).includes('Files');
+  const dropHandlers = canUpload
+    ? {
+        onDragOver: (event) => {
+          if (!carriesFiles(event)) return;
+          event.preventDefault();
+          setDragging(true);
+        },
+        onDragLeave: (event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false);
+        },
+        onDrop: (event) => {
+          if (!carriesFiles(event)) return;
+          event.preventDefault();
+          setDragging(false);
+          if (!upload.isPending) addFiles(Array.from(event.dataTransfer.files));
+        },
+      }
+    : {};
 
   async function handleRemove() {
     try {
@@ -76,14 +116,14 @@ export function ProjectDocuments({ projectId, kind, canManage, readOnly = false,
   let body;
   if (list.isLoading) body = <LoadingSkeleton count={1} label={`Loading ${meta.title.toLowerCase()}`} />;
   else if (list.isError) body = <ErrorState compact onRetry={() => list.refetch()} />;
-  else if (!items.length) body = <EmptyState compact title={`No ${meta.title.toLowerCase()} yet`} description={canManage && !readOnly ? meta.hint : undefined} />;
+  else if (!items.length) body = canUpload ? null : <EmptyState compact title={`No ${meta.title.toLowerCase()} yet`} />;
   else {
     body = (
       <ul className="crm-docs__list" aria-label={meta.title}>
         {items.map((d) => (
           <li key={d.id} className="crm-docs__row">
             <span className="crm-docs__name">
-              <FileEarmarkPdf aria-hidden />
+              <span className="crm-docs__icon">{d.mimeType?.startsWith('image/') ? <FileEarmarkImage aria-hidden /> : <FileEarmarkPdf aria-hidden />}</span>
               <button type="button" className="btn btn-link p-0 text-start" onClick={() => openFile(projectId, d, owner).catch((err) => setError(err.message))}>
                 {d.name}
               </button>
@@ -100,15 +140,20 @@ export function ProjectDocuments({ projectId, kind, canManage, readOnly = false,
   }
 
   return (
-    <div className="crm-stack crm-docs">
-      <div className="crm-cluster crm-cluster--between">
-        <h3 className="crm-card-title crm-flush">
-          {meta.title}
-          {meta.sensitive ? <span className="crm-small crm-muted"> · sensitive</span> : null}
+    <div className={`crm-docs${dragging ? ' is-dragging' : ''}`} {...dropHandlers}>
+      <div className="crm-docs__head">
+        <h3 className="crm-docs__title">
+          {meta.heading ?? meta.title}
+          {meta.sensitive ? (
+            <span className="crm-docs__lock" title="Only people with access to sensitive files can see these.">
+              <LockFill aria-hidden /> Sensitive
+            </span>
+          ) : null}
+          {items.length ? <span className="crm-docs__count">{items.length}</span> : null}
         </h3>
-        {canManage && !readOnly ? (
+        {canUpload ? (
           <>
-            <input ref={input} type="file" accept={meta.accept} className="visually-hidden" aria-label={`Upload ${meta.title.toLowerCase()}`} onChange={handleFile} />
+            <input ref={input} type="file" multiple accept={meta.accept} className="visually-hidden" aria-label={`Upload ${meta.title.toLowerCase()}`} onChange={handleFile} />
             <Button size="sm" icon={<Upload />} loading={upload.isPending} onClick={() => input.current?.click()}>
               Upload
             </Button>
@@ -121,6 +166,19 @@ export function ProjectDocuments({ projectId, kind, canManage, readOnly = false,
         </div>
       ) : null}
       {body}
+      {canUpload && !list.isLoading && !list.isError ? (
+        // A mouse shortcut; the "Upload" button above is the one for keyboards and screen readers.
+        <button type="button" className={`crm-docs__drop${items.length ? ' crm-docs__drop--slim' : ''}`} tabIndex={-1} aria-hidden="true" disabled={upload.isPending} onClick={() => input.current?.click()}>
+          <CloudArrowUp className="crm-docs__drop-icon" />
+          <span className="crm-docs__drop-text">
+            {items.length ? null : <strong>{`No ${meta.title.toLowerCase()} yet`}</strong>}
+            <span>
+              {upload.isPending ? 'Uploading…' : dragging ? 'Drop to upload' : <>Drag and drop {items.length ? 'more ' : ''}here, or <u>browse</u></>}
+            </span>
+            {items.length ? null : <small>{meta.hint}</small>}
+          </span>
+        </button>
+      ) : null}
       <ConfirmDialog
         open={Boolean(removing)}
         title={`Remove ${removing?.name ?? 'file'}?`}

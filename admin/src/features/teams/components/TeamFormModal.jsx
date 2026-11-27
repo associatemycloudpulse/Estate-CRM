@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
+import { MultiSelect } from '@/components/forms/MultiSelect';
 import { FormField, Modal } from '@/components/ui';
 import { useProjectOptions } from '@/features/projects/hooks/useProjects';
 import { useBranches } from '@/features/settings/hooks/useSettings';
@@ -44,6 +45,7 @@ export function TeamFormModal({ mode = 'create', team, managers = [], onClose, o
   return (
     <Modal
       open
+      size="lg"
       title={mode === 'create' ? 'Add team' : 'Edit team'}
       onClose={onClose}
       onSubmit={handleSubmit}
@@ -54,59 +56,60 @@ export function TeamFormModal({ mode = 'create', team, managers = [], onClose, o
           {errors._form}
         </div>
       ) : null}
-      <FormField label="Team name" required error={errors.name}>
-        <Form.Control value={values.name} onChange={set('name')} autoComplete="off" />
-      </FormField>
+      <div className="crm-grid">
+        <div className="crm-col-sm-8">
+          <FormField label="Team name" required error={errors.name}>
+            <Form.Control value={values.name} onChange={set('name')} autoComplete="off" placeholder="e.g. North Sales" />
+          </FormField>
+        </div>
+        <div className="crm-col-sm-4">
+          <FormField label="Status" error={errors.status}>
+            <Form.Select value={values.status} onChange={set('status')}>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </Form.Select>
+          </FormField>
+        </div>
+        <div className={branches.length ? 'crm-col-sm-6' : 'crm-col-12'}>
+          <FormField label="Manager" optional error={errors.managerId}>
+            <Form.Select value={values.managerId} onChange={set('managerId')}>
+              <option value="">No manager</option>
+              {managers.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </Form.Select>
+          </FormField>
+        </div>
+        {branches.length ? (
+          <div className="crm-col-sm-6">
+            <FormField label="Branch" optional error={errors.branchId}>
+              <Form.Select value={values.branchId} onChange={set('branchId')}>
+                <option value="">No branch</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </Form.Select>
+            </FormField>
+          </div>
+        ) : null}
+      </div>
       <FormField label="Description" optional error={errors.description}>
-        <Form.Control as="textarea" rows={2} value={values.description} onChange={set('description')} />
+        <Form.Control as="textarea" rows={2} value={values.description} onChange={set('description')} placeholder="What this team looks after" />
       </FormField>
-      <FormField label="Manager" optional error={errors.managerId}>
-        <Form.Select value={values.managerId} onChange={set('managerId')}>
-          <option value="">No manager</option>
-          {managers.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.name}
-            </option>
-          ))}
-        </Form.Select>
-      </FormField>
-      {branches.length ? (
-        <FormField label="Branch" optional error={errors.branchId}>
-          <Form.Select value={values.branchId} onChange={set('branchId')}>
-            <option value="">No branch</option>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </Form.Select>
-        </FormField>
-      ) : null}
       <FormField label="Territory" optional error={errors.territories} help="Cities or localities the team covers, separated by commas. Agents without a territory of their own work inside this.">
         <Form.Control value={values.territories} onChange={set('territories')} placeholder="Baner, Aundh, Wakad" />
       </FormField>
       {projects.length ? (
-        <FormField label="Projects" optional error={errors.projectIds} group help="The projects the team sells. Agents without projects of their own work inside these.">
-          <div className="crm-stack crm-stack--sm" role="group" aria-label="Projects">
-            {projects.map((p) => (
-              <Form.Check
-                key={p.id}
-                type="checkbox"
-                id={`team-project-${p.id}`}
-                label={p.name}
-                checked={values.projectIds.includes(p.id)}
-                onChange={(e) => setValues((v) => ({ ...v, projectIds: e.target.checked ? [...v.projectIds, p.id] : v.projectIds.filter((id) => id !== p.id) }))}
-              />
-            ))}
-          </div>
+        <FormField label="Projects" optional group error={errors.projectIds} help="The projects the team sells. Agents without projects of their own work inside these.">
+          {(aria) => (
+            <MultiSelect {...aria} label="Projects" idPrefix="team-project" emptyText="All projects" options={projects} value={values.projectIds} onChange={(projectIds) => setValues((v) => ({ ...v, projectIds }))} />
+          )}
         </FormField>
       ) : null}
-      <FormField label="Status" error={errors.status}>
-        <Form.Select value={values.status} onChange={set('status')}>
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
-        </Form.Select>
-      </FormField>
     </Modal>
   );
 }

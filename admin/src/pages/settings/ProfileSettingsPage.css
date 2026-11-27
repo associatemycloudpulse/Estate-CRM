@@ -1,4 +1,5 @@
-/* My profile: three rows of two cards. Cards in a row share one height; on a phone they stack in the same order. */
+/* My profile: the photo header, then "Your details" beside "Change password", then notifications, sessions and sign-in
+   history across the full width. One column on tablets and phones. */
 .crm-profile-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -7,64 +8,26 @@
 }
 
 .crm-profile-grid > * {
+  grid-column: 1 / -1;
   min-width: 0;
-}
-
-.crm-profile-grid > .card {
-  height: 100%;
 }
 
 @media (min-width: 992px) {
   .crm-profile-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--crm-space-5, 1.25rem);
+    gap: var(--crm-space-5);
+  }
+
+  .crm-profile-grid > :nth-child(2),
+  .crm-profile-grid > :nth-child(3) {
+    grid-column: span 1;
   }
 }
 
-/* Notification switches sit in two columns once the card is wide enough, like a compact checklist. */
-.crm-profile-grid [data-testid='notification-preferences'] .crm-stack--sm {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.25rem var(--crm-space-4);
-}
-
-@media (min-width: 1360px) {
-  .crm-profile-grid [data-testid='notification-preferences'] .crm-stack--sm {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* Your details: name and email side by side, phone under them; one column on a small phone. */
-.crm-profile-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--crm-space-3) var(--crm-space-4);
-}
-
-@media (min-width: 480px) {
-  .crm-profile-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* Card content fills the card: even padding and gaps, and when a card is stretched to match its neighbour the content is
-   spread (photo block centred, form buttons pinned to the bottom) instead of leaving an empty band under it. */
-.crm-profile-grid > .card > .card-body {
+.crm-profile-grid > .card:not(.crm-photo) > .card-body {
   display: flex;
   flex-direction: column;
-  gap: var(--crm-space-4, 1rem);
-  padding: var(--crm-space-5, 1.25rem) var(--crm-space-5, 1.25rem) var(--crm-space-5, 1.25rem);
-}
-
-@media (min-width: 576px) {
-  .crm-profile-grid > .card > .card-body {
-    padding: 1.5rem;
-  }
-}
-
-.crm-profile-grid > .card > .card-body > .crm-photo-card {
-  flex: 1 1 auto;
-  margin-bottom: 0;
+  gap: var(--crm-space-4);
 }
 
 .crm-profile-grid > .card > .card-body > form {
@@ -75,8 +38,16 @@
   margin-top: auto;
 }
 
-.crm-profile-grid > .card > .card-body > .crm-stack--sm,
-.crm-profile-grid > .card > .card-body > .crm-cluster,
-.crm-profile-grid > .card > .card-body > .crm-list {
-  margin: 0;
+/* Notification switches: as many columns as fit. */
+.crm-profile-grid [data-testid='notification-preferences'] .crm-stack--sm {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--crm-space-2) var(--crm-space-5);
+}
+
+/* Your details: fields side by side when there is room. */
+.crm-profile-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--crm-space-3) var(--crm-space-4);
 }

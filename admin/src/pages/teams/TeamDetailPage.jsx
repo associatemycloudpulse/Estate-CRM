@@ -4,7 +4,7 @@ import Form from 'react-bootstrap/Form';
 import Table from 'react-bootstrap/Table';
 import { Link, useParams } from 'react-router-dom';
 import { Button, ErrorState, LoadingSkeleton, PageHeader, StatusBadge } from '@/components/ui';
-import { ROUTES, agentDetailPath } from '@/constants/routePaths';
+import { agentDetailPath } from '@/constants/routePaths';
 import { blockedLabel } from '@/features/agents/agentFormat';
 import { WorkloadBar } from '@/features/agents/components/WorkloadBar';
 import { useTeamInsights } from '@/features/agents/hooks/useAgents';
@@ -47,11 +47,6 @@ export function TeamDetailPage() {
         title={notFound ? 'Team not found' : undefined}
         description={notFound ? 'This team does not exist or you do not have access to it.' : undefined}
         onRetry={notFound ? undefined : () => insights.refetch()}
-        action={
-          <Button as={Link} to={ROUTES.teams}>
-            Back to teams
-          </Button>
-        }
       />
     );
   }
@@ -67,9 +62,6 @@ export function TeamDetailPage() {
         titleExtra={<StatusBadge domain="user" value={team.status} />}
         actions={
           <>
-            <Button as={Link} to={ROUTES.teams}>
-              Back
-            </Button>
             <Button onClick={() => setDialog('members')}>{canManage ? 'Manage members' : 'Members'}</Button>
             {canManage ? <Button onClick={() => setDialog('edit')}>Edit team</Button> : null}
           </>

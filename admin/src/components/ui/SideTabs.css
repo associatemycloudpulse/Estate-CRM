@@ -126,3 +126,28 @@
     display: block;
   }
 }
+
+/* A roomier sections menu: wide enough that no section name wraps, with taller rows. */
+.crm-sidetabs:not(.is-collapsed) {
+  --crm-sidetabs-width: 18rem;
+}
+
+.crm-sidetabs__nav {
+  padding: var(--crm-space-3);
+}
+
+.crm-sidetabs__list {
+  gap: var(--crm-space-1);
+}
+
+.crm-sidetabs__tab {
+  padding-block: 0.75rem;
+  font-size: 0.9375rem;
+}
+
+/* Smaller laptops: a little narrower, so the settings beside it keep their room. */
+@media (max-width: 1199.98px) {
+  .crm-sidetabs:not(.is-collapsed) {
+    --crm-sidetabs-width: 15.5rem;
+  }
+}

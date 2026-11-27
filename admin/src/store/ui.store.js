@@ -4,6 +4,15 @@ import { isKnownThemeId, modeOfThemeId, normalizeHex, paletteOfThemeId } from '@
 
 const THEME_KEY = 'estate-crm-theme';
 const CUSTOM_KEY = 'estate-crm-custom-colors';
+const SIDEBAR_KEY = 'estate-crm-sidebar-hidden';
+
+function readStoredSidebarHidden() {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 function readStoredTheme() {
   try {
@@ -38,6 +47,13 @@ export const useUiStore = create((set, get) => ({
   customColors: readStoredCustom(), // used by the 'custom-light' / 'custom-dark' themes
   sidebarCollapsed: false,
   mobileNavOpen: false,
+  sidebarHidden: readStoredSidebarHidden(), // desktop only; remembered on this device
+
+  toggleSidebarHidden() {
+    const next = !get().sidebarHidden;
+    remember(SIDEBAR_KEY, String(next));
+    set({ sidebarHidden: next });
+  },
 
   setThemeId(themeId) {
     if (!isKnownThemeId(themeId)) return;

@@ -12,6 +12,7 @@ import {
   PageHeader,
   Pagination,
   StatusBadge,
+  FloatingMenu,
 } from '@/components/ui';
 import { companySettingsPath, leadDetailPath } from '@/constants/routePaths';
 import { blockedLabel, workloadLabel } from '@/features/agents/agentFormat';
@@ -140,7 +141,7 @@ export function LeadAssignmentPage() {
                         <Dropdown.Toggle size="sm" variant="outline-secondary" id={`assign-${lead.id}`} aria-label={`Assign ${lead.name}`} disabled={bulkAssign.isPending || !ownerList.length}>
                           Assign
                         </Dropdown.Toggle>
-                        <Dropdown.Menu className="crm-assign-bar__menu" popperConfig={{ strategy: 'fixed' }}>
+                        <FloatingMenu className="crm-assign-bar__menu">
                           {!ownerList.length ? (
                             <Dropdown.Item disabled>No agents available</Dropdown.Item>
                           ) : (
@@ -156,7 +157,7 @@ export function LeadAssignmentPage() {
                               );
                             })
                           )}
-                        </Dropdown.Menu>
+                        </FloatingMenu>
                       </Dropdown>
                     </td>
                   </tr>

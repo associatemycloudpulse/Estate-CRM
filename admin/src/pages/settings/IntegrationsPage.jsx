@@ -32,9 +32,9 @@ function ProvidersTab() {
   if (integrations.isLoading) return <LoadingSkeleton count={4} label="Loading integrations" />;
   if (integrations.isError) return <ErrorState kind={integrations.error?.status === 403 ? 'forbidden' : 'error'} onRetry={() => integrations.refetch()} retrying={integrations.isFetching} />;
   return (
-    <div className="crm-grid crm-grid--lg">
+    <div className="crm-integration-grid">
       {integrations.data.data.map((i) => (
-        <div key={i.provider} className="crm-col-xl-6">
+        <div key={i.provider}>
           <IntegrationCard
             integration={i}
             busy={busy[i.provider]}
@@ -74,7 +74,7 @@ export function IntegrationsPage() {
     <div className="crm-stack crm-stack--lg">
       <PageHeader
         title="Integrations"
-        subtitle="Connect WhatsApp, email and lead-form providers, and see what they delivered or refused. Credentials are stored encrypted and never shown again."
+        subtitle="Connect WhatsApp, email and lead-form providers."
       />
       <IntegrationsPanel />
     </div>

@@ -1,9 +1,8 @@
 ﻿import { useState } from 'react';
 import Card from 'react-bootstrap/Card';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { PlusLg } from 'react-bootstrap-icons';
 import { Button, EmptyState, ErrorState, LoadingSkeleton, Modal, NoticeBanner, PageHeader, Pagination, StatusBadge } from '@/components/ui';
-import { ROUTES } from '@/constants/routePaths';
 import { PhotoGallery } from '@/features/media/components/PhotoGallery';
 import { ProjectDocuments } from '@/features/media/components/ProjectDocuments';
 import { useUserOptions } from '@/features/leads/hooks/useLeads';
@@ -56,11 +55,6 @@ export function ProjectDetailPage() {
         title={notFound ? 'Project not found' : undefined}
         description={notFound ? 'This project does not exist or belongs to another company.' : undefined}
         onRetry={notFound ? undefined : () => project.refetch()}
-        action={
-          <Button as={Link} to={ROUTES.projects}>
-            Back to projects
-          </Button>
-        }
       />
     );
   }
@@ -96,9 +90,6 @@ export function ProjectDetailPage() {
         }
         actions={
           <>
-            <Button as={Link} to={ROUTES.projects}>
-              Back
-            </Button>
             {canManage && !p.archivedAt ? <Button onClick={() => setDialog('edit')}>Edit</Button> : null}
             {canArchive ? (
               <Button variant={p.archivedAt ? 'default' : 'danger-outline'} onClick={() => setDialog('archive')}>

@@ -1,8 +1,6 @@
 ﻿import { useState } from 'react';
-import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
-import Table from 'react-bootstrap/Table';
-import { PlusLg, Search } from 'react-bootstrap-icons';
+import { Envelope, Pencil, PlusLg, Search, Trash, Whatsapp } from 'react-bootstrap-icons';
 import { Button, EmptyState, ErrorState, LoadingSkeleton, Modal, NoticeBanner, PageHeader, StatusBadge } from '@/components/ui';
 import { TemplateFormModal } from '@/features/communications/components/TemplateFormModal';
 import { useCheckTemplateStatus, useCreateTemplate, useDeleteTemplate, useTemplates, useUpdateTemplate } from '@/features/communications/hooks/useCommunications';
@@ -55,68 +53,55 @@ export function TemplatesPage() {
     body = <EmptyState title="No templates match" description="Try a different search." />;
   } else {
     body = (
-      <div className="table-responsive crm-tpl-wrap">
-        <Table hover className={`crm-table crm-tpl${canManage ? ' crm-tpl--actions' : ''}`}>
-          <colgroup>
-            <col className="crm-tpl__name" />
-            <col className="crm-tpl__channel" />
-            <col />
-            <col className="crm-tpl__status" />
-            {canManage ? <col className="crm-tpl__actions" /> : null}
-          </colgroup>
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Channel</th>
-              <th scope="col">Message</th>
-              <th scope="col">Status</th>
-              {canManage ? <th scope="col" className="crm-end">Actions</th> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((t) => (
-              <tr key={t.id}>
-                <td className="crm-tpl__title">{t.name}</td>
-                <td>{channelLabel(t.channel)}</td>
-                <td className="crm-min-0 crm-tpl__cell-msg">
-                  {t.subject ? <div className="crm-small crm-strong">{t.subject}</div> : null}
-                  <div className="crm-small crm-tpl__msg">{t.body}</div>
-                  <Button variant="link" size="sm" className="crm-tpl__more" onClick={() => setDialog({ kind: 'view', template: t })} aria-label={`View full message of ${t.name}`}>
-                    View full message
-                  </Button>
-                  {t.whatsappTemplateName ? (
-                    <div className="crm-small crm-muted crm-cluster crm-cluster--tight">
-                      <span>WhatsApp template: {t.whatsappTemplateName} ({t.language})</span>
-                      {t.approval ? <StatusBadge domain="templateApproval" value={t.approval.status} size="sm" title={t.approval.reason ?? undefined} /> : null}
-                    </div>
+      <ul className="crm-tpl-grid" aria-label="Templates">
+        {visible.map((t) => (
+          <li key={t.id} className="crm-tpl-card" data-channel={t.channel}>
+            <div className="crm-tpl-card__head">
+              <span className="crm-tpl-card__icon" aria-hidden="true">
+                {t.channel === 'email' ? <Envelope /> : <Whatsapp />}
+              </span>
+              <div className="crm-tpl-card__id">
+                <h2 className="crm-tpl-card__name">{t.name}</h2>
+                <span className="crm-tpl-card__channel">{channelLabel(t.channel)}</span>
+              </div>
+              <StatusBadge tone={t.active ? 'success' : 'neutral'}>{t.active ? 'Active' : 'Off'}</StatusBadge>
+            </div>
+            <div className="crm-tpl-card__message">
+              {t.subject ? <div className="crm-tpl-card__subject">{t.subject}</div> : null}
+              <div className="crm-tpl-card__body">{t.body}</div>
+            </div>
+            {t.whatsappTemplateName ? (
+              <div className="crm-tpl-card__approval">
+                <span>
+                  WhatsApp template: {t.whatsappTemplateName} ({t.language})
+                </span>
+                {t.approval ? <StatusBadge domain="templateApproval" value={t.approval.status} size="sm" title={t.approval.reason ?? undefined} /> : null}
+              </div>
+            ) : null}
+            {t.approval?.reason ? <div className="crm-small crm-danger">{t.approval.reason}</div> : null}
+            <div className="crm-tpl-card__foot">
+              <Button variant="link" size="sm" className="crm-tpl-card__view" onClick={() => setDialog({ kind: 'view', template: t })} aria-label={`View full message of ${t.name}`}>
+                View full message
+              </Button>
+              {canManage ? (
+                <div className="crm-tpl-card__actions">
+                  {t.approval ? (
+                    <Button size="sm" onClick={() => checkStatus(t)} loading={checking === t.id} aria-label={`Check WhatsApp status of ${t.name}`}>
+                      Check status
+                    </Button>
                   ) : null}
-                  {t.approval?.reason ? <div className="crm-small crm-danger">{t.approval.reason}</div> : null}
-                </td>
-                <td>
-                  <StatusBadge tone={t.active ? 'success' : 'neutral'}>{t.active ? 'Active' : 'Off'}</StatusBadge>
-                </td>
-                {canManage ? (
-                  <td className="crm-end crm-tpl__actions">
-                    <div className="crm-cluster crm-cluster--inline">
-                      {t.approval ? (
-                        <Button size="sm" onClick={() => checkStatus(t)} loading={checking === t.id} aria-label={`Check WhatsApp status of ${t.name}`}>
-                          Check status
-                        </Button>
-                      ) : null}
-                      <Button size="sm" onClick={() => setDialog({ kind: 'edit', template: t })} aria-label={`Edit ${t.name}`}>
-                        Edit
-                      </Button>
-                      <Button size="sm" variant="danger-outline" onClick={() => setDialog({ kind: 'delete', template: t })} aria-label={`Delete ${t.name}`}>
-                        Delete
-                      </Button>
-                    </div>
-                  </td>
-                ) : null}
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      </div>
+                  <Button size="sm" icon={<Pencil aria-hidden />} onClick={() => setDialog({ kind: 'edit', template: t })} aria-label={`Edit ${t.name}`}>
+                    Edit
+                  </Button>
+                  <Button size="sm" variant="danger-outline" icon={<Trash aria-hidden />} onClick={() => setDialog({ kind: 'delete', template: t })} aria-label={`Delete ${t.name}`}>
+                    Delete
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ul>
     );
   }
 
@@ -134,20 +119,18 @@ export function TemplatesPage() {
         }
       />
       <NoticeBanner notice={notice} onClose={clear} />
-      <Card body className="crm-stack">
-        <div className="crm-tpl-toolbar">
-          <div className="crm-tpl-search">
-            <Search aria-hidden />
-            <Form.Control type="search" aria-label="Search templates" placeholder="Search templates…" value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" />
-          </div>
-          <Form.Select aria-label="Filter by channel" value={channel} onChange={(e) => setChannel(e.target.value)} className="crm-fit">
-            <option value="">All channels</option>
-            <option value="whatsapp">WhatsApp</option>
-            <option value="email">Email</option>
-          </Form.Select>
+      <div className="crm-tpl-toolbar">
+        <div className="crm-tpl-search">
+          <Search aria-hidden />
+          <Form.Control type="search" aria-label="Search templates" placeholder="Search templates…" value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" />
         </div>
-        {body}
-      </Card>
+        <Form.Select aria-label="Filter by channel" value={channel} onChange={(e) => setChannel(e.target.value)} className="crm-fit">
+          <option value="">All channels</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="email">Email</option>
+        </Form.Select>
+      </div>
+      {body}
 
       {dialog?.kind === 'view' ? (
         <Modal

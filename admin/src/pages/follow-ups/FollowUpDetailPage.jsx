@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { Link, useParams } from 'react-router-dom';
-import { Button, EmptyState, ErrorState, LoadingSkeleton, NoticeBanner, PageHeader, StackedWhen, StatusBadge } from '@/components/ui';
+import { Button, ConfirmDialog, EmptyState, ErrorState, LoadingSkeleton, NoteEditModal, NoticeBanner, PageHeader, StackedWhen, StatusBadge } from '@/components/ui';
 import { ROUTES, followUpEditPath, leadDetailPath } from '@/constants/routePaths';
 import { FollowUpStatusBadge, PriorityBadge } from '@/features/follow-ups/components/FollowUpBadges';
 import { useFollowUpDialogs } from '@/features/follow-ups/components/useFollowUpDialogs';
@@ -14,7 +14,7 @@ import {
   outcomeLabel,
   typeLabel,
 } from '@/features/follow-ups/followUpFormat';
-import { useAddFollowUpNote, useFollowUp, useFollowUpHistory, useFollowUpReminders } from '@/features/follow-ups/hooks/useFollowUps';
+import { useAddFollowUpNote, useDeleteFollowUpNote, useFollowUp, useFollowUpHistory, useFollowUpReminders, useUpdateFollowUpNote } from '@/features/follow-ups/hooks/useFollowUps';
 import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
 import { formatDate } from '@/lib/utils/format';
@@ -40,6 +40,10 @@ function eventSummary(e) {
 function NotesAndHistory({ id, canManage, onMessage }) {
   const history = useFollowUpHistory(id);
   const addNote = useAddFollowUpNote();
+  const updateNote = useUpdateFollowUpNote();
+  const deleteNote = useDeleteFollowUpNote();
+  const [editing, setEditing] = useState(null);
+  const [removing, setRemoving] = useState(null);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
 
@@ -101,12 +105,49 @@ function NotesAndHistory({ id, canManage, onMessage }) {
                   </td>
                   <td>{e.actorName ?? '—'}</td>
                   <td><StackedWhen value={e.at} /></td>
-                  <td className={e.type === 'note' ? 'crm-prewrap' : undefined}>{eventSummary(e) || '—'}</td>
+                  <td className={e.type === 'note' ? 'crm-prewrap' : undefined}>
+                    {eventSummary(e) || '—'}
+                    {e.type === 'note' && e.editedAt ? <span className="crm-small crm-muted"> (edited)</span> : null}
+                    {e.type === 'note' && e.isMine && canManage ? (
+                      <div className="crm-cluster crm-cluster--tight">
+                        <Button size="sm" variant="link" onClick={() => setEditing(e)}>
+                          Edit
+                        </Button>
+                        <Button size="sm" variant="link" onClick={() => setRemoving(e)}>
+                          Delete
+                        </Button>
+                      </div>
+                    ) : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      ) : null}
+      {editing ? (
+        <NoteEditModal
+          initialText={editing.text}
+          maxLength={1000}
+          onSave={async (value) => {
+            await updateNote.mutateAsync({ id, noteId: editing.id, text: value });
+            onMessage('Note updated.');
+          }}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
+      {removing ? (
+        <ConfirmDialog
+          title="Delete this note?"
+          description="The note is removed from this task."
+          confirmText="Delete note"
+          danger
+          onClose={() => setRemoving(null)}
+          onConfirm={async () => {
+            await deleteNote.mutateAsync({ id, noteId: removing.id });
+            onMessage('Note deleted.');
+          }}
+        />
       ) : null}
     </Card>
   );
@@ -169,11 +210,6 @@ export function FollowUpDetailPage() {
         title={missing ? 'Task not found' : undefined}
         description={missing ? 'It does not exist, or you cannot see it.' : undefined}
         onRetry={missing ? undefined : () => task.refetch()}
-        action={
-          <Button as={Link} to={ROUTES.followUps}>
-            Back to follow-ups
-          </Button>
-        }
       />
     );
   }

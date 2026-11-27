@@ -17,8 +17,7 @@
 
 .rh-field {
   min-width: 9rem;
-  flex: 1 1 9rem;
-  max-width: 14rem;
+  flex: 1 1 9rem; /* the fields share the whole row, so none of it is left empty */
 }
 
 .rh-dates {
@@ -59,10 +58,16 @@
   opacity: 0.6;
 }
 
+/* Figures and cards wrap to fit the width and then stretch, so every line is full whatever their number. */
 .rh-kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--crm-space-3);
+}
+
+.rh-kpis > * {
+  flex: 1 1 11rem;
+  min-width: 0;
 }
 
 .rh-kpi.card {
@@ -114,10 +119,15 @@
 }
 
 .rh-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--crm-space-4);
   align-items: stretch;
+}
+
+.rh-grid > * {
+  flex: 1 1 min(100%, 24rem);
+  min-width: 0;
 }
 
 .rh-card__head {
@@ -190,4 +200,72 @@
   justify-content: space-between;
   gap: var(--crm-space-3);
   margin-top: var(--crm-space-2);
+}
+
+/* ---- Look: the same lifted tiles as elsewhere in the app ---- */
+.rh-filters {
+  padding: var(--crm-space-4);
+  border-radius: var(--crm-radius-xl);
+}
+
+.rh-period {
+  display: inline-block;
+  justify-self: start;
+  margin: 0;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  background: var(--crm-accent-bg);
+  font-weight: 600;
+  color: var(--crm-text);
+}
+
+.rh-kpi.card {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.rh-kpi.card:hover {
+  transform: translateY(-4px);
+}
+
+.rh-kpi__value {
+  color: var(--crm-accent-text);
+}
+
+.rh-delta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.35rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--crm-surface-muted);
+}
+
+.rh-delta.is-good {
+  background: var(--crm-success-bg);
+}
+
+.rh-delta.is-bad {
+  background: var(--crm-danger-bg);
+}
+
+.rh-card__head {
+  padding-bottom: var(--crm-space-2);
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.rh-table th,
+.rh-table td {
+  padding: 0.65rem 0.75rem;
+}
+
+.rh-table tbody tr:hover td {
+  background: var(--crm-surface-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rh-kpi.card:hover {
+    transform: none;
+  }
 }

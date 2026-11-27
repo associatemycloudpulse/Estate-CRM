@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
+import { MultiSelect } from '@/components/forms/MultiSelect';
 import { PasswordInput } from '@/components/forms/PasswordInput';
 import { FormField, Modal } from '@/components/ui';
 import { listFrom } from '@/features/agents/agentFormat';
@@ -90,6 +91,7 @@ export function UserFormModal({ mode = 'create', user, roles = [], teams = [], p
   return (
     <Modal
       open
+      size="lg"
       title={title ?? (mode === 'create' ? 'Add user' : 'Edit user')}
       onClose={onClose}
       onSubmit={handleSubmit}
@@ -100,83 +102,85 @@ export function UserFormModal({ mode = 'create', user, roles = [], teams = [], p
           {errors._form}
         </div>
       ) : null}
-      <FormField label="Full name" required error={errors.name}>
-        <Form.Control value={values.name} onChange={set('name')} autoComplete="off" />
-      </FormField>
-      {mode === 'create' ? (
-        <>
-          <FormField label="Email" required error={errors.email}>
-            <Form.Control type="email" value={values.email} onChange={set('email')} autoComplete="off" />
+      <div className="crm-grid">
+        <div className={mode === 'create' ? 'crm-col-sm-6' : 'crm-col-12'}>
+          <FormField label="Full name" required error={errors.name}>
+            <Form.Control value={values.name} onChange={set('name')} autoComplete="off" />
           </FormField>
-          <FormField
-            label="Temporary password"
-            required
-            error={errors.password}
-            help="Share it securely; an admin can reset it later."
-          >
-            <PasswordInput value={values.password} onChange={set('password')} autoComplete="new-password" />
-          </FormField>
-        </>
-      ) : null}
-      <FormField label="Phone" optional error={errors.phone}>
-        <Form.Control value={values.phone} onChange={set('phone')} inputMode="tel" />
-      </FormField>
-      <FormField label="Role" required error={errors.roleId}>
-        <Form.Select value={values.roleId} onChange={set('roleId')}>
-          <option value="">Select a role…</option>
-          {roles.filter((r) => r.key !== 'super_admin' || actorIsSuper || r.id === values.roleId).map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-            </option>
-          ))}
-        </Form.Select>
-      </FormField>
-      <FormField label="Team" optional error={errors.teamId}>
-        <Form.Select value={values.teamId} onChange={set('teamId')}>
-          <option value="">No team</option>
-          {teams.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </Form.Select>
-      </FormField>
-      <FormField label="Branch" optional error={errors.branch}>
-        <Form.Control value={values.branch} onChange={set('branch')} />
-      </FormField>
-      <FormField label="Territory" optional error={errors.territories} help="Cities or localities this person covers, separated by commas. Empty means everywhere.">
-        <Form.Control value={values.territories} onChange={set('territories')} />
-      </FormField>
-      {projects.length ? (
-        <FormField label="Assigned projects" optional group help="Leads interested in a project go to its specialists when that rule is on.">
-          {(aria) => (
-            <div role="group" {...aria} className="d-flex flex-wrap gap-3">
-              {projects.map((p) => (
-                <Form.Check
-                  key={p.id}
-                  inline
-                  type="checkbox"
-                  id={`agent-project-${p.id}`}
-                  label={p.name}
-                  checked={values.projectIds.includes(p.id)}
-                  onChange={() =>
-                    setValues((v) => ({
-                      ...v,
-                      projectIds: v.projectIds.includes(p.id) ? v.projectIds.filter((x) => x !== p.id) : [...v.projectIds, p.id],
-                    }))
-                  }
-                />
-              ))}
+        </div>
+        {mode === 'create' ? (
+          <>
+            <div className="crm-col-sm-6">
+              <FormField label="Email" required error={errors.email}>
+                <Form.Control type="email" value={values.email} onChange={set('email')} autoComplete="off" />
+              </FormField>
             </div>
-          )}
-        </FormField>
-      ) : null}
-      <FormField label="Skills" optional error={errors.skills} help="Separate with commas.">
-        <Form.Control value={values.skills} onChange={set('skills')} />
+            <div className="crm-col-sm-6">
+              <FormField label="Temporary password" required error={errors.password} help="Share it securely; an admin can reset it later.">
+                <PasswordInput value={values.password} onChange={set('password')} autoComplete="new-password" />
+              </FormField>
+            </div>
+          </>
+        ) : null}
+        <div className="crm-col-sm-6">
+          <FormField label="Phone" optional error={errors.phone}>
+            <Form.Control value={values.phone} onChange={set('phone')} inputMode="tel" />
+          </FormField>
+        </div>
+        <div className="crm-col-sm-6">
+          <FormField label="Role" required error={errors.roleId}>
+            <Form.Select value={values.roleId} onChange={set('roleId')}>
+              <option value="">Select a role…</option>
+              {roles.filter((r) => r.key !== 'super_admin' || actorIsSuper || r.id === values.roleId).map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </Form.Select>
+          </FormField>
+        </div>
+        <div className="crm-col-sm-6">
+          <FormField label="Team" optional error={errors.teamId}>
+            <Form.Select value={values.teamId} onChange={set('teamId')}>
+              <option value="">No team</option>
+              {teams.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </Form.Select>
+          </FormField>
+        </div>
+        <div className="crm-col-sm-6">
+          <FormField label="Branch" optional error={errors.branch}>
+            <Form.Control value={values.branch} onChange={set('branch')} />
+          </FormField>
+        </div>
+        {projects.length ? (
+          <div className="crm-col-sm-6">
+            <FormField label="Assigned projects" optional group help="Leads interested in a project go to its specialists when that rule is on.">
+              {(aria) => (
+                <MultiSelect {...aria} label="Assigned projects" idPrefix="agent-project" emptyText="All projects" options={projects} value={values.projectIds} onChange={(projectIds) => setValues((v) => ({ ...v, projectIds }))} />
+              )}
+            </FormField>
+          </div>
+        ) : null}
+      </div>
+      <FormField label="Territory" optional error={errors.territories} help="Cities or localities this person covers, separated by commas. Empty means everywhere.">
+        <Form.Control value={values.territories} onChange={set('territories')} placeholder="Baner, Aundh, Wakad" />
       </FormField>
-      <FormField label="Languages" optional error={errors.languages} help="Separate with commas.">
-        <Form.Control value={values.languages} onChange={set('languages')} />
-      </FormField>
+      <div className="crm-grid">
+        <div className="crm-col-sm-6">
+          <FormField label="Skills" optional error={errors.skills} help="Separate with commas.">
+            <Form.Control value={values.skills} onChange={set('skills')} />
+          </FormField>
+        </div>
+        <div className="crm-col-sm-6">
+          <FormField label="Languages" optional error={errors.languages} help="Separate with commas.">
+            <Form.Control value={values.languages} onChange={set('languages')} />
+          </FormField>
+        </div>
+      </div>
       {mode === 'edit' ? (
         <>
           <Form.Check

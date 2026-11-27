@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Pagination, StackedWhen } from '@/components/ui';
-import { BarList, DonutChart, FunnelChart } from '@/components/charts/Charts';
+import { DonutChart, FunnelChart } from '@/components/charts/Charts';
 import { leadDetailPath } from '@/constants/routePaths';
 import { useReportHub, useReportLeadList } from '@/features/reports/hooks/useReports';
 import { AdSpendPanel } from './AdSpendPanel';
+import { PrioritySplit, ReasonRanking, SourceTable, StageColumns } from './LeadBreakdowns';
 import { Kpi, KpiRow, ReportState, ReportTable, dash, minutesText, money, numText, pctText, periodLine } from './HubKit';
 
 /** Current page of a table, reset to the first page whenever the period or filters change. */
@@ -62,11 +63,11 @@ export function LeadsPanel({ params }) {
               <Kpi label="Lost" measure={t.lost} goodWhen="down" />
               <Kpi label="Unassigned" measure={t.unassignedOpen} hint={`${numText(t.unassignedNew)} new in the period`} />
             </KpiRow>
-            <div className="rh-grid">
-              <DonutChart title="Leads by source" items={names(r.bySource)} totalLabel="Leads" emptyText="No leads in this period." />
-              <DonutChart title="Leads by stage" items={names(r.byStage)} totalLabel="Leads" emptyText="No leads in this period." />
-              <DonutChart title="Leads by priority" items={names(r.byPriority)} totalLabel="Leads" emptyText="No leads in this period." />
-              <BarList title="Why leads were lost" items={names(r.lost.reasons)} total={r.lost.total} emptyText="No lost leads in this period." />
+            <div className="rh-breaks">
+              <SourceTable title="Leads by source" items={names(r.bySource)} emptyText="No leads in this period." />
+              <StageColumns title="Leads by stage" items={names(r.byStage)} emptyText="No leads in this period." />
+              <PrioritySplit title="Leads by priority" items={names(r.byPriority)} emptyText="No leads in this period." />
+              <ReasonRanking title="Why leads were lost" items={names(r.lost.reasons)} total={r.lost.total} emptyText="No lost leads in this period." />
             </div>
             <div className="rh-grid">
               <ReportTable

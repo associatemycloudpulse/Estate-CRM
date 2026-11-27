@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Table from 'react-bootstrap/Table';
 import { Button, ConfirmDialog, EmptyState, ErrorState, LoadingSkeleton, StackedWhen, StatusBadge } from '@/components/ui';
-import { useLoginHistory, useRevokeAllSessions, useRevokeSession, useSessions } from '@/features/auth/hooks/useSessions';
+import { useLoginHistory, useLogoutAll, useRevokeAllSessions, useRevokeSession, useSessions } from '@/features/auth/hooks/useSessions';
 import { logout } from '@/lib/auth/session';
 import './SessionsPanel.css';
 
@@ -25,7 +25,8 @@ export function SessionsPanel({ userId, onMessage }) {
   const sessions = useSessions(userId);
   const revoke = useRevokeSession(userId);
   const revokeAll = useRevokeAllSessions(userId);
-  const [dialog, setDialog] = useState(null); // { type: 'one', session } | { type: 'all' }
+  const logoutAll = useLogoutAll();
+  const [dialog, setDialog] = useState(null); // { type: 'one', session } | { type: 'all' } | { type: 'everywhere' }
   const [showAll, setShowAll] = useState(false);
   const list = sessions.data?.data ?? [];
   const visible = showAll ? list : list.slice(0, VISIBLE);
@@ -41,6 +42,11 @@ export function SessionsPanel({ userId, onMessage }) {
     onMessage?.('Device signed out.');
   }
 
+  async function confirmEverywhere() {
+    await logoutAll.mutateAsync();
+    await logout();
+  }
+
   async function confirmAll() {
     const res = await revokeAll.mutateAsync();
     const n = res?.data?.ended ?? 0;
@@ -51,11 +57,18 @@ export function SessionsPanel({ userId, onMessage }) {
     <Card body className="crm-stack">
       <div className="crm-sessions__head">
         <h2 className="crm-card-title">Active sessions</h2>
-        {(own ? others.length > 0 : list.length > 0) ? (
-          <Button size="sm" variant="danger-outline" onClick={() => setDialog({ type: 'all' })}>
-            {own ? 'Sign out other devices' : 'Sign out everywhere'}
-          </Button>
-        ) : null}
+        <div className="crm-cluster crm-cluster--end">
+          {(own ? others.length > 0 : list.length > 0) ? (
+            <Button size="sm" variant="danger-outline" onClick={() => setDialog({ type: 'all' })}>
+              {own ? 'Sign out other devices' : 'Sign out everywhere'}
+            </Button>
+          ) : null}
+          {own && list.length > 0 ? (
+            <Button size="sm" variant="danger-outline" onClick={() => setDialog({ type: 'everywhere' })}>
+              Sign out all devices
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       {sessions.isLoading ? <LoadingSkeleton count={2} /> : null}
@@ -126,6 +139,16 @@ export function SessionsPanel({ userId, onMessage }) {
           confirmText={dialog.session.current ? 'Sign out' : 'Revoke'}
           danger
           onConfirm={() => confirmOne(dialog.session)}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog?.type === 'everywhere' ? (
+        <ConfirmDialog
+          title="Sign out of all devices?"
+          description="Every device, this one included, is signed out and has to sign in again."
+          confirmText="Sign out everywhere"
+          danger
+          onConfirm={confirmEverywhere}
           onClose={() => setDialog(null)}
         />
       ) : null}

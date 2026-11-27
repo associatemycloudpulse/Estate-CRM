@@ -82,3 +82,10 @@
 .crm-header__right {
   gap: var(--crm-space-4, 1rem);
 }
+
+/* Hiding the whole sidebar is a desktop control; phones and tablets use the menu button. */
+@media (max-width: 991.98px) {
+  .crm-header .crm-header__sidebar-toggle {
+    display: none;
+  }
+}

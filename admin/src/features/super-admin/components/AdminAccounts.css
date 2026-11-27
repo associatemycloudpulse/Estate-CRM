@@ -1,0 +1,52 @@
+/* Super admin → Accounts. */
+.crm-acc__who {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-3);
+  min-width: 0;
+}
+
+.crm-acc__name {
+  min-width: 0;
+  overflow-wrap: anywhere; /* a long email breaks instead of widening the column */
+}
+
+/* Access: the badge, the permission count and the record scope each get breathing room. */
+.crm-acc__access {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+}
+
+/* Row actions sit in the middle of their column. */
+.crm-acc__actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-space-2);
+}
+
+.crm-acc__actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-space-2);
+  height: 2rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+/* The main button keeps one width, so the ⋯ menus line up down the column. */
+.crm-acc__actions > .btn:first-child {
+  min-width: 7rem; /* "Edit restrictions" grows past it on its own */
+  padding-inline: 0.875rem;
+  font-weight: 600;
+}
+
+/* A round ⋯ button, the same height as the button beside it. */
+.crm-acc__actions .crm-more-toggle {
+  width: 2rem;
+  padding: 0;
+  border-radius: 50%;
+}

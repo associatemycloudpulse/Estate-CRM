@@ -204,11 +204,11 @@ export function ProfileSettingsPage() {
           onVerified={() => useAuthStore.getState().setSession({ user: { ...user, emailVerifiedAt: new Date().toISOString() }, permissions })}
         />
       )}
-      {/* Three rows of two cards, side by side from the large breakpoint: photo | password, details | notifications, sessions | history. */}
+      {/* Who you are across the top, details beside password, then the wide panels, so no table is squeezed into half a page. */}
       <div className="crm-profile-grid">
         <ProfilePhotoCard user={user} onMessage={show} />
-        <PasswordForm onChanged={handlePasswordChanged} />
         <ProfileForm user={user} onSaved={handleSaved} />
+        <PasswordForm onChanged={handlePasswordChanged} />
         <NotificationPreferences />
         <SessionsPanel onMessage={show} />
         <LoginHistoryPanel />

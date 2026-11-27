@@ -3,17 +3,10 @@ import Form from 'react-bootstrap/Form';
 import { FormField, Modal } from '@/components/ui';
 import { offered } from '@/features/settings/crmOptions';
 import { fieldErrorsFromApi } from '@/lib/api/query';
-import { fromMinor, isPositiveAmount, toMinor } from '@/lib/utils/money';
+import { PROPERTY_TYPES } from '@/features/properties/propertyFormat';
+import { amountPreview, fromMinor, isPositiveAmount, toMinor } from '@/lib/utils/money';
 
-export const PROPERTY_TYPES = [
-  ['apartment', 'Apartment'],
-  ['villa', 'Villa'],
-  ['plot', 'Plot'],
-  ['commercial', 'Commercial'],
-  ['office', 'Office'],
-  ['shop', 'Shop'],
-  ['other', 'Other'],
-];
+export { PROPERTY_TYPES };
 /** "Other" with a name written in shows that name: "Other · Penthouse". */
 export const typeLabel = (v, other) => {
   const label = PROPERTY_TYPES.find(([k]) => k === v)?.[1] ?? v;
@@ -246,7 +239,7 @@ export function PropertyFormModal({ mode = 'create', property, projects = [], fi
         ) : null}
 
         {mode === 'create' ? (
-          <FormField label={`Price (${currency})`} required error={errors.priceMinor} help="Later changes are recorded in the price history." className="crm-form-field--flush">
+          <FormField label={`Price (${currency})`} preview={amountPreview(values.price, currency)} required error={errors.priceMinor} help="Later changes are recorded in the price history." className="crm-form-field--flush">
             <Form.Control value={values.price} onChange={set('price')} inputMode="decimal" />
           </FormField>
         ) : null}

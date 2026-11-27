@@ -1,6 +1,7 @@
 ﻿import { useMemo, useState } from 'react';
 import Dropdown from 'react-bootstrap/Dropdown';
 import Form from 'react-bootstrap/Form';
+import { DatePicker } from '@/components/forms/DatePicker';
 import Table from 'react-bootstrap/Table';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronDown, ChevronUp, ColumnsGap, PlusLg, ThreeDotsVertical } from 'react-bootstrap-icons';
@@ -13,6 +14,7 @@ import {
   PageHeader,
   Pagination,
   SearchBar,
+  FloatingMenu,
 } from '@/components/ui';
 import { ROUTES, leadDetailPath } from '@/constants/routePaths';
 import { AssignModal } from '@/features/leads/components/AssignModal';
@@ -254,7 +256,7 @@ export function LeadListPage() {
                         >
                           <ThreeDotsVertical aria-hidden />
                         </Dropdown.Toggle>
-                        <Dropdown.Menu>
+                        <FloatingMenu>
                           <Dropdown.Item as={Link} to={leadDetailPath(lead.id)}>
                             View
                           </Dropdown.Item>
@@ -284,7 +286,7 @@ export function LeadListPage() {
                               </Dropdown.Item>
                             </>
                           ) : null}
-                        </Dropdown.Menu>
+                        </FloatingMenu>
                       </Dropdown>
                     </td>
                   </tr>
@@ -413,20 +415,18 @@ export function LeadListPage() {
             <option value="true">Has follow-up</option>
             <option value="false">No follow-up</option>
           </Form.Select>
-          <Form.Control
-            type="date"
+          <DatePicker
             aria-label="Created from"
             value={params.createdFrom}
             max={params.createdTo && params.createdTo < today ? params.createdTo : today}
-            onChange={setFilter('createdFrom')}
+            onChange={(date) => setFilter('createdFrom')({ target: { value: date } })}
           />
-          <Form.Control
-            type="date"
+          <DatePicker
             aria-label="Created to"
             value={params.createdTo}
             min={params.createdFrom || undefined}
             max={today}
-            onChange={setFilter('createdTo')}
+            onChange={(date) => setFilter('createdTo')({ target: { value: date } })}
           />
           <Form.Select aria-label="Archived leads" value={params.archived} onChange={setFilter('archived')}>
             <option value="exclude">Active leads</option>

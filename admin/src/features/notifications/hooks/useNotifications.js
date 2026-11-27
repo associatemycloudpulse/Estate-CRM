@@ -48,7 +48,7 @@ function useOptimistic(mutationFn, change, countChange) {
     mutationFn,
     onMutate: async (arg) => {
       await qc.cancelQueries({ queryKey: notificationKeys.all });
-      return { snapshot: patchLists(qc, (list, params) => change(list, params, arg), countChange) };
+      return { snapshot: patchLists(qc, (list, params) => change(list, params, arg), (count) => countChange(count, arg)) };
     },
     onError: (error, arg, context) => {
       for (const [key, value] of context?.snapshot ?? []) qc.setQueryData(key, value);
@@ -70,6 +70,18 @@ export function useMarkRead() {
       return { ...list, data: list.data.map((n) => (n.id === id ? { ...n, read: true } : n)) };
     },
     (count) => Math.max((count ?? 1) - 1, 0),
+  );
+}
+
+/** One message removed: it leaves every list at once. Pass the notification itself, so the bell count stays right. */
+export function useDeleteNotification() {
+  return useOptimistic(
+    (n) => notificationsApi.remove(n.id),
+    (list, params, n) => {
+      if (!list.data.some((item) => item.id === n.id)) return list;
+      return { ...list, data: list.data.filter((item) => item.id !== n.id), meta: { ...list.meta, total: Math.max((list.meta?.total ?? 1) - 1, 0) } };
+    },
+    (count, n) => (n.read ? count : Math.max((count ?? 1) - 1, 0)),
   );
 }
 

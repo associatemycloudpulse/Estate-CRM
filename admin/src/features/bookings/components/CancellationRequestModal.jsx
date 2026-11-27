@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
 import { FormField, Modal } from '@/components/ui';
 import { fieldErrorsFromApi } from '@/lib/api/query';
-import { formatMoney, fromMinor, toMinor } from '@/lib/utils/money';
+import { amountPreview, exactMoney, fromMinor, toMinor } from '@/lib/utils/money';
 
 /** Ask for a confirmed booking to be cancelled. A different person must approve it. */
 export function CancellationRequestModal({ booking, currency = 'INR', onClose, onSubmit }) {
@@ -16,7 +16,7 @@ export function CancellationRequestModal({ booking, currency = 'INR', onClose, o
     if (reason.trim().length < 2) found.reason = 'Give a reason (at least 2 characters)';
     const minor = toMinor(refund);
     if (refund !== '' && (minor == null || minor < 0)) found.refundDueMinor = 'Enter a valid amount';
-    else if (minor != null && minor > received) found.refundDueMinor = `The refund cannot exceed the ${formatMoney(received, currency)} received`;
+    else if (minor != null && minor > received) found.refundDueMinor = `The refund cannot exceed the ${exactMoney(received, currency)} received`;
     setErrors(found);
     if (Object.keys(found).length) return;
     try {
@@ -43,7 +43,7 @@ export function CancellationRequestModal({ booking, currency = 'INR', onClose, o
       <FormField label="Reason" required error={errors.reason}>
         <Form.Control as="textarea" rows={3} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
       </FormField>
-      <FormField label={`Refund to the buyer (${currency})`} help={`Received so far: ${formatMoney(received, currency)}.`} error={errors.refundDueMinor}>
+      <FormField label={`Refund to the buyer (${currency})`} preview={amountPreview(refund, currency)} help={`Received so far: ${exactMoney(received, currency)}.`} error={errors.refundDueMinor}>
         <Form.Control value={refund} onChange={(e) => setRefund(e.target.value)} inputMode="decimal" />
       </FormField>
     </Modal>

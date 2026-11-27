@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
 import { FormField, Modal } from '@/components/ui';
 import { fieldErrorsFromApi } from '@/lib/api/query';
-import { fromMinor, isPositiveAmount, toMinor } from '@/lib/utils/money';
+import { amountPreview, fromMinor, isPositiveAmount, toMinor } from '@/lib/utils/money';
 
 /** Sets a new list price. Every change is stored in the price history; existing bookings keep their price. */
 export function ChangePriceModal({ property, currency = 'INR', onClose, onSubmit }) {
@@ -33,7 +33,7 @@ export function ChangePriceModal({ property, currency = 'INR', onClose, onSubmit
           {errors._form}
         </div>
       ) : null}
-      <FormField label={`New price (${currency})`} required error={errors.priceMinor}>
+      <FormField label={`New price (${currency})`} preview={amountPreview(price, currency)} required error={errors.priceMinor}>
         <Form.Control value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" />
       </FormField>
       <FormField label="Reason" optional error={errors.reason}>

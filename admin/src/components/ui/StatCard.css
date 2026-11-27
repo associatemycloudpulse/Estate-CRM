@@ -138,3 +138,89 @@
 .crm-stat-card__label {
   color: color-mix(in srgb, var(--crm-tone-text) 70%, var(--crm-text-muted));
 }
+
+/* Compact figure cards: label, value and note sit together instead of being spread over a tall box. */
+.crm-stat-card {
+  justify-content: flex-start;
+  gap: var(--crm-space-2);
+  min-height: 6.5rem;
+  padding: var(--crm-space-4);
+}
+
+.crm-stat-card__meta {
+  margin-top: auto;
+}
+
+/* ---- Live cards (dashboard): they rise in, then answer the pointer ---- */
+.crm-stat-card.crm-stat-card--live {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--crm-radius-xl);
+  animation: crm-stat-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--card-order, 0) * 40ms);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+/* Coloured edge that sweeps across the top. */
+.crm-stat-card--live::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--crm-tone-text);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.crm-stat-card--live:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 14px 30px -12px color-mix(in srgb, var(--crm-tone-text) 45%, transparent);
+}
+
+.crm-stat-card--live:hover::before {
+  transform: scaleX(1);
+}
+
+.crm-stat-card--live .crm-stat-card__icon {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease, color 0.25s ease;
+}
+
+.crm-stat-card--live:hover .crm-stat-card__icon {
+  transform: rotate(-8deg) scale(1.12);
+  background: var(--crm-tone-text);
+  color: var(--crm-surface);
+}
+
+.crm-stat-card--live .crm-stat-card__value {
+  transition: color 0.25s ease;
+}
+
+.crm-stat-card--live:hover .crm-stat-card__value {
+  color: var(--crm-tone-text);
+}
+
+/* The change from the earlier period reads as a pill. */
+.crm-stat-card--live .crm-stat-card__delta {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--crm-surface-muted);
+}
+
+.crm-stat-card--live .crm-stat-card__delta--good {
+  background: var(--crm-success-bg);
+}
+
+.crm-stat-card--live .crm-stat-card__delta--bad {
+  background: var(--crm-danger-bg);
+}
+
+@keyframes crm-stat-in {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crm-stat-card.crm-stat-card--live { animation: none; transition: none; }
+  .crm-stat-card--live:hover,
+  .crm-stat-card--live:hover .crm-stat-card__icon { transform: none; }
+}

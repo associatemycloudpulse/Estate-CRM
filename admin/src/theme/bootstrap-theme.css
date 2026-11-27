@@ -391,9 +391,10 @@
   min-width: 0;
 }
 
-/* Long words and ids wrap inside a card instead of pushing against (or past) its edge. */
+/* Long words and ids wrap inside a card instead of pushing against (or past) its edge. "break-word", not "anywhere":
+   "anywhere" lets a table shrink every column to one letter wide and print headings vertically. */
 .card-body {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 @media (max-width: 575.98px) {

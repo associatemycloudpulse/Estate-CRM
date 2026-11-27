@@ -25,7 +25,7 @@ function TaskForm({ mode, followUp }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    const found = validate(values, { mode, lead });
+    const found = validate(values, { mode, followUp, lead });
     setErrors(found);
     if (Object.keys(found).length) return;
     try {
@@ -63,11 +63,11 @@ function TaskForm({ mode, followUp }) {
           current={mode === 'edit' ? { id: followUp.ownerId, name: followUp.ownerName } : undefined}
         />
         <div className="crm-form-actions">
-          <Button as={Link} to={mode === 'edit' ? followUpDetailPath(followUp.id) : ROUTES.followUps}>
-            Cancel
-          </Button>
           <Button type="submit" variant="primary" loading={create.isPending || update.isPending}>
             {mode === 'create' ? 'Create task' : 'Save changes'}
+          </Button>
+          <Button as={Link} to={mode === 'edit' ? followUpDetailPath(followUp.id) : ROUTES.followUps}>
+            Cancel
           </Button>
         </div>
       </Form>
@@ -88,11 +88,6 @@ export function FollowUpFormPage({ mode = 'create' }) {
           kind={task.error?.status === 403 ? 'forbidden' : 'error'}
           title={task.error?.status === 404 ? 'Task not found' : undefined}
           onRetry={task.error?.status === 404 ? undefined : () => task.refetch()}
-          action={
-            <Button as={Link} to={ROUTES.followUps}>
-              Back to follow-ups
-            </Button>
-          }
         />
       );
     }

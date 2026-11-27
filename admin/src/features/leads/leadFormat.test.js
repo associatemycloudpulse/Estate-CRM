@@ -21,7 +21,7 @@ describe('leadFormat', () => {
   });
 
   it('formats money and budget ranges', () => {
-    expect(formatMoney(5_000_000)).toContain('50,000');
+    expect(formatMoney(5_000_000)).toBe('₹ 50 K'); // money is short everywhere
     expect(formatMoney(null)).toBe('—');
     expect(formatBudget(null, null)).toBe('—');
     expect(formatBudget(100, null)).toMatch(/^From /);

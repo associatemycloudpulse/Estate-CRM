@@ -51,8 +51,15 @@ table,
 }
 
 /* The shared hover pattern: cards, rows and menu items answer the pointer with an accent border or tint. */
+/* Every card on every page looks and answers the pointer the same way. Change it here only. */
+.card:not(.crm-no-hover) {
+  border-radius: var(--crm-radius-xl);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
 .card:not(.crm-no-hover):hover {
-  border-color: var(--crm-border-strong);
+  border-color: color-mix(in srgb, var(--crm-accent) 45%, var(--crm-border));
+  box-shadow: var(--crm-shadow-lg);
 }
 
 .table > tbody > tr {
@@ -450,7 +457,8 @@ p {
 /* A cell that holds free text (an error message, an id): wraps inside the column instead of stretching the table. */
 .crm-nowrap { white-space: nowrap; }
 .crm-wrap-any { overflow-wrap: anywhere; }
-.crm-cell-wrap { white-space: normal; overflow-wrap: anywhere; min-width: 12rem; max-width: 28rem; }
+.crm-cell-wrap { white-space: normal; overflow-wrap: break-word; min-width: 10rem; max-width: 28rem; }
+span.crm-cell-wrap { display: inline-block; }
 .crm-cell-id { font-family: var(--bs-font-monospace, monospace); font-size: 0.8125rem; overflow-wrap: anywhere; min-width: 9rem; max-width: 16rem; }
 
 /* Headline cards: one row of equal-width cards that wrap evenly, never one wide and one narrow. */
@@ -462,6 +470,17 @@ p {
 
 .crm-kpi-grid > * {
   min-width: 0;
+}
+
+/* Column headings stay on one line; a table that is too wide for its card scrolls inside it instead of crushing columns. */
+.crm-table > thead th {
+  white-space: nowrap;
+}
+
+/* Text and controls grow smoothly with the screen width, so large monitors and zoomed-out browsers stay readable:
+   never below the normal size (16px) and never above double (32px). The one place that sets this. */
+html {
+  font-size: clamp(100%, 0.5rem + 0.45vw, 200%);
 }
 
 /* ---------- More shared helpers ---------- */
@@ -734,7 +753,19 @@ code, kbd, samp, pre,
   color: var(--crm-text-muted);
 }
 
-/* Integration cards: cards in one row share a height, and Save / Test stay pinned to the bottom of each card. */
+/* Integration cards: as many equal columns as fit; cards in one row share a height. */
+.crm-integration-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  gap: var(--crm-space-4);
+  align-items: stretch;
+}
+
+.crm-integration-grid > * {
+  min-width: 0;
+}
+
+/* Save / Test stay pinned to the bottom of each card. */
 .crm-integration__actions {
   margin-top: auto;
   padding-top: var(--crm-space-2);
@@ -966,4 +997,208 @@ code, kbd, samp, pre,
   flex-wrap: nowrap;
   gap: 0.4rem;
   white-space: nowrap;
+}
+
+/* ---------- Scrolling areas: nothing sits against the scrollbar ---------- */
+/* Doubled class names make these win over each component's own spacing, whatever order the style files load in. */
+
+/* Tables that scroll up and down: room after the last column (dates, amounts, buttons) and before the first. */
+.crm-sessions__scroll.crm-sessions__scroll > .table > * > tr > :last-child,
+.crm-table-scroll.crm-table-scroll > .table > * > tr > :last-child,
+.crm-panel.crm-panel .table-responsive > .table > * > tr > :last-child,
+.crm-dash-chart__scroll.crm-dash-chart__scroll table > * > tr > :last-child,
+.ins-scroll.ins-scroll table > * > tr > :last-child {
+  padding-right: 1.25rem;
+}
+
+.crm-sessions__scroll.crm-sessions__scroll > .table > * > tr > :first-child {
+  padding-left: 0.75rem;
+}
+
+/* Lists and panels that scroll up and down. */
+.crm-panel.crm-panel .crm-feed,
+.crm-thread.crm-thread,
+.crm-inbox__conv.crm-inbox__conv,
+.crm-unmatched.crm-unmatched,
+.crm-email-editor__blocks.crm-email-editor__blocks,
+.crm-bell__list.crm-bell__list {
+  padding-right: 0.75rem;
+}
+
+.crm-attach--compact .crm-attach__list.crm-attach__list {
+  padding-right: 0.65rem;
+}
+
+.crm-inbox__list.crm-inbox__list .crm-inbox__item {
+  padding-right: 1rem;
+}
+
+@media (min-width: 1360px) {
+  .crm-inbox__panel--context.crm-inbox__panel--context > .card-body {
+    padding-right: 1rem;
+  }
+}
+
+/* Tables that scroll sideways: the bar sits below the last row, not on it. */
+.table-responsive.table-responsive,
+.crm-hist-wrap.crm-hist-wrap {
+  scroll-padding-inline: 0.75rem;
+}
+
+.crm-leads-wrap.crm-leads-wrap,
+.rh-scroll.rh-scroll {
+  padding-bottom: 0.5rem;
+}
+
+/* ==========================================================================
+   SEARCH AND FILTER ROWS: the one place that decides how they look on every page.
+   Each row always fills the full width, with no blank space: the search box takes the larger share and the dropdowns
+   split the rest; whatever wraps to the next line stretches to fill that line too. Change the two widths here only; no
+   page needs its own rule. Dialogs and the inbox's narrow list column are outside this.
+   ========================================================================== */
+:root {
+  --crm-search-width: 18rem; /* the search box starts at this width, then grows */
+  --crm-filter-width: 11rem; /* each dropdown or date starts at this width, then grows */
+}
+
+/* The search box. */
+.crm-shell__content.crm-shell__content :is(.crm-toolbar, .crm-toolbar__primary, .crm-cluster, .crm-tpl-toolbar) > :is(.crm-search, .crm-tpl-search, .form-control[type='search']) {
+  flex: 2 1 var(--crm-search-width);
+  width: auto;
+  min-width: min(100%, 12rem);
+  max-width: none;
+}
+
+.crm-shell__content.crm-shell__content .crm-stack > .crm-search {
+  width: 100%;
+  max-width: none;
+}
+
+/* Dropdowns and dates in the same row as a search box. */
+.crm-shell__content.crm-shell__content :is(.crm-cluster, .crm-tpl-toolbar):has(> :is(.crm-search, .crm-tpl-search, .form-control[type='search'])) > :is(.form-select, select, div:has(.crm-datepicker)) {
+  flex: 1 1 var(--crm-filter-width);
+  width: auto;
+  max-width: none;
+}
+
+/* The row of filters under a search row. */
+.crm-shell__content.crm-shell__content .crm-toolbar > .crm-toolbar__filters {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.crm-shell__content.crm-shell__content .crm-toolbar__filters > :not(.btn) {
+  flex: 1 1 var(--crm-filter-width);
+  width: auto;
+  max-width: none;
+}
+
+/* Phones: one per line. */
+@media (max-width: 575.98px) {
+  .crm-shell__content.crm-shell__content :is(.crm-toolbar, .crm-toolbar__primary, .crm-cluster, .crm-tpl-toolbar) > :is(.crm-search, .crm-tpl-search, .form-control[type='search']),
+  .crm-shell__content.crm-shell__content :is(.crm-cluster, .crm-tpl-toolbar):has(> :is(.crm-search, .crm-tpl-search, .form-control[type='search'])) > :is(.form-select, select, div:has(.crm-datepicker)),
+  .crm-shell__content.crm-shell__content .crm-toolbar__filters > :not(.btn) {
+    flex: 1 1 100%;
+  }
+}
+
+/* Wide screens: four to a line, so eight filters make two even rows instead of six small and two very wide. */
+@media (min-width: 992px) {
+  .crm-shell__content.crm-shell__content .crm-toolbar__filters > :not(.btn) {
+    flex: 1 1 calc(25% - var(--crm-space-3));
+  }
+}
+
+/* ---------- Lists inside cards (dashboard, super admin) and the card heading that holds a link ---------- */
+/* Every list inside a card keeps the same row rhythm. */
+.crm-feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.crm-feed__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-feed__row:last-child {
+  border-bottom: 0;
+}
+
+.crm-feed__main {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.crm-feed__title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.crm-feed__sub {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-feed__side {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-2);
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.crm-panel__link {
+  font-size: 0.875rem;
+}
+
+/* ---------- The ⋮ / ⋯ row menu, the same everywhere: one round button, never a second arrow beside the dots (an
+   upward menu would otherwise draw one). The doubled class outranks Bootstrap's .dropup caret rule. ---------- */
+.dropdown-toggle.dropdown-toggle:has(> .bi-three-dots, > .bi-three-dots-vertical)::after {
+  display: none;
+}
+
+.btn.dropdown-toggle:has(> .bi-three-dots, > .bi-three-dots-vertical) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--crm-border);
+  border-radius: 50%;
+  background: var(--crm-surface);
+  color: var(--crm-text);
+  font-size: 1.05rem;
+  text-decoration: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.btn.dropdown-toggle:has(> .bi-three-dots, > .bi-three-dots-vertical):hover,
+.btn.dropdown-toggle:has(> .bi-three-dots, > .bi-three-dots-vertical)[aria-expanded='true'] {
+  border-color: var(--crm-accent);
+  background: var(--crm-accent-bg);
+  color: var(--crm-accent-text);
 }

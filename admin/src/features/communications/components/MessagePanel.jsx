@@ -1,13 +1,16 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import Form from 'react-bootstrap/Form';
-import { ArrowReturnLeft, Check, CheckAll, Clock, ExclamationCircle, Lock, Send } from 'react-bootstrap-icons';
+import { Check, CheckAll, Clock, ExclamationCircle, FileEarmarkText, Reply, Send, Upload } from 'react-bootstrap-icons';
 import { Button, EmptyState, ErrorState, FormField, LoadingSkeleton } from '@/components/ui';
-import { AttachPicker } from '@/features/communications/components/AttachPicker';
-import { useAddNote, useLeadActivities } from '@/features/leads/hooks/useLeads';
+import { AttachPicker, MAX_FILES, MAX_FILES_BY_CHANNEL } from '@/features/communications/components/AttachPicker';
+import { useAddNote, useLeadActivities, useUploadAttachment } from '@/features/leads/hooks/useLeads';
 import { downloadFile } from '@/lib/api/download';
 import { datePart } from '@/lib/utils/dateFormat';
 import { formatDate, formatFileSize, splitDateTime } from '@/lib/utils/format';
 import { useMarkRead, useMessages, useResendMessage, useSendMessage, useTemplates } from '@/features/communications/hooks/useCommunications';
+import { ACCEPT, MAX_BYTES } from '@/features/leads/components/AttachmentsPanel';
+import { can } from '@/lib/permissions/can';
+import { useAuthStore } from '@/store/auth.store';
 import './MessagePanel.css';
 
 export const CHANNELS = [
@@ -70,9 +73,21 @@ function DeliveryTicks({ status }) {
   );
 }
 
+/** Two-part label: on a narrow composer the first part is hidden from view (still read aloud), so the row stays one line. */
+const ShortLabel = ({ extra, word }) => (
+  <span>
+    <span className="crm-composer__extra">{extra}</span>
+    <span className="crm-composer__word">{word}</span>
+  </span>
+);
+
 /** Sends one message to a lead: free text or an approved template, over WhatsApp or email. */
-function Composer({ leadId, onSent, replySubject, tabs = null }) {
+function Composer({ leadId, onSent, replySubject, tabs = null, ref }) {
   const send = useSendMessage();
+  const upload = useUploadAttachment();
+  const canUpload = can(useAuthStore((s) => s.permissions), 'lead:update');
+  const [uploading, setUploading] = useState(0); // dropped files still on their way; Send waits for them
+  const draft = useRef(0); // changes whenever the chosen files are thrown away, so a late upload is not added back
   const [channel, setChannel] = useState('whatsapp');
   const [useTemplate, setUseTemplate] = useState(false);
   const [templateId, setTemplateId] = useState('');
@@ -83,7 +98,43 @@ function Composer({ leadId, onSent, replySubject, tabs = null }) {
   const templates = useTemplates({ channel, active: true }, { enabled: useTemplate });
   const chosen = templates.data?.data.find((t) => t.id === templateId);
 
+  /** Files dropped on the conversation: each is checked, saved on the lead and attached to this message. */
+  async function addFiles(files) {
+    setError('');
+    if (!canUpload) return setError('You need permission to edit this lead to upload files.');
+    if (useTemplate && channel === 'whatsapp') return setError('A WhatsApp template message cannot carry a file. Turn off the template first.');
+    const max = MAX_FILES_BY_CHANNEL[channel] ?? MAX_FILES;
+    const room = max === 1 ? 1 : max - attachmentIds.length;
+    if (room <= 0) return setError(`At most ${max} files can be sent with one email.`);
+    const problems = [];
+    const good = files.filter((file) => {
+      const fits = file.size > 0 && file.size <= MAX_BYTES;
+      const known = ACCEPT.split(',').some((ext) => file.name.toLowerCase().endsWith(ext));
+      if (!known) problems.push(`"${file.name}" is not a supported file type.`);
+      else if (!fits) problems.push(`"${file.name}" must be between 1 byte and ${formatFileSize(MAX_BYTES)}.`);
+      return known && fits;
+    });
+    if (good.length > room) problems.push(max === 1 ? `WhatsApp sends one file per message, so only "${good[0].name}" was attached.` : `At most ${max} files can be sent with one email.`);
+    const started = draft.current;
+    const take = good.slice(0, room);
+    setUploading((n) => n + take.length);
+    for (const file of take) {
+      try {
+        const res = await upload.mutateAsync({ id: leadId, file });
+        const id = res?.data?.id;
+        if (id && draft.current === started) setAttachmentIds((ids) => (max === 1 ? [id] : [...ids, id].slice(0, max)));
+      } catch (err) {
+        problems.push(err.message);
+      } finally {
+        setUploading((n) => n - 1);
+      }
+    }
+    if (problems.length) setError(problems.join(' '));
+  }
+  useImperativeHandle(ref, () => ({ addFiles }));
+
   async function handleSend() {
+    if (uploading) return;
     setError('');
     if (useTemplate && !templateId) return setError('Choose a template');
     if (!useTemplate && !text.trim()) return setError('Write a message');
@@ -99,6 +150,7 @@ function Composer({ leadId, onSent, replySubject, tabs = null }) {
       });
       setText('');
       setSubject('');
+      draft.current += 1;
       setAttachmentIds([]);
       // Say what really happened: a simulated or queued message has not been sent to the customer.
       const status = sent?.data?.status;
@@ -116,8 +168,8 @@ function Composer({ leadId, onSent, replySubject, tabs = null }) {
 
   // Attach + Send stay in the same footer bar for free text and templates (compact Attach, not the full picker).
   const sendButton = (
-    <Button variant="primary" className="crm-send" icon={<Send aria-hidden />} onClick={handleSend} loading={send.isPending}>
-      Send {channelLabel(channel)}
+    <Button variant="primary" className="crm-send" icon={<Send aria-hidden />} onClick={handleSend} loading={send.isPending || uploading > 0}>
+      Send
     </Button>
   );
   const footerBar = (
@@ -141,6 +193,7 @@ function Composer({ leadId, onSent, replySubject, tabs = null }) {
               onChange={(e) => {
                 setChannel(e.target.value);
                 setTemplateId('');
+                draft.current += 1;
                 setAttachmentIds([]);
                 // Answering an email: start the subject with the customer's own ("Re: ...").
                 if (e.target.value === 'email' && !subject && replySubject) setSubject(replySubject);
@@ -157,11 +210,14 @@ function Composer({ leadId, onSent, replySubject, tabs = null }) {
             type="switch"
             id={`tpl-${leadId}`}
             className="crm-composer__tpl"
-            label="Use a template"
+            label={<ShortLabel extra="Use a " word="template" />}
             checked={useTemplate}
             onChange={(e) => {
               setUseTemplate(e.target.checked);
-              if (channel === 'whatsapp') setAttachmentIds([]); // a template message cannot carry a file
+              if (channel === 'whatsapp') {
+                draft.current += 1;
+                setAttachmentIds([]); // a template message cannot carry a file
+              }
             }}
           />
         </div>
@@ -197,7 +253,7 @@ function Composer({ leadId, onSent, replySubject, tabs = null }) {
           <FormField label="Message" hideLabel className="crm-form-field--flush">
             {(controlProps) => (
               <div className="crm-compose">
-                <Form.Control {...controlProps} as="textarea" rows={3} value={text} maxLength={2000} placeholder="Type your message…" onChange={(e) => setText(e.target.value)} />
+                <Form.Control {...controlProps} as="textarea" rows={2} value={text} maxLength={2000} placeholder="Type your message…" onChange={(e) => setText(e.target.value)} />
                 {footerBar}
               </div>
             )}
@@ -269,6 +325,8 @@ export function MessagePanel({ leadId, canSend, readOnly = false, onMessage, int
   const markRead = useMarkRead();
   const resend = useResendMessage();
   const [resending, setResending] = useState(null);
+  const composerRef = useRef(null);
+  const [dropping, setDropping] = useState(false); // files are being dragged over the conversation
   const { mutate: markAsRead } = markRead;
   const threadRef = useRef(null);
   const shownCount = (messages.data?.data?.length ?? 0) + (activities.data?.data?.length ?? 0);
@@ -319,14 +377,14 @@ export function MessagePanel({ leadId, canSend, readOnly = false, onMessage, int
       ...messages.data.data.map((m) => ({ kind: 'message', at: new Date(m.createdAt).getTime(), m })),
       ...notes.map((n) => ({ kind: 'note', at: new Date(n.occurredAt).getTime(), n })),
     ].sort((x, y) => x.at - y.at);
-    let lastDay = '';
+    const timeOf = (item) => (item.kind === 'note' ? item.n.occurredAt : item.m.createdAt);
     body = (
       <div className="crm-thread" role="log" ref={threadRef} aria-label="Messages">
-        {items.map((item) => {
-          const at = item.kind === 'note' ? item.n.occurredAt : item.m.createdAt;
+        {items.map((item, index) => {
+          const at = timeOf(item);
           const key = dayKey(at);
-          const showDay = key && key !== lastDay;
-          if (showDay) lastDay = key;
+          // A day heading goes above the first item of each day.
+          const showDay = Boolean(key) && (index === 0 || key !== dayKey(timeOf(items[index - 1])));
           if (item.kind === 'note') {
             const n = item.n;
             const { time } = splitDateTime(n.occurredAt);
@@ -408,10 +466,10 @@ export function MessagePanel({ leadId, canSend, readOnly = false, onMessage, int
   const tabs = showNoteTab ? (
     <div className="crm-inbox__modes" role="tablist" aria-label="Reply or add a note">
       {[
-        ['reply', 'Reply', ArrowReturnLeft],
-        ['note', 'Internal note', Lock],
+        ['reply', 'Reply', Reply],
+        ['note', <ShortLabel key="note" extra="Internal " word="note" />, FileEarmarkText],
       ].map(([key, label, Icon]) => (
-        <button key={key} type="button" role="tab" aria-selected={mode === key} className={`crm-inbox__mode ${mode === key ? 'is-active' : ''}`} onClick={() => setMode(key)}>
+        <button key={key} type="button" role="tab" aria-selected={mode === key} aria-label={key === 'note' ? 'Internal note' : undefined} title={key === 'note' ? 'Internal note' : undefined} className={`crm-inbox__mode ${mode === key ? 'is-active' : ''}`} onClick={() => setMode(key)}>
           <Icon aria-hidden /> {label}
         </button>
       ))}
@@ -421,12 +479,45 @@ export function MessagePanel({ leadId, canSend, readOnly = false, onMessage, int
     showNoteTab && mode === 'note' ? (
       <NoteComposer leadId={leadId} onAdded={onMessage} tabs={tabs} />
     ) : canSend && !readOnly ? (
-      <Composer leadId={leadId} onSent={onMessage} replySubject={replySubject} tabs={tabs} />
+      <Composer ref={composerRef} leadId={leadId} onSent={onMessage} replySubject={replySubject} tabs={tabs} />
     ) : tabs ? (
       <div className="crm-composer__top">{tabs}</div>
     ) : null;
+  const takesFiles = canSend && !readOnly;
+  const carriesFiles = (event) => Array.from(event.dataTransfer?.types ?? []).includes('Files');
+
+  function handleDrag(event) {
+    if (!takesFiles || !carriesFiles(event)) return;
+    event.preventDefault(); // without this the browser opens the file instead
+    setDropping(true);
+  }
+
+  function handleDrop(event) {
+    if (!takesFiles || !carriesFiles(event)) return;
+    event.preventDefault();
+    setDropping(false);
+    const files = Array.from(event.dataTransfer.files ?? []);
+    if (!files.length) return;
+    if (composerRef.current) composerRef.current.addFiles(files);
+    else onMessage?.('Switch to Reply to attach a file.', 'danger');
+  }
+
   return (
-    <div className="crm-stack crm-msgpanel">
+    <div
+      className={`crm-stack crm-msgpanel${dropping ? ' is-dropping' : ''}`}
+      onDragEnter={handleDrag}
+      onDragOver={handleDrag}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setDropping(false);
+      }}
+      onDrop={handleDrop}
+    >
+      {dropping ? (
+        <div className="crm-msgpanel__drop" aria-hidden="true">
+          <Upload />
+          <span>Drop images or files to attach</span>
+        </div>
+      ) : null}
       {body}
       <div className="crm-msgpanel__composer">{composer}</div>
     </div>

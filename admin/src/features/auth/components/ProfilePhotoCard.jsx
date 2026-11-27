@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Camera, CheckLg, Image, Upload } from 'react-bootstrap-icons';
+import { Camera, CheckLg, Trash, Upload } from 'react-bootstrap-icons';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { Button, ConfirmDialog } from '@/components/ui';
@@ -24,11 +24,17 @@ export function ProfilePhotoCard({ user, onMessage }) {
   const [picked, setPicked] = useState(null);
   const [error, setError] = useState('');
   const [removing, setRemoving] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const hasPhoto = user.avatarVersion != null;
 
   function handleChange(event) {
     const file = event.target.files?.[0];
     event.target.value = ''; // choosing the same file again must trigger the change again
+    choose(file);
+  }
+
+  /** A photo from the file dialog or dropped on the card: checked, then opened for cropping. */
+  function choose(file) {
     if (!file) return;
     setError('');
     if (!ALLOWED_TYPES.includes(file.type)) return setError('Choose a PNG, JPG or WebP photo.');
@@ -36,6 +42,24 @@ export function ProfilePhotoCard({ user, onMessage }) {
     if (file.size > MAX_SOURCE_BYTES) return setError(`"${file.name}" is larger than ${formatFileSize(MAX_SOURCE_BYTES)}.`);
     return setPicked(file);
   }
+
+  const carriesFiles = (event) => Array.from(event.dataTransfer?.types ?? []).includes('Files');
+  const dropHandlers = {
+    onDragOver: (event) => {
+      if (!carriesFiles(event)) return;
+      event.preventDefault();
+      setDragging(true);
+    },
+    onDragLeave: (event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false);
+    },
+    onDrop: (event) => {
+      if (!carriesFiles(event)) return;
+      event.preventDefault();
+      setDragging(false);
+      choose(event.dataTransfer.files[0]);
+    },
+  };
 
   async function apply(blob) {
     const res = await authApi.uploadAvatar(blob);
@@ -51,22 +75,18 @@ export function ProfilePhotoCard({ user, onMessage }) {
   }
 
   return (
-    <Card body>
-      <h2 className="crm-card-title crm-card-title--icon">
-        <span className="crm-card-title__icon">
-          <Image aria-hidden />
-        </span>
-        Profile photo
-      </h2>
-      <div className="crm-photo-card">
-        <span className="crm-photo-card__avatar">
-          <UserAvatar user={user} size="7.5rem" />
-          {/* A shortcut for the mouse; the "Upload photo" button beside it is the one for keyboards and screen readers. */}
-          <button type="button" className="crm-photo-card__camera" tabIndex={-1} aria-hidden="true" onClick={() => input.current?.click()}>
-            <Camera />
-          </button>
-        </span>
-        <div className="crm-photo-card__actions">
+    <Card body className="crm-photo">
+      <h2 className="visually-hidden">Profile photo</h2>
+      <div className={`crm-photo-card${dragging ? ' is-dragging' : ''}`} {...dropHandlers}>
+        <div className="crm-photo-card__banner" aria-hidden="true" />
+        <div className="crm-photo-card__body">
+          <span className="crm-photo-card__avatar">
+            <UserAvatar user={user} size="6rem" />
+            {/* A shortcut for the mouse; the "Upload photo" button beside it is the one for keyboards and screen readers. */}
+            <button type="button" className="crm-photo-card__camera" tabIndex={-1} aria-hidden="true" onClick={() => input.current?.click()}>
+              <Camera />
+            </button>
+          </span>
           <div className="crm-photo-card__who">
             <span className="crm-photo-card__namerow">
               <strong className="crm-photo-card__name">{user.name}</strong>
@@ -76,20 +96,23 @@ export function ProfilePhotoCard({ user, onMessage }) {
                 </span>
               ) : null}
             </span>
+            {user.roleName ? <span className="crm-photo-card__role">{user.roleName}</span> : null}
             <span className="crm-photo-card__email">{user.email}</span>
           </div>
-          <Form.Control ref={input} type="file" accept={AVATAR_ACCEPT} className="crm-hidden" onChange={handleChange} aria-label="Choose a profile photo" />
-          <div className="crm-cluster">
-            <Button variant="primary" icon={<Upload aria-hidden />} onClick={() => input.current?.click()}>
-              {hasPhoto ? 'Change photo' : 'Upload photo'}
-            </Button>
-            {hasPhoto ? (
-              <Button variant="danger-outline" onClick={() => setRemoving(true)}>
-                Remove
+          <div className="crm-photo-card__actions">
+            <Form.Control ref={input} type="file" accept={AVATAR_ACCEPT} className="crm-hidden" onChange={handleChange} aria-label="Choose a profile photo" />
+            <div className="crm-photo-card__buttons">
+              <Button variant="primary" icon={<Upload aria-hidden />} onClick={() => input.current?.click()}>
+                {hasPhoto ? 'Change photo' : 'Upload photo'}
               </Button>
-            ) : null}
+              {hasPhoto ? (
+                <Button variant="danger-outline" icon={<Trash aria-hidden />} onClick={() => setRemoving(true)}>
+                  Remove
+                </Button>
+              ) : null}
+            </div>
+            <p className="crm-photo-card__hint">{dragging ? 'Drop the photo to crop it.' : 'Drag a photo here, or upload. PNG, JPG or WebP.'}</p>
           </div>
-          <p className="crm-small crm-muted crm-flush">PNG, JPG or WebP. You will crop it to a square. Without a photo your initials are shown.</p>
         </div>
       </div>
       {error ? (

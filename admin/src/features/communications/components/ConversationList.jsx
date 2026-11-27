@@ -1,6 +1,8 @@
 import Form from 'react-bootstrap/Form';
-import { EmptyState, ErrorState, LoadingSkeleton, SearchBar, StackedWhen, StatusBadge } from '@/components/ui';
+import { EmptyState, ErrorState, LoadingSkeleton, SearchBar, StatusBadge } from '@/components/ui';
 import { UserAvatar } from '@/features/auth/components/UserAvatar';
+import { shortWhen } from '@/features/communications/shortWhen';
+import { formatDate } from '@/lib/utils/format';
 
 export const CONVERSATION_STATUS_LABELS = { open: 'Open', pending: 'Pending', resolved: 'Resolved' };
 const STATUS_TONE = { open: 'info', pending: 'warning', resolved: 'success' };
@@ -29,30 +31,32 @@ export function ConversationList({ filters, onFilters, owners, inbox, selectedId
             <button type="button" className={`crm-inbox__item ${r.leadId === selectedId ? 'crm-inbox__item--active' : ''}`} onClick={() => onSelect(r.leadId)} aria-label={`Open conversation with ${r.leadName}`}>
               <UserAvatar user={{ name: r.leadName }} size="2.5rem" />
               <div className="crm-inbox__body">
-              <div className="crm-cluster crm-cluster--between crm-cluster--nowrap">
-                <span className="crm-strong crm-truncate">{r.leadName}</span>
-                {r.unread ? (
-                  <StatusBadge tone="accent" size="sm" dot={false}>
-                    {r.unread} new
-                  </StatusBadge>
-                ) : null}
-              </div>
-              <div className="crm-inbox__preview crm-small crm-muted">
-                {r.last.direction === 'out' ? 'You: ' : ''}
-                {r.last.body}
-              </div>
-              <div className="crm-inbox__foot crm-small crm-muted">
-                <StackedWhen value={r.last.at} />
-                <span className="crm-inbox__tags">
-                  {r.channels.map((c) => CHANNEL_LABELS[c] ?? c).join(' · ')}
+                <div className="crm-inbox__line">
+                  <span className="crm-inbox__lead crm-truncate">{r.leadName}</span>
+                  <time className="crm-inbox__time" dateTime={r.last.at} title={formatDate(r.last.at)}>
+                    {shortWhen(r.last.at)}
+                  </time>
+                </div>
+                <div className="crm-inbox__line">
+                  <span className="crm-inbox__preview">
+                    {r.last.direction === 'out' ? 'You: ' : ''}
+                    {r.last.body}
+                  </span>
+                  {r.unread ? (
+                    <StatusBadge tone="accent" size="sm" dot={false}>
+                      {r.unread} new
+                    </StatusBadge>
+                  ) : null}
+                </div>
+                <div className="crm-inbox__foot">
+                  <span className="crm-inbox__channel">{r.channels.map((c) => CHANNEL_LABELS[c] ?? c).join(' · ')}</span>
                   {r.status !== 'open' ? (
                     <StatusBadge tone={STATUS_TONE[r.status]} size="sm" dot={false}>
                       {CONVERSATION_STATUS_LABELS[r.status]}
                     </StatusBadge>
                   ) : null}
-                </span>
-              </div>
-              <div className="crm-small crm-muted crm-truncate">{r.ownerName ? `Assigned to ${r.ownerName}` : 'Unassigned'}</div>
+                  <span className="crm-inbox__assignee crm-truncate">{r.ownerName ? `Assigned to ${r.ownerName}` : 'Unassigned'}</span>
+                </div>
               </div>
             </button>
           </li>
@@ -72,7 +76,7 @@ export function ConversationList({ filters, onFilters, owners, inbox, selectedId
             <option value="email">Email</option>
           </Form.Select>
           <Form.Select size="sm" aria-label="Status" value={filters.status} onChange={set('status')}>
-            <option value="">Any status</option>
+            <option value="">All status</option>
             {Object.entries(CONVERSATION_STATUS_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}

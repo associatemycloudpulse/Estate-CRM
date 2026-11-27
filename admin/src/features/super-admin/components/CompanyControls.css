@@ -1,0 +1,133 @@
+/* Super Admin company controls: section cards in two columns, modules as tiles and a save bar that stays in reach. */
+.crm-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--crm-space-4);
+  align-items: stretch;
+}
+
+.crm-controls > * {
+  min-width: 0;
+}
+
+.crm-controls__wide {
+  grid-column: 1 / -1;
+}
+
+.crm-control fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.crm-control__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--crm-space-3);
+  margin-bottom: var(--crm-space-4);
+  padding-bottom: var(--crm-space-3);
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-control__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--crm-radius-lg);
+  background: var(--crm-accent-bg);
+  color: var(--crm-accent-text);
+  font-size: 1.15rem;
+}
+
+.crm-control__titles {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.crm-control__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.crm-control__note {
+  margin: 0.15rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-control__aside {
+  flex: none;
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
+  background: var(--crm-surface-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.crm-controls__modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--crm-space-3);
+}
+
+/* A switch in its own tile; tinted while it is on. */
+.crm-controls__module {
+  padding: var(--crm-space-1) var(--crm-space-3);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+}
+
+.crm-controls__module.is-on {
+  border-color: var(--crm-accent-border);
+  background: var(--crm-accent-bg);
+}
+
+.crm-controls__module .form-check.form-switch {
+  gap: var(--crm-space-3);
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.crm-controls__save {
+  position: sticky;
+  bottom: var(--crm-space-3);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+  padding: var(--crm-space-3) var(--crm-space-4);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-lg);
+  background: var(--crm-surface);
+  box-shadow: var(--crm-shadow-md);
+}
+
+.crm-controls__state {
+  font-size: 0.875rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-controls__state.is-dirty {
+  color: var(--crm-warning-text);
+  font-weight: 700;
+}
+
+.crm-controls__save .btn {
+  margin-left: auto;
+  padding: 0.5rem 1.5rem;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 991.98px) {
+  .crm-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

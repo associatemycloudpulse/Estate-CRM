@@ -2,6 +2,7 @@ import { forwardRef } from 'react';
 import Dropdown from 'react-bootstrap/Dropdown';
 import { BoxArrowRight, ChevronDown, Moon, Person, Sun } from 'react-bootstrap-icons';
 import { Link } from 'react-router-dom';
+import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { ROUTES } from '@/constants/routePaths';
 import { UserAvatar } from '@/features/auth/components/UserAvatar';
 import { logout } from '@/lib/auth/session';
@@ -91,7 +92,7 @@ export function UserMenu() {
         role={role}
         aria-label={`Account menu for ${name}`}
       />
-      <Dropdown.Menu className="crm-user-menu__menu" popperConfig={{ strategy: 'fixed' }}>
+      <FloatingMenu className="crm-user-menu__menu">
         <div className="crm-user-menu__summary">
           <UserAvatar user={user} size="2.5rem" />
           <div className="crm-user-menu__summary-text">
@@ -110,7 +111,7 @@ export function UserMenu() {
             Logout
           </Dropdown.Item>
         </div>
-      </Dropdown.Menu>
+      </FloatingMenu>
     </Dropdown>
   );
 }

@@ -1,5 +1,6 @@
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
+import { DatePicker } from '@/components/forms/DatePicker';
 import { Calendar3 } from 'react-bootstrap-icons';
 import { Button } from '@/components/ui';
 import { PERIOD_TABS } from '@/features/dashboard/dashboardFormat';
@@ -44,15 +45,14 @@ export function DashboardFilters({ filters, agents, teams, sources, updatedAt, c
           </div>
           {filters.period === 'custom' ? (
             <div className="crm-dash-filters__dates">
-              <Form.Control
-                type="date"
+              <DatePicker
                 aria-label="From date"
                 value={filters.from}
                 max={filters.to && filters.to < today ? filters.to : today}
-                onChange={select('from')}
+                onChange={(from) => onChange({ from })}
               />
               <span aria-hidden="true">–</span>
-              <Form.Control type="date" aria-label="To date" value={filters.to} min={filters.from || undefined} max={today} onChange={select('to')} />
+              <DatePicker aria-label="To date" value={filters.to} min={filters.from || undefined} max={today} onChange={(to) => onChange({ to })} />
               {customProblem ? (
                 <span className="crm-danger crm-small" role="status">
                   {customProblem}

@@ -1,7 +1,8 @@
 import Form from 'react-bootstrap/Form';
+import { DatePicker } from '@/components/forms/DatePicker';
 import { FormField } from '@/components/ui';
 import { AssigneeSelect } from '@/features/follow-ups/components/AssigneeSelect';
-import { FOLLOW_UP_PRIORITIES, FOLLOW_UP_TYPES, REMINDER_OPTIONS, isBefore, todayInput } from '@/features/follow-ups/followUpFormat';
+import { FOLLOW_UP_PRIORITIES, FOLLOW_UP_TYPES, REMINDER_OPTIONS, todayInput } from '@/features/follow-ups/followUpFormat';
 import { offered } from '@/features/settings/crmOptions';
 import './FollowUpForms.css';
 
@@ -45,7 +46,7 @@ export function FollowUpFields({ values, errors = {}, set, leadId, current }) {
       <div className="crm-form-grid">
         <div className="crm-span-6">
           <FormField label="Due date" required error={errors.dueAt} className="crm-form-field--flush">
-            <Form.Control type="date" value={values.date} min={todayInput()} onChange={(e) => !isBefore(e.target.value, todayInput()) && set('date')(e)} />
+            <DatePicker value={values.date} min={todayInput()} onChange={(date) => set('date')({ target: { value: date } })} />
           </FormField>
         </div>
         <div className="crm-span-6">

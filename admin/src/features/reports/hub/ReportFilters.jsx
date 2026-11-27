@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Form from 'react-bootstrap/Form';
+import { DatePicker } from '@/components/forms/DatePicker';
 import { Button } from '@/components/ui';
 import { isoDay } from '@/features/reports/components/RangeFilter';
 
@@ -77,11 +78,11 @@ export function ReportFilters({ value, onChange, agents, teams, projects, source
           <div className="rh-dates">
             <Form.Group className="rh-field">
               <Form.Label className="crm-small crm-mb-1">From</Form.Label>
-              <Form.Control size="sm" type="date" aria-label="From date" value={value.from} max={value.to && value.to < today ? value.to : today} onChange={(e) => set({ from: e.target.value })} />
+              <DatePicker size="sm" aria-label="From date" value={value.from} max={value.to && value.to < today ? value.to : today} onChange={(from) => set({ from })} />
             </Form.Group>
             <Form.Group className="rh-field">
               <Form.Label className="crm-small crm-mb-1">To</Form.Label>
-              <Form.Control size="sm" type="date" aria-label="To date" value={value.to} min={value.from || undefined} max={today} onChange={(e) => set({ to: e.target.value })} />
+              <DatePicker size="sm" aria-label="To date" value={value.to} min={value.from || undefined} max={today} onChange={(to) => set({ to })} />
             </Form.Group>
           </div>
         ) : null}

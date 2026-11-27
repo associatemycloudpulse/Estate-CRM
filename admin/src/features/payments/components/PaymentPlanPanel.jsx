@@ -1,9 +1,8 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 
 /** One random key per payment dialog; the server records a given key at most once. */
 const newKey = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `k-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 import { ProjectDocuments } from '@/features/media/components/ProjectDocuments';
-import Table from 'react-bootstrap/Table';
 import { PlusLg } from 'react-bootstrap-icons';
 import { ReasonModal } from '@/components/forms/ReasonModal';
 import { Button, EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from '@/components/ui';
@@ -14,12 +13,13 @@ import { useAddTransaction, useUpdateInstalment, useVoidTransaction, useWaiveIns
 import { downloadFile } from '@/lib/api/download';
 import { formatDate } from '@/lib/utils/format';
 import { formatMoney } from '@/lib/utils/money';
+import './PaymentPlanPanel.css';
 
 /**
  * The instalment plan of one booking: add lines, record payments and refunds, void mistakes, waive balances.
  * `active` is false for cancelled / expired bookings (no new plan lines or payments, refunds still allowed).
  */
-export function PaymentPlanPanel({ booking, currency = 'INR', canRecord, canApprove, canDownload = false, onMessage }) {
+export function PaymentPlanPanel({ title, booking, currency = 'INR', canRecord, canApprove, canDownload = false, onMessage }) {
   const plan = useBookingPayments(booking.id);
   const addInstalment = useAddInstalment();
   const update = useUpdateInstalment();
@@ -50,115 +50,120 @@ export function PaymentPlanPanel({ booking, currency = 'INR', canRecord, canAppr
   else if (plan.isError) body = <ErrorState compact onRetry={() => plan.refetch()} />;
   else if (!items.length) body = <EmptyState compact title="No payment plan yet" description="Add the instalments the buyer will pay." />;
   else {
+    const paidTotal = items.reduce((s, i) => s + i.paidMinor - i.refundedMinor, 0);
+    const paidPercent = planned > 0 ? Math.min(Math.round((Math.max(paidTotal, 0) / planned) * 100), 100) : 0;
     body = (
-      <div className="table-responsive">
-        <Table className="crm-table">
-          <thead>
-            <tr>
-              <th scope="col">#</th>
-              <th scope="col">Instalment</th>
-              <th scope="col">Due</th>
-              <th scope="col" className="crm-end">Amount</th>
-              <th scope="col" className="crm-end">Paid</th>
-              <th scope="col">Status</th>
-              <th scope="col" className="crm-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((i) => {
-              const live = i.transactions.filter((t) => !t.voided);
-              const net = i.paidMinor - i.refundedMinor;
-              return (
-                <Fragment key={i.id}>
-                  <tr>
-                    <td>{i.sequence}</td>
-                    <td>
-                      <div className="crm-strong">{i.title}</div>
-                      {i.waived ? <div className="crm-small crm-muted">Waived: {i.waived.reason}</div> : null}
-                    </td>
-                    <td>{formatDate(i.dueDate).split(',')[0]}</td>
-                    <td className="crm-end">{formatMoney(i.amountMinor, currency)}</td>
-                    <td className="crm-end">{formatMoney(net, currency)}</td>
-                    <td>
-                      <StatusBadge domain="payment" value={i.status} size="sm" />
-                    </td>
-                    <td className="crm-end">
-                      <div className="crm-cluster crm-cluster--inline crm-cluster--end crm-cluster--tight">
-                        {i.transactions.length ? (
-                          <Button size="sm" variant="link" aria-expanded={open.has(i.id)} onClick={() => toggle(i.id)}>
-                            {open.has(i.id) ? 'Hide' : `Receipts (${live.length})`}
-                          </Button>
-                        ) : null}
-                        {canRecord && active && !i.waived && i.balanceMinor > 0 ? (
-                          <Button size="sm" variant="primary" onClick={() => setDialog({ kind: 'pay', instalment: i, key: newKey() })}>
-                            Record payment
-                          </Button>
-                        ) : null}
-                        {canApprove && net > 0 ? (
-                          <Button size="sm" onClick={() => setDialog({ kind: 'refund', instalment: i, key: newKey() })}>
-                            Refund
-                          </Button>
-                        ) : null}
-                        {canRecord && active && !i.transactions.length ? (
-                          <Button size="sm" onClick={() => setDialog({ kind: 'edit', instalment: i })}>
-                            Edit
-                          </Button>
-                        ) : null}
-                        {canApprove && active && !i.waived && i.balanceMinor > 0 ? (
-                          <Button size="sm" variant="danger-outline" onClick={() => setDialog({ kind: 'waive', instalment: i })}>
-                            Waive
-                          </Button>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-                  {open.has(i.id) ? (
-                    <tr>
-                      <td colSpan={7} className="crm-surface-muted">
-                        <ul className="crm-list crm-stack crm-stack--tight crm-small">
-                          {i.transactions.map((t) => (
-                            <li key={t.id} className={`crm-cluster crm-cluster--between ${t.voided ? 'crm-strike crm-muted' : ''}`}>
-                              <span>
-                                <strong>{t.receiptNo}</strong> · {t.kind === 'refund' ? 'Refund' : 'Payment'} {formatMoney(t.amountMinor, currency)} · {modeLabel(t.mode)}
-                                {t.referenceNo ? ` (${t.referenceNo})` : ''} · {formatDate(t.paidAt).split(',')[0]}
-                                {t.voided ? ` · Voided: ${t.voidReason}` : ''}
-                              </span>
-                              <span className="crm-cluster crm-cluster--nowrap crm-cluster--wide">
-                                {canDownload ? (
-                                  <Button size="sm" variant="link" className="crm-btn-bare" onClick={() => downloadReceipt(i, t)} aria-label={`Download receipt ${t.receiptNo}`}>
-                                    Receipt
-                                  </Button>
-                                ) : null}
-                                {canApprove && !t.voided ? (
-                                  <Button size="sm" variant="link" className="crm-btn-bare" onClick={() => setDialog({ kind: 'void', instalment: i, transaction: t })}>
-                                    Void
-                                  </Button>
-                                ) : null}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                        <ProjectDocuments projectId={i.id} kind="receipt_proof" owner="payments" canManage={canRecord && active} readOnly={!active} />
-                      </td>
-                    </tr>
+      <>
+        <div className="crm-plan-summary">
+          <span>
+            <strong>{formatMoney(paidTotal, currency)}</strong> paid of {formatMoney(planned, currency)} planned
+          </span>
+          <span>{paidPercent}%</span>
+          <div className="crm-plan-summary__bar" aria-hidden="true">
+            <span style={{ width: `${paidPercent}%` }} />
+          </div>
+        </div>
+        <ol className="crm-plan-list" aria-label="Instalments">
+          {items.map((i) => {
+            const live = i.transactions.filter((t) => !t.voided);
+            const net = i.paidMinor - i.refundedMinor;
+            return (
+              <li key={i.id} className="crm-plan-item">
+                <div className="crm-plan-item__top">
+                  <span className="crm-plan-item__no" aria-hidden="true">{i.sequence}</span>
+                  <div className="crm-plan-item__what">
+                    <span className="crm-strong">{i.title}</span>
+                    <span className="crm-small crm-muted">Due {formatDate(i.dueDate).split(',')[0]}</span>
+                    {i.waived ? <span className="crm-small crm-muted">Waived: {i.waived.reason}</span> : null}
+                  </div>
+                  <StatusBadge domain="payment" value={i.status} size="sm" />
+                  <dl className="crm-plan-item__money">
+                    <div>
+                      <dt>Amount</dt>
+                      <dd>{formatMoney(i.amountMinor, currency)}</dd>
+                    </div>
+                    <div>
+                      <dt>Paid</dt>
+                      <dd>{formatMoney(net, currency)}</dd>
+                    </div>
+                  </dl>
+                </div>
+                <div className="crm-plan-actions">
+                  {i.transactions.length ? (
+                    <Button size="sm" variant="link" aria-expanded={open.has(i.id)} onClick={() => toggle(i.id)}>
+                      {open.has(i.id) ? 'Hide' : `Receipts (${live.length})`}
+                    </Button>
                   ) : null}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </Table>
-      </div>
+                  {canRecord && active && !i.waived && i.balanceMinor > 0 ? (
+                    <Button variant="primary" onClick={() => setDialog({ kind: 'pay', instalment: i, key: newKey() })}>
+                      Record payment
+                    </Button>
+                  ) : null}
+                  {canApprove && net > 0 ? (
+                    <Button onClick={() => setDialog({ kind: 'refund', instalment: i, key: newKey() })}>
+                      Refund
+                    </Button>
+                  ) : null}
+                  {canRecord && active && !i.transactions.length ? (
+                    <Button onClick={() => setDialog({ kind: 'edit', instalment: i })}>
+                      Edit
+                    </Button>
+                  ) : null}
+                  {canApprove && active && !i.waived && i.balanceMinor > 0 ? (
+                    <Button variant="danger-outline" onClick={() => setDialog({ kind: 'waive', instalment: i })}>
+                      Waive
+                    </Button>
+                  ) : null}
+                </div>
+                {open.has(i.id) ? (
+                  <div className="crm-plan-item__receipts">
+                    <ul className="crm-list crm-stack crm-stack--tight crm-small">
+                      {i.transactions.map((t) => (
+                        <li key={t.id} className={`crm-cluster crm-cluster--between ${t.voided ? 'crm-strike crm-muted' : ''}`}>
+                          <span>
+                            <strong>{t.receiptNo}</strong> · {t.kind === 'refund' ? 'Refund' : 'Payment'} {formatMoney(t.amountMinor, currency)} · {modeLabel(t.mode)}
+                            {t.referenceNo ? ` (${t.referenceNo})` : ''} · {formatDate(t.paidAt).split(',')[0]}
+                            {t.voided ? ` · Voided: ${t.voidReason}` : ''}
+                          </span>
+                          <span className="crm-cluster crm-cluster--nowrap crm-cluster--wide">
+                            {canDownload ? (
+                              <Button size="sm" variant="link" className="crm-btn-bare" onClick={() => downloadReceipt(i, t)} aria-label={`Download receipt ${t.receiptNo}`}>
+                                Receipt
+                              </Button>
+                            ) : null}
+                            {canApprove && !t.voided ? (
+                              <Button size="sm" variant="link" className="crm-btn-bare" onClick={() => setDialog({ kind: 'void', instalment: i, transaction: t })}>
+                                Void
+                              </Button>
+                            ) : null}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <ProjectDocuments projectId={i.id} kind="receipt_proof" owner="payments" canManage={canRecord && active} readOnly={!active} />
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ol>
+      </>
     );
   }
 
   return (
     <div className="crm-stack">
-      {canRecord && active ? (
-        <div>
-          <Button size="sm" icon={<PlusLg />} onClick={() => setDialog({ kind: 'add' })} disabled={remaining <= 0}>
-            Add instalment
-          </Button>
-          {remaining <= 0 && items.length ? <span className="crm-ms-2 crm-small crm-muted">The plan already covers the agreed price.</span> : null}
+      {title || (canRecord && active) ? (
+        <div className="crm-plan-head">
+          {title ? <h2 className="crm-card-title">{title}</h2> : null}
+          {canRecord && active ? (
+            <div className="crm-plan-head__add">
+              {remaining <= 0 && items.length ? <span className="crm-small crm-muted">The plan already covers the agreed price.</span> : null}
+              <Button variant="primary" icon={<PlusLg />} onClick={() => setDialog({ kind: 'add' })} disabled={remaining <= 0}>
+                Add instalment
+              </Button>
+            </div>
+          ) : null}
         </div>
       ) : null}
       {body}
@@ -191,6 +196,7 @@ export function PaymentPlanPanel({ booking, currency = 'INR', canRecord, canAppr
       {dialog?.kind === 'pay' || dialog?.kind === 'refund' ? (
         <TransactionModal
           instalment={dialog.instalment}
+          bookingDate={booking.bookingDate}
           kind={dialog.kind === 'refund' ? 'refund' : 'payment'}
           currency={currency}
           onClose={close}

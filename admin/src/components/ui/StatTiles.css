@@ -1,0 +1,92 @@
+/* Headline figure tiles. This file is their only style: edit it once and every page changes. */
+.crm-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--crm-space-3);
+  margin: 0;
+}
+
+.crm-tiles__tile {
+  --tile-color: var(--crm-accent-text);
+  --tile-soft: var(--crm-accent-bg);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: var(--crm-space-4);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-lg);
+  background: var(--crm-surface);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.crm-tiles__tile:hover {
+  transform: translateY(-4px);
+  border-color: var(--tile-color);
+  box-shadow: var(--crm-shadow-lg);
+}
+
+.crm-tiles__tile--good {
+  --tile-color: var(--crm-success-text);
+  --tile-soft: var(--crm-success-bg);
+}
+
+.crm-tiles__tile--bad {
+  --tile-color: var(--crm-danger-text);
+  --tile-soft: var(--crm-danger-bg);
+}
+
+.crm-tiles__tile--warn {
+  --tile-color: var(--crm-warning-text);
+  --tile-soft: var(--crm-warning-bg);
+}
+
+.crm-tiles__tile dt {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-text-muted);
+}
+
+.crm-tiles__tile dd {
+  margin: 0;
+}
+
+.crm-tiles__value {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: var(--tile-color);
+}
+
+.crm-tiles__hint {
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+/* The icon sits in the top right corner; the text keeps clear of it. */
+.crm-tiles__tile:has(.crm-tiles__icon) {
+  padding-right: calc(var(--crm-space-4) + 2.75rem);
+}
+
+.crm-tiles__icon {
+  position: absolute;
+  top: var(--crm-space-3);
+  right: var(--crm-space-3);
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--crm-radius-md);
+  background: var(--tile-soft);
+  color: var(--tile-color);
+  font-size: 1.05rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crm-tiles__tile:hover {
+    transform: none;
+  }
+}

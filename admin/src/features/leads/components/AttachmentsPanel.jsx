@@ -11,7 +11,7 @@ export const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.txt,.csv';
 export const MAX_BYTES = 10 * 1024 * 1024;
 
 /** Lead documents: upload (checked client-side too), authenticated download, remove. */
-export function AttachmentsPanel({ leadId, canUpload, canAssign, readOnly = false }) {
+export function AttachmentsPanel({ leadId, canUpload, canAssign, canDelete = false, readOnly = false }) {
   const files = useLeadAttachments(leadId);
   const upload = useUploadAttachment();
   const remove = useDeleteAttachment();
@@ -89,7 +89,7 @@ export function AttachmentsPanel({ leadId, canUpload, canAssign, readOnly = fals
               <Button size="sm" onClick={() => handleDownload(f)} loading={busyId === f.id} aria-label={`Download ${f.name}`}>
                 Download
               </Button>
-              {canUpload && !readOnly && (f.isMine || canAssign) ? (
+              {canDelete && !readOnly && (f.isMine || canAssign) ? (
                 <Button size="sm" variant="danger-outline" onClick={() => handleRemove(f)} aria-label={`Remove ${f.name}`}>
                   Remove
                 </Button>

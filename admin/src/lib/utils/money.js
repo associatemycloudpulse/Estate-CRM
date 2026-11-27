@@ -11,13 +11,24 @@ export function fromMinor(minor) {
   return minor == null ? '' : String(minor / 100);
 }
 
+/**
+ * How money is shown everywhere: short, as ₹ 25 K, ₹ 75 L, ₹ 1.04 Cr. Change it here and every screen follows.
+ */
 export function formatMoney(minor, currency = 'INR') {
+  return compactMoney(minor, currency);
+}
+
+/**
+ * Every rupee, e.g. ₹12,34,567. Only for hover text and for limits a person must type against ("only ... is still due"),
+ * where a rounded figure would mislead.
+ */
+export function exactMoney(minor, currency = 'INR') {
   if (minor == null) return '—';
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency, maximumFractionDigits: 0 }).format(minor / 100);
 }
 
 /**
- * Short money for dense tables: ₹ 1.04 Cr, ₹ 75 L, ₹ 25 K.
+ * Short money: ₹ 1.04 Cr, ₹ 75 L, ₹ 25 K.
  * Other currencies use the browser's compact notation.
  */
 export function compactMoney(minor, currency = 'INR') {
@@ -32,6 +43,12 @@ export function compactMoney(minor, currency = 'INR') {
     return `₹ ${Math.round(major).toLocaleString('en-IN')}`;
   }
   return new Intl.NumberFormat('en', { style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1 }).format(major);
+}
+
+/** What a typed amount reads as (₹ 75 L, ₹ 1.2 Cr), or null while the box is empty or not yet a positive number. */
+export function amountPreview(value, currency = 'INR') {
+  const minor = toMinor(value);
+  return minor != null && minor > 0 ? compactMoney(minor, currency) : null;
 }
 
 /** True for a positive, finite amount typed in whole currency units. */

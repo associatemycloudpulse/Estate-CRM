@@ -1,8 +1,9 @@
 import Card from 'react-bootstrap/Card';
 import { ProjectDocuments } from '@/features/media/components/ProjectDocuments';
 import { Link, useParams } from 'react-router-dom';
+import { Buildings, CalendarEvent, GeoAlt, Person } from 'react-bootstrap-icons';
 import { Button, ErrorState, LoadingSkeleton, NoticeBanner, PageHeader, StatusBadge } from '@/components/ui';
-import { ROUTES, leadDetailPath, projectDetailPath, propertyDetailPath } from '@/constants/routePaths';
+import { leadDetailPath, projectDetailPath, propertyDetailPath } from '@/constants/routePaths';
 import { useUserOptions } from '@/features/leads/hooks/useLeads';
 import { useVisitDialogs } from '@/features/site-visits/components/useVisitDialogs';
 import { useVisit, useVisitHistory } from '@/features/site-visits/hooks/useSiteVisits';
@@ -13,12 +14,25 @@ import { formatDate } from '@/lib/utils/format';
 import { useAuthStore } from '@/store/auth.store';
 import './SiteVisitDetailPage.css';
 
+/** One label and value. Side by side in a plain list, stacked inside a Visit card group (see the CSS). */
 function Field({ label, children }) {
   return (
     <div className="crm-field-row">
       <dt className="crm-small crm-muted crm-normal">{label}</dt>
       <dd className="crm-flush crm-visit-value">{children || '—'}</dd>
     </div>
+  );
+}
+
+/** A titled block of related facts inside the Visit card. */
+function Group({ icon: Icon, title, children }) {
+  return (
+    <section className="crm-visit-group">
+      <h3 className="crm-visit-group__title">
+        <Icon aria-hidden /> {title}
+      </h3>
+      <dl className="crm-visit-group__list">{children}</dl>
+    </section>
   );
 }
 
@@ -65,11 +79,6 @@ export function SiteVisitDetailPage() {
         title={notFound ? 'Visit not found' : undefined}
         description={notFound ? 'This visit does not exist or you do not have access to it.' : undefined}
         onRetry={notFound ? undefined : () => visit.refetch()}
-        action={
-          <Button as={Link} to={ROUTES.siteVisits}>
-            Back to site visits
-          </Button>
-        }
       />
     );
   }
@@ -87,22 +96,23 @@ export function SiteVisitDetailPage() {
         titleExtra={<StatusBadge domain="siteVisit" value={v.status} />}
         actions={
           <>
-            <Button as={Link} to={ROUTES.siteVisits}>
-              Back
-            </Button>
-            {canManage ? (
-              <Button onClick={() => open('edit', v)}>Edit details</Button>
-            ) : null}
+            {/* Stepping back sits apart on the left; the main step is last, at the right edge. */}
             {canManage && active ? (
               <>
+                <Button variant="danger-outline" onClick={() => open('cancel', v)}>
+                  Cancel
+                </Button>
+                {started ? <Button onClick={() => open('no-show', v)}>No-show</Button> : null}
+                <span className="crm-visit-actions__divider" aria-hidden />
+              </>
+            ) : null}
+            {canManage ? <Button onClick={() => open('edit', v)}>Edit details</Button> : null}
+            {canManage && active ? (
+              <>
+                <Button onClick={() => open('reschedule', v)}>Reschedule</Button>
                 {v.status === 'scheduled' ? <Button onClick={() => open('confirm', v)}>Confirm</Button> : null}
                 <Button variant="primary" onClick={() => open('complete', v)}>
                   Complete
-                </Button>
-                <Button onClick={() => open('reschedule', v)}>Reschedule</Button>
-                {started ? <Button onClick={() => open('no-show', v)}>No-show</Button> : null}
-                <Button variant="danger-outline" onClick={() => open('cancel', v)}>
-                  Cancel
                 </Button>
               </>
             ) : null}
@@ -124,35 +134,47 @@ export function SiteVisitDetailPage() {
 
       <div className="crm-grid crm-grid--lg">
         <div className="crm-col-lg-7 crm-stack crm-stack--lg">
-          <Card body>
-            <h2 className="crm-card-title crm-card-title--spaced">Visit</h2>
-            <dl className="crm-fields crm-flush">
-              <Field label="Lead / customer">
-                <Link to={leadDetailPath(v.leadId)}>{v.leadName}</Link>
-                {v.leadCode ? <div className="crm-small crm-muted">{v.leadCode}</div> : null}
-              </Field>
-              <Field label="Customer contact">
-                {v.contactName}
-                {v.contactPhone ? <div className="crm-small crm-muted">{v.contactPhone}</div> : null}
-              </Field>
-              <Field label="Project">
-                {v.projectId && can(permissions, 'project:view') ? <Link to={projectDetailPath(v.projectId)}>{v.projectName}</Link> : v.projectName}
-              </Field>
-              <Field label="Property / unit">
-                {v.propertyId && can(permissions, 'property:view') ? <Link to={propertyDetailPath(v.propertyId)}>{unit}</Link> : unit}
-              </Field>
-              <Field label="Date and time">
-                {formatDate(v.scheduledAt)}
-                <div className="crm-small crm-muted">{v.durationMinutes} minutes</div>
-              </Field>
-              <Field label="Meeting point">{v.meetingPoint}</Field>
-              <Field label="Assigned agent">{v.agentName}</Field>
-              <Field label="Purpose">{purposeLabel(v.purpose)}</Field>
-              <div className="crm-col-12">
-                <dt className="crm-small crm-muted crm-normal">Notes</dt>
-                <dd className="crm-flush crm-visit-value">{v.notes || '—'}</dd>
+          <Card body className="crm-stack">
+            <h2 className="crm-card-title">Visit</h2>
+            <div className="crm-visit-when">
+              <span className="crm-visit-when__icon" aria-hidden>
+                <CalendarEvent />
+              </span>
+              <div className="crm-min-0">
+                <div className="crm-small crm-muted">Date and time</div>
+                <div className="crm-visit-when__value">{formatDate(v.scheduledAt)}</div>
               </div>
-            </dl>
+              <span className="crm-visit-when__duration">{v.durationMinutes} minutes</span>
+            </div>
+            <div className="crm-visit-groups">
+              <Group icon={Person} title="Customer">
+                <Field label="Lead / customer">
+                  <Link to={leadDetailPath(v.leadId)}>{v.leadName}</Link>
+                  {v.leadCode ? <div className="crm-small crm-muted">{v.leadCode}</div> : null}
+                </Field>
+                <Field label="Customer contact">
+                  {v.contactName}
+                  {v.contactPhone ? <div className="crm-small crm-muted">{v.contactPhone}</div> : null}
+                </Field>
+              </Group>
+              <Group icon={Buildings} title="Property">
+                <Field label="Project">
+                  {v.projectId && can(permissions, 'project:view') ? <Link to={projectDetailPath(v.projectId)}>{v.projectName}</Link> : v.projectName}
+                </Field>
+                <Field label="Property / unit">
+                  {v.propertyId && can(permissions, 'property:view') ? <Link to={propertyDetailPath(v.propertyId)}>{unit}</Link> : unit}
+                </Field>
+              </Group>
+              <Group icon={GeoAlt} title="Arrangement">
+                <Field label="Meeting point">{v.meetingPoint}</Field>
+                <Field label="Assigned agent">{v.agentName}</Field>
+                <Field label="Purpose">{purposeLabel(v.purpose)}</Field>
+              </Group>
+            </div>
+            <div className="crm-visit-notes">
+              <div className="crm-small crm-muted">Notes</div>
+              <div className="crm-visit-value">{v.notes || '—'}</div>
+            </div>
           </Card>
 
           {v.status === 'completed' ? (

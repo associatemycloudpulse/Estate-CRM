@@ -37,3 +37,32 @@
   gap: 0.25rem;
   padding: 0.4rem;
 }
+
+/* Where photos are dropped or chosen. */
+.crm-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--crm-space-2);
+  padding: var(--crm-space-5) var(--crm-space-4);
+  border: 2px dashed var(--crm-border-strong);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-surface-muted);
+  text-align: center;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.crm-dropzone.is-dragging {
+  border-color: var(--crm-accent);
+  background: var(--crm-accent-bg);
+}
+
+.crm-dropzone__icon {
+  font-size: 1.75rem;
+  color: var(--crm-accent-text);
+}
+
+.crm-dropzone__text {
+  display: flex;
+  flex-direction: column;
+}

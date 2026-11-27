@@ -225,9 +225,9 @@ describe('Payments pages (Part 12)', () => {
     paymentsApi.summary.mockResolvedValue({ data: { overdue: { count: 2, amountMinor: 80_000_000 }, dueNext30Days: { count: 3, amountMinor: 150_000_000 }, collectedLast30DaysMinor: 400_000_000 } });
     paymentsApi.list.mockResolvedValue({ data: [overdue], meta: pagedMeta(1) });
     renderWithProviders(<PaymentsPage />);
-    expect(await screen.findByText('₹8,00,000')).toBeInTheDocument();
+    expect(await screen.findByText('₹ 8 L')).toBeInTheDocument();
     expect(screen.getByText('2 instalment(s) past due')).toBeInTheDocument();
-    expect(screen.getByText('₹40,00,000')).toBeInTheDocument();
+    expect(screen.getByText('₹ 40 L')).toBeInTheDocument();
     expect((await screen.findAllByText('On agreement')).length).toBeGreaterThan(0);
     expect(paymentsApi.list).toHaveBeenCalledWith(expect.objectContaining({ status: 'overdue', limit: 8 }));
     expect(paymentsApi.list).toHaveBeenCalledWith(expect.objectContaining({ status: 'pending', limit: 8 }));

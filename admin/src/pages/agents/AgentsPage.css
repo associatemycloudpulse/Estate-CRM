@@ -43,3 +43,15 @@
   white-space: nowrap;
   min-width: 9rem;
 }
+
+/* Phones: the shared card layout takes over, so the column widths step aside. */
+@media (max-width: 575.98px) {
+  .crm-agents-table {
+    min-width: 0;
+  }
+
+  .table-responsive > .crm-agents-table > tbody > tr > td {
+    min-width: 0;
+    white-space: normal;
+  }
+}

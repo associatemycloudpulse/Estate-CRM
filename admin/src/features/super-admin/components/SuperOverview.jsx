@@ -1,10 +1,10 @@
 import Card from 'react-bootstrap/Card';
 import { PersonCheck, PersonLock, ShieldLock, ToggleOff, People } from 'react-bootstrap-icons';
 import { Link } from 'react-router-dom';
-import { EmptyState, ErrorState, LoadingSkeleton, StatCard } from '@/components/ui';
+import { EmptyState, ErrorState, LoadingSkeleton, StackedWhen, StatCard } from '@/components/ui';
 import { ROUTES } from '@/constants/routePaths';
 import { useSuperOverview } from '@/features/super-admin/hooks/useSuperAdmin';
-import { formatDate } from '@/lib/utils/format';
+import './SuperOverview.css';
 
 /** Account counts, seat usage, how much is restricted, and the latest Super Admin actions. */
 export function SuperOverview() {
@@ -26,20 +26,23 @@ export function SuperOverview() {
 
       <div className="crm-grid crm-grid--lg">
         <div className="crm-col-lg-5">
-          <Card body className="crm-no-hover">
-            <h2 className="crm-card-title crm-card-title--spaced">{company.name}</h2>
+          <Card body className="crm-no-hover crm-so__card">
+            <div className="crm-panel__head">
+              <h2 className="crm-card-title">{company.name}</h2>
+              <span className="crm-muted crm-small">Accounts by role</span>
+            </div>
             <ul className="crm-feed" aria-label="Accounts by role">
               {byRole.map((r) => (
                 <li key={r.key} className="crm-feed__row">
                   <span className="crm-feed__title">{r.name}</span>
-                  <span className="crm-num">{r.count}</span>
+                  <span className="crm-so__count">{r.count}</span>
                 </li>
               ))}
             </ul>
           </Card>
         </div>
         <div className="crm-col-lg-7">
-          <Card body className="crm-no-hover">
+          <Card body className="crm-no-hover crm-so__card">
             <div className="crm-panel__head">
               <h2 className="crm-card-title">Recent Super Admin actions</h2>
               <Link to={ROUTES.auditLogs} className="crm-link crm-panel__link">
@@ -49,14 +52,16 @@ export function SuperOverview() {
             {recentActions.length === 0 ? (
               <EmptyState compact title="No Super Admin actions yet" description="Restrictions, lifted restrictions and company control changes appear here." />
             ) : (
-              <ul className="crm-feed" aria-label="Recent Super Admin actions">
+              <ul className="crm-feed crm-so__actions" aria-label="Recent Super Admin actions">
                 {recentActions.map((a) => (
                   <li key={a.id} className="crm-feed__row">
                     <div className="crm-feed__main">
                       <span className="crm-feed__title">{a.summary}</span>
                       <span className="crm-feed__sub">{a.actorName ?? 'System'}</span>
                     </div>
-                    <div className="crm-feed__side">{formatDate(a.createdAt)}</div>
+                    <div className="crm-feed__side crm-so__when">
+                      <StackedWhen value={a.createdAt} />
+                    </div>
                   </li>
                 ))}
               </ul>

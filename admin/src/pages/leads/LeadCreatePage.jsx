@@ -1,6 +1,6 @@
 ﻿import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, LoadingSkeleton, PageHeader } from '@/components/ui';
+import { ErrorState, LoadingSkeleton, PageHeader } from '@/components/ui';
 import { ROUTES, leadDetailPath } from '@/constants/routePaths';
 import { LeadForm, leadPayload } from '@/features/leads/components/LeadForm';
 import { leadsApi } from '@/features/leads/api/leads.api';
@@ -65,11 +65,6 @@ export function LeadCreatePage() {
       <PageHeader
         title="Create lead"
         subtitle="Add a new enquiry manually. It starts in the first pipeline stage, recorded under your name."
-        actions={
-          <Button as={Link} to={ROUTES.leads}>
-            Back to leads
-          </Button>
-        }
       />
       <LeadForm
         mode="create"

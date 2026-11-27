@@ -96,10 +96,10 @@ describe('CampaignEditorPage', () => {
     campaignsApi.start.mockResolvedValue({ data: campaign({ status: 'running' }) });
     renderWithProviders(inRoutes(<CampaignEditorPage />, '/communications/campaigns/new'), { route: '/communications/campaigns/new' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save and next' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Give the campaign a name');
     await userEvent.type(screen.getByLabelText(/Campaign name/), 'Diwali offer');
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save and next' }));
 
     // Audience: the live count, and what is left out
     expect(await screen.findByText('Will be messaged')).toBeInTheDocument();
@@ -108,18 +108,18 @@ describe('CampaignEditorPage', () => {
     await userEvent.click(screen.getByLabelText('Hot'));
     await userEvent.type(screen.getByLabelText(/City/), 'Pune, Mumbai');
     await waitFor(() => expect(campaignsApi.audiencePreview).toHaveBeenLastCalledWith({ channel: 'email', audience: { priorities: ['hot'], cities: ['Pune', 'Mumbai'] } }));
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save and next' }));
     expect(campaignsApi.create).toHaveBeenCalledWith(expect.objectContaining({ name: 'Diwali offer', channel: 'email' }));
 
     // Message: needs a subject and a body
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save and next' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Add a subject');
     await userEvent.click(screen.getByLabelText(/Subject/));
     await userEvent.paste('Festival offer for {{firstName}}');
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save and next' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Write the email');
     await userEvent.type(screen.getByLabelText(/^Message/), 'Hello from us');
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save and next' }));
     await waitFor(() => expect(campaignsApi.update).toHaveBeenLastCalledWith('c1', expect.objectContaining({ subject: 'Festival offer for {{firstName}}', bodyText: 'Hello from us', editor: 'text', audience: { priorities: ['hot'], cities: ['Pune', 'Mumbai'] } })));
 
     // Review: preview with the unsubscribe footer, then start
@@ -137,7 +137,7 @@ describe('CampaignEditorPage', () => {
     campaignsApi.schedule.mockRejectedValue(Object.assign(new Error('Email is not connected.'), { status: 409 }));
     renderWithProviders(inRoutes(<CampaignEditorPage />, '/communications/campaigns/:campaignId/edit'), { route: '/communications/campaigns/c1/edit' });
     await screen.findByLabelText(/Campaign name/);
-    for (let i = 0; i < 3; i += 1) await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    for (let i = 0; i < 3; i += 1) await userEvent.click(screen.getByRole('button', { name: 'Save and next' }));
     await screen.findByTitle('Email preview, desktop');
 
     await userEvent.type(screen.getByLabelText('Test email address'), 'me@example.com');
@@ -152,22 +152,34 @@ describe('CampaignEditorPage', () => {
     expect(screen.queryByTestId('where')).not.toBeInTheDocument(); // stayed on the page
   });
 
+  it('offers Save and next, Save draft and Cancel in that order, and goes back through a finished step', async () => {
+    campaignsApi.create.mockResolvedValue({ data: campaign() });
+    renderWithProviders(inRoutes(<CampaignEditorPage />, '/communications/campaigns/new'), { route: '/communications/campaigns/new' });
+    const names = screen.getAllByRole('button').map((b) => b.textContent);
+    expect(names.slice(-3)).toEqual(['Save and next', 'Save draft', 'Cancel']);
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/Campaign name/), 'Diwali offer');
+    await userEvent.click(screen.getByRole('button', { name: 'Save and next' }));
+    await userEvent.click(await screen.findByRole('button', { name: '1. Basics' }));
+    expect(screen.getByLabelText(/Campaign name/)).toHaveValue('Diwali offer');
+  });
+
   it('asks for an approved WhatsApp template for a WhatsApp campaign', async () => {
     communicationsApi.templates.mockResolvedValue({ data: [{ id: 't1', name: 'Visit reminder', channel: 'whatsapp', body: 'Hi {{firstName}}, see {{project}}', whatsappTemplateName: 'visit_reminder', language: 'en', approval: { status: 'approved' }, active: true }, { id: 't2', name: 'Plain', channel: 'whatsapp', body: 'x', whatsappTemplateName: null, active: true }] });
     campaignsApi.get.mockResolvedValue({ data: campaign({ channel: 'whatsapp', subject: null, bodyText: '' }) });
     campaignsApi.update.mockResolvedValue({ data: campaign() });
     renderWithProviders(inRoutes(<CampaignEditorPage />, '/communications/campaigns/:campaignId/edit'), { route: '/communications/campaigns/c1/edit' });
     await screen.findByLabelText(/Campaign name/);
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save and next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save and next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save and next' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Choose an approved WhatsApp template');
     const select = screen.getByLabelText(/WhatsApp template/);
     expect(within(select).queryByRole('option', { name: 'Plain' })).not.toBeInTheDocument(); // no approved template name
     await userEvent.selectOptions(select, 't1');
     expect(screen.getByText('Hi Riya, see Green Valley Residency')).toBeInTheDocument();
     expect(screen.getByText('Approved')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save and next' }));
     await waitFor(() => expect(campaignsApi.update).toHaveBeenLastCalledWith('c1', expect.objectContaining({ channel: 'whatsapp', templateId: 't1' })));
   });
 
@@ -250,6 +262,8 @@ describe('CampaignDetailPage', () => {
     campaignsApi.report.mockRejectedValue(Object.assign(new Error('x'), { status: 404 }));
     renderWithProviders(inRoutes(<CampaignDetailPage />, '/communications/campaigns/:campaignId'), { route: '/communications/campaigns/zzz' });
     expect(await screen.findByText('Campaign not found')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to campaigns' })).toHaveAttribute('href', '/communications/campaigns');
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 });
 
@@ -259,7 +273,7 @@ describe('CampaignEditorPage: sending capacity on the review step', () => {
     campaignsApi.update.mockResolvedValue({ data: campaign() });
     renderWithProviders(inRoutes(<CampaignEditorPage />, '/communications/campaigns/:campaignId/edit'), { route: '/communications/campaigns/c1/edit' });
     await screen.findByLabelText(/Campaign name/);
-    for (let i = 0; i < 3; i += 1) await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    for (let i = 0; i < 3; i += 1) await userEvent.click(screen.getByRole('button', { name: 'Save and next' }));
     return screen.findByLabelText('Sending capacity');
   };
   const cap = (over) => campaignsApi.capacity.mockResolvedValue({ data: { channel: 'email', connected: true, mode: 'live', ratePerMinute: 100, dailyLimit: 1000, remainingToday: 1000, domain: null, ...over } });

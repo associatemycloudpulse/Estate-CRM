@@ -17,7 +17,7 @@ export function FollowUpFormModal({ mode = 'create', followUp, lead, onClose, on
   const set = (key) => (event) => setValues((v) => ({ ...v, [key]: event.target.value }));
 
   async function handleSubmit() {
-    const found = validate(values, { mode, lead: picked });
+    const found = validate(values, { mode, followUp, lead: picked });
     setErrors(found);
     if (Object.keys(found).length) return;
     try {

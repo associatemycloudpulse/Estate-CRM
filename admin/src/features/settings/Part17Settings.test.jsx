@@ -16,7 +16,7 @@ vi.mock('@/features/settings/api/settings.api', () => ({
   settingsApi: {
     branches: vi.fn(), createBranch: vi.fn(), updateBranch: vi.fn(), deleteBranch: vi.fn(),
     crmOptions: vi.fn(), saveCrmOptions: vi.fn(), customFields: vi.fn(), saveCustomFields: vi.fn(),
-    platformLimits: vi.fn(), storageSummary: vi.fn(), files: vi.fn(), logoBlob: vi.fn(), uploadLogo: vi.fn(), removeLogo: vi.fn(),
+    platformLimits: vi.fn(), saveLimits: vi.fn(), storageSummary: vi.fn(), files: vi.fn(), logoBlob: vi.fn(), uploadLogo: vi.fn(), removeLogo: vi.fn(),
   },
 }));
 const { settingsApi } = await import('@/features/settings/api/settings.api');
@@ -132,6 +132,43 @@ describe('files and storage', () => {
     expect(screen.getByText(/of 100 MB/)).toBeInTheDocument();
     expect(screen.getByText(/S3-compatible bucket/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /aadhaar/i })).not.toBeInTheDocument();
+  });
+
+  const asRole = (roleKey) => {
+    settingsApi.storageSummary.mockResolvedValue({ data: { provider: 'local', usedBytes: 0, files: 0, deletedFileRetentionDays: 30 } });
+    settingsApi.platformLimits.mockResolvedValue({ data: { auditRetentionDays: null, maxFileMb: 5, storageQuotaMb: null, deletedFileRetentionDays: 30 } });
+    settingsApi.saveLimits.mockResolvedValue({ data: {} });
+    settingsApi.files.mockResolvedValue({ data: [], meta });
+    renderWithProviders(<FilesPanel />, { permissions: ['settings:view', 'settings:manage'], user: { id: 'u1', name: 'Asha', roleKey } });
+  };
+
+  it('lets the Admin change a limit, sending only what changed', async () => {
+    asRole('company_admin');
+    const box = await screen.findByLabelText(/largest single upload/i);
+    expect(screen.getByRole('button', { name: 'Save limits' })).toBeDisabled();
+    await userEvent.clear(box);
+    await userEvent.type(box, '10');
+    await userEvent.click(screen.getByRole('button', { name: 'Save limits' }));
+    await waitFor(() => expect(settingsApi.saveLimits).toHaveBeenCalled());
+    expect(settingsApi.saveLimits.mock.calls[0][0]).toEqual({ maxFileMb: 10 });
+  });
+
+  it('asks before an audit period that erases old entries', async () => {
+    asRole('company_admin');
+    await userEvent.type(await screen.findByLabelText(/keep the audit trail/i), '120');
+    await userEvent.click(screen.getByRole('button', { name: 'Save limits' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent(/erased permanently/i);
+    expect(settingsApi.saveLimits).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save limits' }));
+    await waitFor(() => expect(settingsApi.saveLimits).toHaveBeenCalled());
+    expect(settingsApi.saveLimits.mock.calls[0][0]).toEqual({ auditRetentionDays: 120 });
+  });
+
+  it('shows no limit boxes to other roles', async () => {
+    asRole('sales_manager');
+    expect(await screen.findByText('No files yet')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/largest single upload/i)).not.toBeInTheDocument();
   });
 });
 

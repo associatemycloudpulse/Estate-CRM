@@ -1,0 +1,99 @@
+/* Instalments across bookings: one card each, in the style of the booking page's payment plan. */
+.crm-due-list {
+  display: grid;
+  gap: var(--crm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  container-type: inline-size;
+}
+
+.crm-due {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--crm-space-3) var(--crm-space-4);
+  padding: var(--crm-space-3) var(--crm-space-4);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-lg);
+  background: var(--crm-surface);
+}
+
+.crm-due:hover {
+  border-color: var(--crm-accent-border);
+}
+
+.crm-due__icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--crm-accent-bg);
+  color: var(--crm-accent-text);
+  font-size: 1.1rem;
+}
+
+.crm-due[data-status='overdue'] .crm-due__icon {
+  background: var(--crm-danger-bg);
+  color: var(--crm-danger-text);
+}
+
+.crm-due[data-status='paid'] .crm-due__icon {
+  background: var(--crm-success-bg);
+  color: var(--crm-success-text);
+}
+
+.crm-due__booking {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.crm-due__facts {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--crm-space-3);
+  margin: 0;
+}
+
+.crm-due__facts dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-text-muted);
+}
+
+.crm-due__facts dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+.crm-due__late {
+  color: var(--crm-danger-text);
+}
+
+.crm-due__status {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+/* Wide: everything on one row, in even columns so the cards line up. */
+@container (min-width: 48rem) {
+  .crm-due {
+    grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 2.4fr) 8rem;
+  }
+
+  .crm-due__facts {
+    grid-column: 3;
+    grid-row: 1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .crm-due__status {
+    grid-column: 4;
+    justify-self: end;
+  }
+}

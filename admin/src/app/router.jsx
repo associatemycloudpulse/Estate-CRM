@@ -20,10 +20,12 @@ const LeadDetailPage = lazyPage(() => import('@/pages/leads/LeadDetailPage'), 'L
 const LeadImportPage = lazyPage(() => import('@/pages/leads/LeadImportPage'), 'LeadImportPage');
 const LeadPipelinePage = lazyPage(() => import('@/pages/leads/LeadPipelinePage'), 'LeadPipelinePage');
 const LeadAssignmentPage = lazyPage(() => import('@/pages/leads/LeadAssignmentPage'), 'LeadAssignmentPage');
+const LeadCampaignsPage = lazyPage(() => import('@/pages/leads/LeadCampaignsPage'), 'LeadCampaignsPage');
 const FollowUpDetailPage = lazyPage(() => import('@/pages/follow-ups/FollowUpDetailPage'), 'FollowUpDetailPage');
 const FollowUpFormPage = lazyPage(() => import('@/pages/follow-ups/FollowUpFormPage'), 'FollowUpFormPage');
 const FollowUpListPage = lazyPage(() => import('@/pages/follow-ups/FollowUpListPage'), 'FollowUpListPage');
 const FollowUpCalendarPage = lazyPage(() => import('@/pages/follow-ups/FollowUpCalendarPage'), 'FollowUpCalendarPage');
+const FollowUpBoardPage = lazyPage(() => import('@/pages/follow-ups/FollowUpBoardPage'), 'FollowUpBoardPage');
 const TemplatesPage = lazyPage(() => import('@/pages/communications/TemplatesPage'), 'TemplatesPage');
 const InboxPage = lazyPage(() => import('@/pages/communications/InboxPage'), 'InboxPage');
 const AutomationHistoryPage = lazyPage(() => import('@/pages/automation/AutomationHistoryPage'), 'AutomationHistoryPage');
@@ -106,6 +108,7 @@ export const router = createBrowserRouter([
           { path: ROUTES.leadImport, element: <ProtectedRoute permission="lead:import" leadEntry><LeadImportPage /></ProtectedRoute> },
           { path: ROUTES.leadPipeline, element: <ProtectedRoute permission="lead:view"><LeadPipelinePage /></ProtectedRoute> },
           { path: ROUTES.leadAssignment, element: <ProtectedRoute permission="lead:assign"><LeadAssignmentPage /></ProtectedRoute> },
+          { path: ROUTES.leadCampaigns, element: <ProtectedRoute permission="campaign:manage"><LeadCampaignsPage /></ProtectedRoute> },
           { path: ROUTES.leadDetail, element: <ProtectedRoute permission="lead:view"><LeadDetailPage /></ProtectedRoute> },
           // Follow-ups
           { path: ROUTES.followUps, element: <ProtectedRoute permission="followup:view"><FollowUpListPage bucket="all" /></ProtectedRoute> },
@@ -117,6 +120,7 @@ export const router = createBrowserRouter([
           { path: ROUTES.followUpsCancelled, element: <ProtectedRoute permission="followup:view"><FollowUpListPage bucket="cancelled" /></ProtectedRoute> },
           { path: ROUTES.followUpNew, element: <ProtectedRoute permission="followup:manage"><FollowUpFormPage mode="create" /></ProtectedRoute> },
           { path: ROUTES.followUpCalendar, element: <ProtectedRoute permission="followup:view"><FollowUpCalendarPage /></ProtectedRoute> },
+          { path: ROUTES.followUpBoard, element: <ProtectedRoute permission="followup:view"><FollowUpBoardPage /></ProtectedRoute> },
           { path: ROUTES.followUpEdit, element: <ProtectedRoute permission="followup:manage"><FollowUpFormPage mode="edit" /></ProtectedRoute> },
           { path: ROUTES.followUpDetail, element: <ProtectedRoute permission="followup:view"><FollowUpDetailPage /></ProtectedRoute> },
           // Communications: templates and the inbox

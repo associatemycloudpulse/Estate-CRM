@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
+import { DatePicker } from '@/components/forms/DatePicker';
 import { Button, ConfirmDialog, FormField, Modal, Pagination } from '@/components/ui';
 import { useAdSpend, useCreateSpend, useDeleteSpend, useSpendCampaigns, useUpdateSpend } from '@/features/reports/hooks/useReports';
 import { fieldErrorsFromApi } from '@/lib/api/query';
-import { formatMoney, fromMinor, toMinor } from '@/lib/utils/money';
+import { amountPreview, formatMoney, fromMinor, toMinor } from '@/lib/utils/money';
 import { ReportTable, dash } from './HubKit';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -81,13 +82,13 @@ function SpendModal({ entry, sources, currency, onClose }) {
       </FormField>
       <div className="rh-form-row">
         <FormField label="First day" required error={errors.startDay}>
-          <Form.Control type="date" value={values.startDay} onChange={set('startDay')} />
+          <DatePicker value={values.startDay} onChange={(day) => set('startDay')({ target: { value: day } })} />
         </FormField>
         <FormField label="Last day" required error={errors.endDay}>
-          <Form.Control type="date" value={values.endDay} min={values.startDay || undefined} onChange={set('endDay')} />
+          <DatePicker value={values.endDay} min={values.startDay || undefined} onChange={(day) => set('endDay')({ target: { value: day } })} />
         </FormField>
       </div>
-      <FormField label={`Amount paid (${currency})`} required error={errors.amount} help="The total for all of these days.">
+      <FormField label={`Amount paid (${currency})`} preview={amountPreview(values.amount, currency)} required error={errors.amount} help="The total for all of these days.">
         <Form.Control value={values.amount} onChange={set('amount')} inputMode="decimal" autoComplete="off" />
       </FormField>
       <FormField label="Notes" optional>

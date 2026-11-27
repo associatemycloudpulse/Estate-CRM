@@ -105,11 +105,6 @@ export function LeadImportPage() {
       <PageHeader
         title="Import leads"
         subtitle="Upload a CSV. We check every row first, and nothing is saved until you confirm."
-        actions={
-          <Button as={Link} to={ROUTES.leads}>
-            Back to leads
-          </Button>
-        }
       />
 
       <Card body className="crm-stack">

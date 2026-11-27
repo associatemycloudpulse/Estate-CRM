@@ -12,11 +12,13 @@ import {
 } from 'react-bootstrap-icons';
 import { useNavigate } from 'react-router-dom';
 import { StatCard } from '@/components/ui';
+import { CountUp } from '@/components/ui/CountUp';
 import { ROUTES } from '@/constants/routePaths';
 import { changeText, compactMoney } from '@/features/dashboard/dashboardFormat';
 import { can } from '@/lib/permissions/can';
 
 const num = (n) => (n ?? 0).toLocaleString('en-IN');
+const count = (n) => <CountUp to={n ?? 0} format={num} />;
 
 /** Builds the comparison line for a card. No previous value (a snapshot such as the open pipeline) means no delta. */
 function deltaFor(metric, { label = 'vs previous period', goodWhen = 'up' } = {}) {
@@ -40,7 +42,7 @@ export function MetricCards({ metrics, currency, loading, permissions }) {
       key: 'total',
       needs: 'lead:view',
       label: 'Total leads',
-      value: num(m.totalLeads?.value),
+      value: count(m.totalLeads?.value),
       icon: <People />,
       delta: deltaFor(m.totalLeads),
       onClick: () => navigate(ROUTES.leads),
@@ -49,7 +51,7 @@ export function MetricCards({ metrics, currency, loading, permissions }) {
       key: 'new',
       needs: 'lead:view',
       label: 'New leads',
-      value: num(m.newLeads?.value),
+      value: count(m.newLeads?.value),
       icon: <PersonPlus />,
       tone: 'info',
       delta: deltaFor(m.newLeads),
@@ -59,7 +61,7 @@ export function MetricCards({ metrics, currency, loading, permissions }) {
       key: 'pipeline',
       needs: 'lead:view',
       label: 'Active pipeline leads',
-      value: num(m.activePipeline?.value),
+      value: count(m.activePipeline?.value),
       icon: <Funnel />,
       onClick: () => navigate(`${ROUTES.leads}?stageCategory=open`),
     },
@@ -67,7 +69,7 @@ export function MetricCards({ metrics, currency, loading, permissions }) {
       key: 'converted',
       needs: 'lead:view',
       label: 'Converted customers',
-      value: num(m.converted?.value),
+      value: count(m.converted?.value),
       icon: <PersonCheck />,
       tone: 'success',
       delta: deltaFor(m.converted),
@@ -78,7 +80,7 @@ export function MetricCards({ metrics, currency, loading, permissions }) {
       key: 'today',
       needs: 'lead:view',
       label: 'Today’s leads',
-      value: num(m.todaysLeads?.value),
+      value: count(m.todaysLeads?.value),
       icon: <Sunrise />,
       delta: deltaFor(m.todaysLeads, { label: 'vs yesterday' }),
     },
@@ -86,7 +88,7 @@ export function MetricCards({ metrics, currency, loading, permissions }) {
       key: 'pending',
       needs: 'followup:view',
       label: 'Pending follow-ups',
-      value: num(m.pendingFollowUps?.value),
+      value: count(m.pendingFollowUps?.value),
       icon: <Telephone />,
       tone: 'warning',
       onClick: () => navigate(ROUTES.followUps),
@@ -95,7 +97,7 @@ export function MetricCards({ metrics, currency, loading, permissions }) {
       key: 'overdue',
       needs: 'followup:view',
       label: 'Overdue follow-ups',
-      value: num(m.overdueFollowUps?.value),
+      value: count(m.overdueFollowUps?.value),
       icon: <ExclamationTriangle />,
       tone: 'danger',
       onClick: () => navigate(ROUTES.followUpsOverdue),
@@ -106,7 +108,7 @@ export function MetricCards({ metrics, currency, loading, permissions }) {
     cards.push({
       key: 'visits',
       label: 'Upcoming site visits',
-      value: num(m.upcomingSiteVisits.value),
+      value: count(m.upcomingSiteVisits.value),
       icon: <CalendarCheck />,
       tone: 'info',
       hint: 'Next 7 days',
@@ -117,7 +119,7 @@ export function MetricCards({ metrics, currency, loading, permissions }) {
     cards.push({
       key: 'booked',
       label: 'Booked property value',
-      value: compactMoney(m.bookedValueMinor.value, currency),
+      value: <CountUp to={m.bookedValueMinor.value ?? 0} format={(v) => compactMoney(v, currency)} />,
       icon: <House />,
       tone: 'success',
       delta: deltaFor(m.bookedValueMinor),
@@ -128,7 +130,7 @@ export function MetricCards({ metrics, currency, loading, permissions }) {
     key: 'value',
     needs: 'lead:view',
     label: 'Pipeline value',
-    value: compactMoney(m.pipelineValueMinor?.value, currency),
+    value: <CountUp to={m.pipelineValueMinor?.value ?? 0} format={(v) => compactMoney(v, currency)} />,
     icon: <CashStack />,
     tone: 'accent',
     hint: `${num(withBudget)} with budget`,
@@ -146,8 +148,8 @@ export function MetricCards({ metrics, currency, loading, permissions }) {
     <div className="crm-kpi-grid crm-kpi-grid--metrics" aria-label="Key figures">
       {/* `needs` only decides visibility above; it is not a StatCard prop. */}
       {/* eslint-disable-next-line no-unused-vars */}
-      {shown.map(({ key, needs, ...card }) => (
-        <StatCard key={key} loading={loading} {...card} />
+      {shown.map(({ key, needs, ...card }, order) => (
+        <StatCard key={key} loading={loading} live order={order} {...card} />
       ))}
     </div>
   );

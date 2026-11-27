@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
 import Table from 'react-bootstrap/Table';
-import { Button, EmptyState, ErrorState, LoadingSkeleton, StackedWhen, StatusBadge, TypeTile } from '@/components/ui';
-import { useAddNote, useDeleteNote, useLeadActivities } from '@/features/leads/hooks/useLeads';
+import { Button, EmptyState, ErrorState, LoadingSkeleton, NoteEditModal, StackedWhen, StatusBadge, TypeTile } from '@/components/ui';
+import { useAddNote, useDeleteNote, useLeadActivities, useUpdateNote } from '@/features/leads/hooks/useLeads';
 import { titleWithoutType } from '@/features/follow-ups/followUpFormat';
 import { formatDate } from '@/lib/utils/format';
 import './LeadTimeline.css';
@@ -222,7 +222,8 @@ function NoteComposer({ leadId, visibility, onError }) {
 const ALL = { page: 1, limit: 100 };
 const isPrivateNote = (a) => a.type === 'note' && a.visibility === 'private';
 
-function NoteList({ items, canAddNotes, readOnly, onDelete, label = 'Activity' }) {
+function NoteList({ items, canAddNotes, canDeleteNotes, readOnly, onEdit, onDelete, label = 'Activity' }) {
+  const [editing, setEditing] = useState(null);
   return (
     <div className="crm-timeline-wrap">
       <Table className="crm-timeline-table" aria-label={label}>
@@ -236,7 +237,8 @@ function NoteList({ items, canAddNotes, readOnly, onDelete, label = 'Activity' }
         </thead>
         <tbody>
           {items.map((a) => {
-            const canDelete = a.type === 'note' && a.isMine && canAddNotes && !readOnly;
+            const canEdit = a.type === 'note' && a.isMine && canAddNotes && !readOnly;
+            const canDelete = canEdit && canDeleteNotes;
             return (
               <tr key={a.id}>
                 <td>
@@ -254,6 +256,11 @@ function NoteList({ items, canAddNotes, readOnly, onDelete, label = 'Activity' }
                 </td>
                 <td>
                   <ActivityDetails activity={a} />
+                  {canEdit ? (
+                    <Button size="sm" variant="link" onClick={() => setEditing(a)}>
+                      Edit
+                    </Button>
+                  ) : null}
                   {canDelete ? (
                     <Button size="sm" variant="link" className="crm-timeline__delete" onClick={() => onDelete(a.id)}>
                       Delete
@@ -269,6 +276,7 @@ function NoteList({ items, canAddNotes, readOnly, onDelete, label = 'Activity' }
           })}
         </tbody>
       </Table>
+      {editing ? <NoteEditModal initialText={editing.summary} onSave={(text) => onEdit(editing.id, text)} onClose={() => setEditing(null)} /> : null}
     </div>
   );
 }
@@ -276,7 +284,9 @@ function NoteList({ items, canAddNotes, readOnly, onDelete, label = 'Activity' }
 function useNotes(leadId) {
   const activities = useLeadActivities(leadId, ALL);
   const deleteNote = useDeleteNote();
+  const updateNote = useUpdateNote();
   const [error, setError] = useState('');
+  const edit = (noteId, text) => updateNote.mutateAsync({ id: leadId, noteId, text });
   async function remove(noteId) {
     setError('');
     try {
@@ -285,7 +295,7 @@ function useNotes(leadId) {
       setError(err.message);
     }
   }
-  return { activities, error, setError, remove };
+  return { activities, error, setError, edit, remove };
 }
 
 function ErrorAlert({ error }) {
@@ -297,15 +307,15 @@ function ErrorAlert({ error }) {
 }
 
 /** Activity timeline (every event and team note, newest first) with a team-note composer. Private notes live in PrivateNotes. */
-export function LeadTimeline({ leadId, canAddNotes, readOnly = false }) {
-  const { activities, error, setError, remove } = useNotes(leadId);
+export function LeadTimeline({ leadId, canAddNotes, canDeleteNotes = false, readOnly = false }) {
+  const { activities, error, setError, edit, remove } = useNotes(leadId);
   let body;
   if (activities.isLoading) body = <LoadingSkeleton count={3} label="Loading timeline" />;
   else if (activities.isError) body = <ErrorState compact onRetry={() => activities.refetch()} />;
   else {
     const items = activities.data.data.filter((a) => !isPrivateNote(a));
     body = items.length ? (
-      <NoteList items={items} canAddNotes={canAddNotes} readOnly={readOnly} onDelete={remove} label="Activity" />
+      <NoteList items={items} canAddNotes={canAddNotes} canDeleteNotes={canDeleteNotes} readOnly={readOnly} onEdit={edit} onDelete={remove} label="Activity" />
     ) : (
       <EmptyState compact title="No activity yet" />
     );
@@ -320,8 +330,8 @@ export function LeadTimeline({ leadId, canAddNotes, readOnly = false }) {
 }
 
 /** The signed-in user's own private notes about this lead. The API never returns anyone else's private notes. */
-export function PrivateNotes({ leadId, canAddNotes, readOnly = false }) {
-  const { activities, error, setError, remove } = useNotes(leadId);
+export function PrivateNotes({ leadId, canAddNotes, canDeleteNotes = false, readOnly = false }) {
+  const { activities, error, setError, edit, remove } = useNotes(leadId);
   let body;
   if (activities.isLoading) body = <LoadingSkeleton count={2} label="Loading private notes" />;
   else if (activities.isError) body = <ErrorState compact onRetry={() => activities.refetch()} />;
@@ -331,7 +341,9 @@ export function PrivateNotes({ leadId, canAddNotes, readOnly = false }) {
       <NoteList
         items={items}
         canAddNotes={canAddNotes}
+        canDeleteNotes={canDeleteNotes}
         readOnly={readOnly}
+        onEdit={edit}
         onDelete={remove}
         label="Private notes"
       />

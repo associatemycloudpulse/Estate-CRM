@@ -7,7 +7,7 @@
 .crm-visit-table {
   margin-bottom: 0;
   width: 100%;
-  table-layout: fixed;
+  table-layout: auto;
   vertical-align: middle;
 }
 
@@ -26,7 +26,8 @@
 }
 
 .crm-visit-table td:last-child {
-  width: 14.5rem;
+  width: 1%;
+  white-space: nowrap;
 }
 
 .crm-visit-actions {
@@ -37,12 +38,8 @@
   gap: 0.35rem;
 }
 
-.crm-visit-more::after {
-  display: none;
-}
-
 /* Narrow cards / phones: each visit becomes a block so actions don't crush into a tall stack. */
-@container (max-width: 46rem) {
+@container (max-width: 56rem) {
   .crm-visit-table {
     table-layout: auto;
     min-width: 0;
@@ -284,6 +281,7 @@
 }
 
 .crm-visit-when__line {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -305,4 +303,9 @@
   --bs-table-bg-state: transparent;
   background-color: transparent;
   box-shadow: none;
+}
+
+/* Long project, lead and agent names wrap at spaces inside their own column. */
+.crm-visit-table td {
+  overflow-wrap: break-word;
 }

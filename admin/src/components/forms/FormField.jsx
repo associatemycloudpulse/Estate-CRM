@@ -10,6 +10,7 @@ export function FormField({
   children,
   error,
   help,
+  preview,
   required = false,
   optional = false,
   hideLabel = false,
@@ -66,6 +67,11 @@ export function FormField({
         {optional ? <span className="crm-form-field__optional"> (optional)</span> : null}
       </label>
       {control}
+      {preview ? (
+        <div className="crm-form-field__preview" aria-live="polite">
+          {preview}
+        </div>
+      ) : null}
       {error ? (
         <div id={errorId} className="invalid-feedback crm-form-field__error" role="alert">
           {error}

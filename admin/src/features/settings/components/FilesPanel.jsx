@@ -3,17 +3,23 @@ import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { Database, Files, ShieldLock } from 'react-bootstrap-icons';
 import { DataTable, Pagination, StackedWhen, StatCard, StatusBadge } from '@/components/ui';
+import { FileLimitsCard } from '@/features/settings/components/FileLimitsCard';
 import { useFiles, usePlatformLimits, useStorageSummary } from '@/features/settings/hooks/useSettings';
+import { can } from '@/lib/permissions/can';
 import { formatFileSize } from '@/lib/utils/format';
+import { useAuthStore } from '@/store/auth.store';
 
 const OWNERS = [['', 'Every record'], ['lead', 'Leads'], ['customer', 'Customers'], ['booking', 'Bookings'], ['payment', 'Payments'], ['site_visit', 'Site visits'], ['project', 'Projects'], ['property', 'Properties'], ['company', 'Company']];
 const PROVIDER = { local: 'Server disk', s3: 'S3-compatible bucket', custom: 'Custom' };
 
 /**
  * Metadata of every file the company holds, plus storage use. Reading only: a file is opened from the record it belongs to,
- * so the person's access to that record decides whether they can see it. The limits shown here are set by the Super Admin.
+ * so the person's access to that record decides whether they can see it. The Super Admin and the Admin can change the limits.
  */
 export function FilesPanel() {
+  const roleKey = useAuthStore((s) => s.user?.roleKey);
+  const permissions = useAuthStore((s) => s.permissions);
+  const mayEditLimits = (roleKey === 'super_admin' || roleKey === 'company_admin') && can(permissions, 'settings:manage');
   const summary = useStorageSummary();
   const limits = usePlatformLimits();
   const [filters, setFilters] = useState({ ownerType: '', deleted: 'false', page: 1 });
@@ -39,9 +45,10 @@ export function FilesPanel() {
       <div className="crm-grid crm-grid--lg">
         <div className="crm-col-6 crm-col-md-3"><StatCard label="Storage used" value={s ? formatFileSize(s.usedBytes) : '—'} icon={<Database />} loading={summary.isLoading} hint={s?.quotaMb ? `of ${s.quotaMb} MB` : 'No quota set'} /></div>
         <div className="crm-col-6 crm-col-md-3"><StatCard label="Files" value={s?.files ?? '—'} icon={<Files />} loading={summary.isLoading} hint="Not removed" /></div>
-        <div className="crm-col-6 crm-col-md-3"><StatCard label="Largest upload" value={s?.maxFileMb ? `${s.maxFileMb} MB` : 'Default'} icon={<ShieldLock />} loading={summary.isLoading} hint="Set by the Super Admin" /></div>
+        <div className="crm-col-6 crm-col-md-3"><StatCard label="Largest upload" value={s?.maxFileMb ? `${s.maxFileMb} MB` : 'Default'} icon={<ShieldLock />} loading={summary.isLoading} hint={mayEditLimits ? 'Change it below' : 'Set by an administrator'} /></div>
         <div className="crm-col-6 crm-col-md-3"><StatCard label="Kept after removal" value={s ? `${s.deletedFileRetentionDays} days` : '—'} icon={<ShieldLock />} loading={summary.isLoading} hint={s ? `Stored on: ${PROVIDER[s.provider] ?? s.provider}` : undefined} /></div>
       </div>
+      {mayEditLimits && limits.data ? <FileLimitsCard limits={limits.data.data} /> : null}
       <Card body className="crm-stack">
         <div className="crm-cluster">
           <Form.Select aria-label="Filter by record type" value={filters.ownerType} onChange={set('ownerType')} className="crm-fit">

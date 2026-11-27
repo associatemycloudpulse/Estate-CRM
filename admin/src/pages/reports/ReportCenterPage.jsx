@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { NoticeBanner, PageHeader, Tabs } from '@/components/ui';
-import { ROUTES } from '@/constants/routePaths';
 import { useProjectOptions } from '@/features/projects/hooks/useProjects';
 import { useUserOptions } from '@/features/leads/hooks/useLeads';
 import { ConversionPanel, EstatePanel, LeadsPanel, MarketingPanel, TeamPanel } from '@/features/reports/hub/ReportPanels';
@@ -61,11 +59,6 @@ export function ReportCenterPage() {
       <PageHeader
         title="Report center"
         subtitle="Leads, agents and teams, projects, marketing and conversion for any period, compared with the one before."
-        actions={
-          <Link to={ROUTES.reports} className="btn btn-outline-secondary btn-sm">
-            Back to Reports
-          </Link>
-        }
       />
       <NoticeBanner notice={notice} onClose={clear} />
       <ReportFilters

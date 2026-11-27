@@ -1,3 +1,4 @@
+import { HouseDoor } from 'react-bootstrap-icons';
 import { Link } from 'react-router-dom';
 import { StatusBadge } from '@/components/ui';
 import { siteVisitDetailPath } from '@/constants/routePaths';
@@ -8,7 +9,7 @@ export function VisitCalLine({ v }) {
   const off = v.status === 'cancelled' || v.status === 'no_show';
   return (
     <Link to={siteVisitDetailPath(v.id)} className={`crm-cal-item crm-cal-item--visit ${off ? 'is-done' : ''}`} title={`Site visit ${v.visitCode}`}>
-      <span aria-hidden="true">🏠</span> {formatTime(v.scheduledAt)} Visit · {v.leadName}
+      <HouseDoor aria-hidden="true" /> {formatTime(v.scheduledAt)} Visit · {v.leadName}
       {v.projectName ? ` · ${v.projectName}` : ''}
       <span className="visually-hidden"> ({v.status.replace('_', ' ')})</span>
     </Link>
