@@ -65,3 +65,49 @@
   display: grid;
   gap: 0.1rem;
 }
+
+/* Drop files anywhere on the panel; this area also opens the file picker when clicked. */
+.crm-files__drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--crm-space-2);
+  width: 100%;
+  padding: var(--crm-space-5) var(--crm-space-4);
+  border: 2px dashed var(--crm-border-strong);
+  border-radius: var(--crm-radius-lg);
+  background: var(--crm-surface-muted);
+  color: var(--crm-text-muted);
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+.crm-files__drop:hover:not(:disabled),
+.crm-files.is-dragging .crm-files__drop {
+  border-color: var(--crm-accent);
+  background: var(--crm-accent-bg);
+  color: var(--crm-text);
+}
+
+.crm-files.is-dragging .crm-files__drop {
+  transform: scale(1.01);
+}
+
+.crm-files__drop-icon {
+  font-size: 1.75rem;
+}
+
+.crm-files__drop-text {
+  display: grid;
+  gap: 0.25rem;
+  text-align: center;
+}
+
+.crm-files__drop-text strong {
+  color: var(--crm-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crm-files.is-dragging .crm-files__drop {
+    transform: none;
+  }
+}

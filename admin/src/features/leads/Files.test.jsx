@@ -93,6 +93,21 @@ describe('AttachmentsPanel (Part 9)', () => {
     expect(leadsApi.uploadAttachment.mock.calls[0][1].name).toBe('id-proof.pdf');
   });
 
+  it('uploads every allowed file dropped on the panel and says why another was refused', async () => {
+    leadsApi.uploadAttachment.mockResolvedValue({ data: doc() });
+    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canDelete canAssign={false} />);
+    const area = await screen.findByText('agreement.pdf');
+    fireEvent.drop(area, { dataTransfer: { types: ['Files'], files: [file('one.pdf', 100), file('run.exe', 100), file('two.csv', 100)] } });
+    await waitFor(() => expect(leadsApi.uploadAttachment).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole('alert')).toHaveTextContent('"run.exe" is not an allowed file type');
+  });
+
+  it('takes no dropped files on an archived lead', async () => {
+    renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canDelete canAssign readOnly />);
+    fireEvent.drop(await screen.findByText('agreement.pdf'), { dataTransfer: { types: ['Files'], files: [file('one.pdf', 100)] } });
+    expect(leadsApi.uploadAttachment).not.toHaveBeenCalled();
+  });
+
   it('rejects oversize and empty files before calling the API, and reports server rejections', async () => {
     renderWithProviders(<AttachmentsPanel leadId="l1" canUpload canDelete canAssign={false} />);
     await screen.findByText('agreement.pdf');
