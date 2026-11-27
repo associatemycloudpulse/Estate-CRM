@@ -76,7 +76,7 @@ router.use('/public/unsubscribe', unsubscribeRoutes); // opt-out link in campaig
 router.use('/webhooks', webhooksRoutes); // provider callbacks (signature / key verified, no login)
 router.use('/integrations', integrationsRoutes); // provider settings, credentials, connection tests
 router.use('/automation', automationRoutes); // workflow rules, preview / test mode, run history
-router.use('/platform', platformRoutes); // limits the Super Admin set (file size, quota, retention): read-only
+router.use('/platform', platformRoutes); // file size, quota and retention limits: read by all, changed by Super Admin and Admin
 router.use('/scoring', scoringRoutes); // advisory lead score and its settings
 router.use('/matching', matchingRoutes); // property matches for a lead (read-only)
 

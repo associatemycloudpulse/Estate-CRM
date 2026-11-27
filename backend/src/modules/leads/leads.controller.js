@@ -74,6 +74,10 @@ export const addNote = asyncHandler(async (req, res) => {
   res.status(201).json({ data: await notes.addNote({ req, id: req.params.id, body: req.body }) });
 });
 
+export const updateNote = asyncHandler(async (req, res) => {
+  res.json({ data: await notes.updateNote({ req, id: req.params.id, noteId: req.params.noteId, body: req.body }) });
+});
+
 export const deleteNote = asyncHandler(async (req, res) => {
   res.json({ data: await notes.deleteNote({ req, id: req.params.id, noteId: req.params.noteId }) });
 });

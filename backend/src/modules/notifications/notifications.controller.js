@@ -21,6 +21,11 @@ export const markAllRead = asyncHandler(async (req, res) => {
   res.json({ data: await notifications.markAllRead({ req }) });
 });
 
+/** DELETE /notifications/:id: remove one notification. */
+export const deleteNotification = asyncHandler(async (req, res) => {
+  res.json({ data: await notifications.deleteNotification({ req, id: req.params.id }) });
+});
+
 /** GET /notifications/preferences: which kinds of notification the current user receives. */
 export const getPreferences = asyncHandler(async (req, res) => {
   res.json({ data: await notifications.getPreferences({ req }) });

@@ -5,7 +5,7 @@ const { ObjectId } = mongoose.Schema.Types;
 
 /**
  * The history of one task: who created, changed, rescheduled, started, completed or cancelled it, and the notes
- * people added. Append-only: entries are never edited or deleted.
+ * people added. Append-only, except notes: their author may edit one or delete it (soft delete).
  */
 const followUpEventSchema = new mongoose.Schema(
   {
@@ -17,6 +17,8 @@ const followUpEventSchema = new mongoose.Schema(
     actorName: String,
     text: { type: String, maxlength: 1000 }, // a note, a reason, or a short summary
     data: mongoose.Schema.Types.Mixed, // small structured detail: { from, to } for a reschedule, the outcome code...
+    editedAt: Date, // notes only
+    deletedAt: Date, // notes only
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

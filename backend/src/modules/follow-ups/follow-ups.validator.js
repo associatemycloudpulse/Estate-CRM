@@ -65,6 +65,7 @@ export const outcomeBody = z
 
 export const cancelBody = z.object({ reason: text(300) }).default({});
 
+export const noteParams = z.object({ id: objectId, noteId: objectId });
 export const noteBody = z.object({ text: z.string().trim().min(1, 'Write something').max(1000) });
 
 export const listFollowUpsQuery = paginationQuerySchema.extend({

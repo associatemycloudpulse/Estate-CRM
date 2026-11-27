@@ -144,6 +144,22 @@ describe('audience', () => {
     expect([ok, noEmail].every(Boolean)).toBe(true);
   });
 
+  it('filters by every lead temperature, including the ones not assessed yet', async () => {
+    tag = `Temp${(seq += 1)}`;
+    await inCity({ name: 'Hot One', priority: 'hot' });
+    await inCity({ name: 'Not Spoken To' });
+    const old = await inCity({ name: 'Old Record' });
+    await Lead.collection.updateOne({ _id: (await Lead.findById(old.id))._id }, { $unset: { priority: '' } });
+    const count = async (priorities) => (await api('post', '/campaigns/audience-preview', tokenA).send({ channel: 'email', audience: { cities: [tag], priorities } }));
+    const none = await count(['not_assessed']);
+    expect(none.status).toBe(200);
+    expect(none.body.data.matched).toBe(2);
+    expect((await count(['hot'])).body.data.matched).toBe(1);
+    expect((await count(['hot', 'not_assessed'])).body.data.matched).toBe(3);
+    const saved = await makeCampaign({ audience: { priorities: ['not_assessed'] } });
+    expect(saved.audience.priorities).toEqual(['not_assessed']);
+  });
+
   it('only counts leads the user may see', async () => {
     tag = `Scope${(seq += 1)}`;
     await inCity();

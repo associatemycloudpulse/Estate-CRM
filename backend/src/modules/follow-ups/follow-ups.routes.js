@@ -12,6 +12,7 @@ import {
   createFollowUpBody,
   listFollowUpsQuery,
   noteBody,
+  noteParams,
   outcomeBody,
   rescheduleBody,
   updateFollowUpBody,
@@ -54,5 +55,9 @@ router.patch('/:id/outcome', manage, validate({ params: idParams, body: outcomeB
 router.post('/:id/cancel', manage, validate({ params: idParams, body: cancelBody }), controller.cancel);
 // POST /api/v1/follow-ups/:id/notes: add a note to the task
 router.post('/:id/notes', manage, validate({ params: idParams, body: noteBody }), controller.addNote);
+// PATCH /api/v1/follow-ups/:id/notes/:noteId: edit your own note
+router.patch('/:id/notes/:noteId', manage, validate({ params: noteParams, body: noteBody }), controller.updateNote);
+// DELETE /api/v1/follow-ups/:id/notes/:noteId: delete your own note
+router.delete('/:id/notes/:noteId', manage, validate({ params: noteParams }), controller.deleteNote);
 
 export default router;

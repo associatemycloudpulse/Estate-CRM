@@ -1,6 +1,8 @@
+import { shortMoney } from '../../utils/money.js';
 import mongoose from 'mongoose';
 import { nextSequence } from '../../db/counter.model.js';
 import { AppError } from '../../utils/AppError.js';
+import { SYSTEM_ROLES } from '../../constants/roles.js';
 import { buildSort, paginate } from '../../utils/pagination.js';
 import { dayBounds } from '../../utils/timezone.js';
 import { writeAudit } from '../audit-logs/audit.service.js';
@@ -139,6 +141,34 @@ async function settings(companyId) {
   return { todayStart: dayBounds(new Date(), s.timezone).start };
 }
 
+/** Only the Super Admin may back-date, to enter old bookings and historical records. */
+const mayBackDate = (req) => req.roleKey === SYSTEM_ROLES.SUPER_ADMIN;
+
+/** The calendar day of a moment, on the company's own calendar. */
+async function companyDay(companyId) {
+  const { timezone } = await getSettingsDocument(companyId);
+  return (date) => dayBounds(new Date(date), timezone).start.getTime();
+}
+
+/**
+ * A new due date must be today or later. `current` is the date the line already has: saving an old line again on that same
+ * day (to fix its title or amount) stays allowed.
+ */
+async function assertDueDate(req, dueDate, current) {
+  if (mayBackDate(req)) return;
+  const dayOf = await companyDay(req.companyId);
+  if (dayOf(dueDate) >= dayOf(new Date())) return;
+  if (current && dayOf(dueDate) === dayOf(current)) return;
+  throw invalid('dueDate', 'The due date cannot be in the past');
+}
+
+/** Money cannot move before the booking it belongs to was made. */
+async function assertPaidOn(req, paidAt, booking) {
+  if (mayBackDate(req)) return;
+  const dayOf = await companyDay(req.companyId);
+  if (dayOf(paidAt) < dayOf(booking.bookingDate)) throw invalid('paidAt', 'The date cannot be earlier than the booking date');
+}
+
 /* ------------------------------------------------------------------- reads */
 
 export async function listForBooking({ req, bookingId }) {
@@ -253,7 +283,8 @@ async function loadInstalment(req, id) {
 export async function createInstalment({ req, bookingId, body, bookingDoc }) {
   const booking = bookingDoc ?? (await loadBooking(req, bookingId));
   assertBookingActive(booking, 'take new instalments');
-  const overPlan = () => invalid('amountMinor', `The instalments would add up to more than the agreed price (${booking.agreedPriceMinor / 100}).`);
+  await assertDueDate(req, body.dueDate);
+  const overPlan = () => invalid('amountMinor', `The instalments would add up to more than the agreed price (${shortMoney(booking.agreedPriceMinor)}).`);
   let p;
   let sequence;
   // Two people adding an instalment at the same moment both compute the same next number; the unique index
@@ -307,6 +338,7 @@ export async function updateInstalment({ req, id, body }) {
   if (p.transactions.length) throw new AppError('An instalment with payments recorded cannot be edited. Void or refund first.', { status: 409, code: 'HAS_TRANSACTIONS' });
   const booking = await loadBooking(req, p.bookingId);
   assertBookingActive(booking, 'change its instalments');
+  if (body.dueDate !== undefined) await assertDueDate(req, body.dueDate, p.dueDate);
   if (body.amountMinor !== undefined) {
     const others = await Payment.find({ companyId: req.companyId, bookingId: p.bookingId, _id: { $ne: p._id } }).select('amountMinor');
     if (others.reduce((s, i) => s + i.amountMinor, 0) + body.amountMinor > booking.agreedPriceMinor) {
@@ -351,6 +383,7 @@ export async function addTransaction({ req, id, body }) {
   const booking = await loadBooking(req, p.bookingId);
   if (body.kind === 'payment') assertBookingActive(booking, 'take payments');
   if (body.paidAt.getTime() > Date.now() + 5 * 60_000) throw invalid('paidAt', 'The date cannot be in the future');
+  await assertPaidOn(req, body.paidAt, booking);
   if (body.mode !== 'cash' && !body.referenceNo) throw invalid('referenceNo', 'Enter the transaction reference (not needed for cash)');
   if (p.waived?.at) throw new AppError('This instalment has been waived', { status: 409, code: 'WAIVED' });
 
@@ -406,10 +439,10 @@ export async function addTransaction({ req, id, body }) {
     action,
     entityType: 'Payment',
     entityId: p._id,
-    summary: `${body.kind === 'payment' ? 'Received' : 'Refunded'} ${body.amountMinor / 100} on ${booking.bookingCode} (${receiptNo})`,
+    summary: `${body.kind === 'payment' ? 'Received' : 'Refunded'} ${shortMoney(body.amountMinor)} on ${booking.bookingCode} (${receiptNo})`,
     meta: { bookingId: booking._id.toString(), kind: body.kind, amountMinor: body.amountMinor, mode: body.mode, receiptNo },
   });
-  await logActivity(req, booking.leadId, 'payment', `${body.kind === 'payment' ? 'Payment' : 'Refund'} of ${body.amountMinor / 100} recorded (${receiptNo})`, {
+  await logActivity(req, booking.leadId, 'payment', `${body.kind === 'payment' ? 'Payment' : 'Refund'} of ${shortMoney(body.amountMinor)} recorded (${receiptNo})`, {
     bookingId: booking._id.toString(),
   });
   return serializeInstalment(updated);

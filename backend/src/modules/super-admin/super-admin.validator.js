@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { PERMISSIONS, PERMISSION_GROUPS } from '../../constants/permissions.js';
 import { blankToUndefined } from '../../helpers/common.validator.js';
+import { FILE_LIMITS } from '../platform/platform.validator.js';
 
 const permissionKey = z.string().refine((key) => PERMISSIONS.includes(key), 'Unknown permission');
 const moduleId = z.string().refine((id) => PERMISSION_GROUPS.some((g) => g.id === id), 'Unknown module');
@@ -34,11 +35,8 @@ export const updateCompanyBody = z
       .object({
         disabledModules: z.array(moduleId).max(PERMISSION_GROUPS.length),
         maxUsers: z.union([z.number().int().min(1).max(100000), z.null()]),
-        auditRetentionDays: z.union([z.number().int().min(90).max(3650), z.null()]),
-        maxFileMb: z.union([z.number().int().min(1).max(25), z.null()]),
-        storageQuotaMb: z.union([z.number().int().min(10).max(10_000_000), z.null()]),
+        ...FILE_LIMITS,
         superAdminLeadEntry: z.boolean(),
-        deletedFileRetentionDays: z.union([z.number().int().min(1).max(365), z.null()]),
       })
       .partial(),
   })

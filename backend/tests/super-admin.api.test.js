@@ -146,10 +146,10 @@ describe('overview and modules', () => {
     expect(modules.find((m) => m.id === 'payments').keys).toEqual(['payment:view', 'payment:record', 'payment:approve']);
   });
 
-  it('lists Admin accounts but never a Super Admin', async () => {
-    const admins = (await api('get', '/super-admin/admins', superToken)).body.data;
-    expect(admins.map((a) => a.email)).toEqual([c.email]);
-    expect(admins[0]).toMatchObject({ roleKey: 'company_admin', status: 'active', restrictions: { active: false, deniedPermissions: [], readOnly: false } });
+  it('lists the accounts of every role but never a Super Admin', async () => {
+    const accounts = (await api('get', '/super-admin/admins', superToken)).body.data;
+    expect(accounts.map((a) => a.email).sort()).toEqual([c.email, agent.email].sort());
+    expect(accounts.find((a) => a.email === c.email)).toMatchObject({ roleKey: 'company_admin', status: 'active', restrictions: { active: false, deniedPermissions: [], readOnly: false } });
   });
 });
 
@@ -206,7 +206,7 @@ describe('restricting an Admin', () => {
     expect(fresh.body.data.permissions).not.toContain('lead:export');
     expect(fresh.body.data.access.restricted).toBe(true);
     const admins = (await api('get', '/super-admin/admins', superToken)).body.data;
-    expect(admins[0].restrictions).toMatchObject({ active: true, reason: 'Under review' });
+    expect(admins.find((a) => a.email === c.email).restrictions).toMatchObject({ active: true, reason: 'Under review' });
     expect((await api('get', '/super-admin/overview', superToken)).body.data.counts.restricted).toBe(1);
   });
 
@@ -256,13 +256,22 @@ describe('restricting an Admin', () => {
     expect(await AuditLog.countDocuments({ companyId: c.company._id, action: 'superadmin.lift' })).toBe(1);
   });
 
-  it('can also restrict a non-Admin, who then shows up in the list', async () => {
+  it('says how much each account can really do, from its role and any restriction', async () => {
+    const find = async (name) => (await api('get', '/super-admin/admins', superToken)).body.data.find((u) => u.name === name);
+    expect((await find('User saAgent')).effective).toEqual({ allowed: 3, total: PERMISSIONS.length, dataScope: 'company' });
+    await api('put', `/super-admin/users/${id(agent)}/restrictions`, superToken).send({ deniedPermissions: ['lead:create'] });
+    expect((await find('User saAgent')).effective.allowed).toBe(2);
+    await api('delete', `/super-admin/users/${id(agent)}/restrictions`, superToken);
+  });
+
+  it('can also restrict a non-Admin, and the list shows it', async () => {
     await api('put', `/super-admin/users/${id(agent)}/restrictions`, superToken).send({ deniedPermissions: ['lead:create'] });
     expect((await api('post', '/leads', agentToken).send({ name: 'No', phone: phone(), sourceId: '000000000000000000000001' })).status).toBe(403);
     const list = (await api('get', '/super-admin/admins', superToken)).body.data;
-    expect(list.map((u) => u.name)).toContain('User saAgent');
+    expect(list.find((u) => u.name === 'User saAgent').restrictions.active).toBe(true);
     await api('delete', `/super-admin/users/${id(agent)}/restrictions`, superToken);
-    expect((await api('get', '/super-admin/admins', superToken)).body.data.map((u) => u.name)).not.toContain('User saAgent');
+    const after = (await api('get', '/super-admin/admins', superToken)).body.data;
+    expect(after.find((u) => u.name === 'User saAgent').restrictions.active).toBe(false);
   });
 });
 

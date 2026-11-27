@@ -1,5 +1,6 @@
 // Campaigns: create, review, start or schedule, pause, cancel, and the reports. Sending itself is campaign-runner.service.js.
 import { env } from '../../config/env.js';
+import { DEFAULT_LEAD_PRIORITY } from '../../constants/lead.js';
 import { hasPermission } from '../../helpers/permissions.helper.js';
 import { AppError } from '../../utils/AppError.js';
 import { normalizePhone } from '../../utils/phone.js';
@@ -81,7 +82,8 @@ function audienceFilter(req, audience = {}) {
   const f = { archivedAt: null };
   if (audience.stageKeys?.length) f.stageKey = { $in: audience.stageKeys };
   if (audience.sourceIds?.length) f.sourceId = { $in: audience.sourceIds };
-  if (audience.priorities?.length) f.priority = { $in: audience.priorities };
+  // A lead saved before temperatures existed has none: it counts as not assessed.
+  if (audience.priorities?.length) f.priority = { $in: audience.priorities.includes(DEFAULT_LEAD_PRIORITY) ? [...audience.priorities, null] : audience.priorities };
   if (audience.ownerIds?.length) f.ownerId = { $in: audience.ownerIds };
   if (audience.cities?.length) f['location.city'] = { $in: audience.cities.map((c) => new RegExp(`^${escapeRx(c.trim())}$`, 'i')) };
   if (audience.createdFrom || audience.createdTo) {

@@ -8,7 +8,7 @@ import { notify } from '../notifications/notifications.service.js';
 import { Role } from '../roles/role.model.js';
 import { User } from '../users/user.model.js';
 import { serializeUser } from '../users/users.service.js';
-import { hasControls } from './effective-access.js';
+import { effectivePermissions, expandPermissions, hasControls } from './effective-access.js';
 
 const POPULATE = [
   { path: 'roleId', select: 'name key dataScope' },
@@ -126,21 +126,25 @@ export async function getOverview({ req }) {
 
 /* --------------------------------------------------------------- admin users */
 
-/** Admin accounts, plus anyone else who currently carries a restriction, so nothing restricted is ever hidden from the Super Admin. */
+/** Every staff account the Super Admin can control: all roles except Super Admin, which can never be restricted. */
 export async function listAdmins({ req }) {
-  const roles = await Role.find({ companyId: req.companyId, key: SYSTEM_ROLES.COMPANY_ADMIN }).select('_id').lean();
-  const users = await User.find({
-    companyId: req.companyId,
-    $or: [
-      { roleId: { $in: roles.map((r) => r._id) } },
-      { 'restrictions.readOnly': true },
-      { 'restrictions.deniedPermissions.0': { $exists: true } },
-    ],
-  })
+  const [roles, company] = await Promise.all([
+    Role.find({ companyId: req.companyId }).select('key permissions dataScope').lean(),
+    Company.findById(req.companyId).select('controls').lean(),
+  ]);
+  const protectedRoleIds = roles.filter((r) => r.key === SYSTEM_ROLES.SUPER_ADMIN).map((r) => r._id);
+  const users = await User.find({ companyId: req.companyId, roleId: { $nin: protectedRoleIds } })
     .populate(POPULATE)
     .sort({ name: 1 })
     .limit(500);
-  return users.filter((u) => u.roleId?.key !== SYSTEM_ROLES.SUPER_ADMIN).map(serializeAdmin);
+  const roleById = new Map(roles.map((r) => [String(r._id), r]));
+  const disabledModules = company?.controls?.disabledModules ?? [];
+  return users.map((user) => {
+    // What the person can really do now: their role, narrowed by restrictions and switched-off modules.
+    const role = roleById.get(String(user.roleId?._id));
+    const allowed = expandPermissions(effectivePermissions({ roleKey: role?.key, rolePermissions: role?.permissions ?? [], restrictions: user.restrictions, disabledModules }));
+    return { ...serializeAdmin(user), effective: { allowed: allowed.length, total: PERMISSIONS.length, dataScope: role?.dataScope ?? 'own' } };
+  });
 }
 
 async function loadTarget(req, id) {

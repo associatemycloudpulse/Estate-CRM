@@ -1,14 +1,17 @@
+import bcrypt from 'bcryptjs';
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { AuditLog } from '../src/modules/audit-logs/audit-log.model.js';
 import { Booking } from '../src/modules/bookings/booking.model.js';
+import { Role } from '../src/modules/roles/role.model.js';
+import { User } from '../src/modules/users/user.model.js';
 import { Notification } from '../src/modules/notifications/notification.model.js';
 import { runPaymentJobs } from '../src/modules/payments/jobs/payments.jobs.js';
 import { Payment } from '../src/modules/payments/payment.model.js';
 import { instalmentStatus, rollUp, sumTransactions } from '../src/modules/payments/payments.service.js';
 import { Team } from '../src/modules/teams/team.model.js';
-import { bearer, createCompanyAdmin, createLimitedUser, loginAs } from './helpers/factories.js';
+import { TEST_PASSWORD, bearer, createCompanyAdmin, createLimitedUser, loginAs } from './helpers/factories.js';
 
 const app = createApp();
 const api = (method, path, token) => request(app)[method](`/api/v1${path}`).set(bearer(token));
@@ -48,6 +51,52 @@ beforeAll(async () => {
   tokenB = await loginAs(app, b);
   sourceA = (await lookups(tokenA)).sources[0].id;
   projectId = (await api('post', '/projects', tokenA).send({ name: 'Pay Heights', address: { city: 'Chennai' } })).body.data.id;
+});
+
+describe('back-dating by role', () => {
+  const superAdminToken = async () => {
+    const role = await Role.findOne({ companyId: a.company._id, key: 'super_admin' });
+    const email = `owner-${(seq += 1)}@test.local`;
+    await User.create({ companyId: a.company._id, name: 'Owner', email, passwordHash: await bcrypt.hash(TEST_PASSWORD, 4), roleId: role._id, status: 'active', emailVerifiedAt: new Date() });
+    return loginAs(app, { email, password: TEST_PASSWORD });
+  };
+
+  it('lets only the Super Admin enter old due dates and payments from before the booking', async () => {
+    const owner = await superAdminToken();
+    const bk = await newBooking();
+    const past = new Date(Date.now() - 400 * DAY).toISOString();
+
+    expect((await addLine(tokenA, bk.id, { dueDate: past })).status).toBe(422);
+    const old = await addLine(owner, bk.id, { title: 'Old record', dueDate: past });
+    expect(old.status).toBe(201);
+
+    const refused = await tx(tokenA, old.body.data.id, { paidAt: past });
+    expect(refused.status).toBe(422);
+    expect(refused.body.details[0]).toMatchObject({ path: 'paidAt', message: 'The date cannot be earlier than the booking date' });
+    expect((await tx(owner, old.body.data.id, { paidAt: past })).status).toBe(201);
+    expect((await tx(owner, old.body.data.id, { paidAt: new Date(Date.now() + 3 * DAY).toISOString() })).status).toBe(422); // never the future
+  });
+});
+
+describe('instalment due date', () => {
+  it('refuses a past date for a new or edited instalment, but lets an old one be saved on its own date', async () => {
+    const bk = await newBooking();
+    const past = new Date(Date.now() - 400 * DAY).toISOString();
+    const refused = await addLine(tokenA, bk.id, { dueDate: past });
+    expect(refused.status).toBe(422);
+    expect(refused.body.details[0].path).toBe('dueDate');
+
+    const today = await addLine(tokenA, bk.id, { title: 'Due today', dueDate: new Date().toISOString() });
+    expect(today.status).toBe(201);
+    const line = today.body.data;
+    expect((await api('patch', `/payments/${line.id}`, tokenA).send({ dueDate: past })).status).toBe(422);
+
+    const old = new Date(Date.now() - 10 * DAY);
+    await Payment.updateOne({ _id: line.id }, { $set: { dueDate: old } });
+    const resaved = await api('patch', `/payments/${line.id}`, tokenA).send({ title: 'Renamed', dueDate: old.toISOString() });
+    expect(resaved.status).toBe(200);
+    expect(resaved.body.data.title).toBe('Renamed');
+  });
 });
 
 describe('instalment rules (pure)', () => {
@@ -397,6 +446,7 @@ describe('Part 12: payment and refund history', () => {
   it('lists every payment and refund newest first, with receipts, filters and paging', async () => {
     const bk = await newBooking();
     const [line] = await plan(tokenA, bk.id);
+    await Booking.updateOne({ _id: bk.id }, { $set: { bookingDate: new Date(Date.now() - 3 * DAY) } }); // booked before the first payment
     await tx(tokenA, line.id, { amountMinor: 60_000_000, paidAt: new Date(Date.now() - 2 * DAY).toISOString() });
     await tx(tokenA, line.id, { amountMinor: 40_000_000 });
     await tx(tokenA, line.id, { kind: 'refund', amountMinor: 10_000_000 });

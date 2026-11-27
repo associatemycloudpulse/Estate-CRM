@@ -1,0 +1,444 @@
+/* Leads report breakdowns: two cards across, one on narrow screens. */
+.rh-breaks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--crm-space-4);
+}
+
+@media (max-width: 991.98px) {
+  .rh-breaks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.card.rh-break {
+  height: 100%;
+  min-width: 0;
+  container-type: inline-size; /* what is inside arranges itself by the width of this card */
+}
+
+.rh-break > .card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-4);
+}
+
+.rh-break__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-2);
+  padding-bottom: var(--crm-space-3);
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.rh-break__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.rh-break__total {
+  padding: 0.15rem 0.65rem;
+  border-radius: 999px;
+  background: var(--crm-accent-bg);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* ---- Table ---- */
+.rh-break__scroll {
+  max-height: 20rem;
+  overflow: auto;
+}
+
+.rh-break__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.rh-break__table th,
+.rh-break__table td {
+  padding: 0.7rem 0.6rem;
+  border-bottom: 1px solid var(--crm-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.rh-break__table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--crm-surface);
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+.rh-break__table tbody th {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rh-break__table tbody tr:hover > * {
+  background: var(--crm-surface-muted);
+}
+
+.rh-break__table .is-num {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rh-break__share {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 7rem;
+}
+
+.rh-break__track,
+.rh-rank__track {
+  flex: 1;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--crm-surface-muted);
+}
+
+.rh-break__track span,
+.rh-rank__track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--crm-accent);
+}
+
+.rh-break__pct {
+  width: 2.75rem;
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+/* ---- Columns ---- */
+.rh-columns {
+  display: flex;
+  flex: 1;
+  gap: clamp(0.1rem, 0.8cqw, 0.4rem);
+  min-height: 17rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rh-columns__col {
+  display: flex;
+  flex: 1 1 0; /* every stage gets an equal share of the card: nothing scrolls sideways */
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.4rem 0.1rem;
+  border-radius: var(--crm-radius-md);
+  outline: none;
+  text-align: center;
+}
+
+.rh-columns__col:hover,
+.rh-columns__col:focus-visible {
+  background: var(--crm-surface-muted);
+}
+
+.rh-columns__count {
+  order: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rh-columns__track {
+  order: 2;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.rh-columns__track span {
+  width: 100%;
+  max-width: 2.25rem;
+  border-radius: 6px 6px 0 0;
+  transform-origin: bottom;
+  animation: rh-grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* The name area has one fixed height (room for four short lines), so every column stands on the same level. */
+.rh-columns__name {
+  order: 3;
+  flex: none;
+  width: 100%;
+  height: 4.8em;
+  overflow: hidden;
+  font-size: clamp(0.5625rem, 1.5cqw, 0.75rem);
+  font-weight: 600;
+  line-height: 1.15;
+  hyphens: auto;
+  overflow-wrap: break-word;
+  color: var(--crm-text-muted);
+}
+
+/* A narrow card (phone, small window or high zoom) has no room for names under columns: each stage becomes a row. */
+@container (max-width: 34rem) {
+  .rh-columns {
+    flex-direction: column;
+    gap: 0.35rem;
+    min-height: 0;
+  }
+
+  .rh-columns__col {
+    display: grid;
+    flex: none;
+    grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) 2.5rem;
+    align-items: center;
+    gap: 0.6rem;
+    text-align: left;
+  }
+
+  .rh-columns__name {
+    order: 1;
+    height: auto;
+    font-size: 0.75rem;
+  }
+
+  .rh-columns__track {
+    order: 2;
+    flex: none;
+    align-items: stretch;
+    justify-content: flex-start;
+    height: 0.65rem;
+    overflow: hidden;
+    border: 0;
+    border-radius: 999px;
+    background: var(--crm-surface-muted);
+  }
+
+  /* The share set as a height for the column becomes the length of the row bar. */
+  .rh-columns__track span {
+    width: var(--stage-share);
+    height: 100% !important;
+    max-width: none;
+    border-radius: 999px;
+    animation: none;
+  }
+
+  .rh-columns__count {
+    order: 3;
+    text-align: right;
+  }
+}
+
+/* ---- Split bar and tiles ---- */
+.rh-split {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--crm-space-4);
+}
+
+.rh-split__bar {
+  display: flex;
+  gap: 3px;
+  height: 1.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.rh-split__bar span {
+  min-width: 0.5rem;
+  transition: filter 0.2s ease;
+}
+
+.rh-split__bar span:hover {
+  filter: brightness(1.12);
+}
+
+/* The priority tiles sit two by two; an odd last one takes the whole line, so no gap is left. */
+.rh-split__tiles {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--crm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rh-split__tiles li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: var(--crm-space-4);
+  border: 1px solid var(--crm-border);
+  border-left: 5px solid var(--split);
+  border-radius: var(--crm-radius-md);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+.rh-split__tiles li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.rh-split__tiles li:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--crm-shadow-lg);
+}
+
+.rh-split__name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-text-muted);
+}
+
+.rh-split__count {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.rh-split__pct {
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+/* ---- Ranking: place, reason and count on one line, the bar under them ---- */
+.rh-rank {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-3);
+  max-height: 20rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.rh-rank li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0.45rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.rh-rank li:hover {
+  border-color: var(--crm-warning-text);
+  background: var(--crm-surface-muted);
+}
+
+.rh-rank__place {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--crm-warning-bg);
+  color: var(--crm-warning-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.rh-rank__name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.rh-rank__count {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rh-rank__count small {
+  font-weight: 500;
+  color: var(--crm-text-muted);
+}
+
+.rh-rank__track {
+  grid-column: 2 / -1;
+}
+
+.rh-rank__track span {
+  background: var(--crm-warning-text);
+}
+
+@keyframes rh-grow {
+  from { transform: scaleY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rh-columns__track span { animation: none; }
+  .rh-split__tiles li:hover { transform: none; }
+}
+
+/* ---- Rearranging: items are picked up and dropped within their own card ---- */
+.rh-break__tools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-space-2);
+}
+
+.rh-break__reset {
+  padding: 0.15rem 0.65rem;
+  border: 1px solid var(--crm-border);
+  border-radius: 999px;
+  background: var(--crm-surface);
+  color: var(--crm-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.rh-break__reset:hover {
+  border-color: var(--crm-accent);
+}
+
+.rh-break__hint {
+  margin: auto 0 0;
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+.rh-drag {
+  cursor: grab;
+  user-select: none;
+}
+
+.rh-drag:active {
+  cursor: grabbing;
+}
+
+.rh-drag:focus-visible {
+  outline: 2px solid var(--crm-accent);
+  outline-offset: -2px;
+}
+
+/* The item being carried fades; the place it would go is outlined. */
+.rh-drag[data-dragging] {
+  opacity: 0.4;
+}
+
+.rh-drag[data-over] {
+  outline: 2px dashed var(--crm-accent);
+  outline-offset: -2px;
+  background: var(--crm-accent-bg);
+}

@@ -3,7 +3,7 @@ import { LEAD_PLATFORMS } from '../../constants/lead.js';
 import { blankToUndefined, objectId } from '../../helpers/common.validator.js';
 import { LEAD_CAMPAIGN_STATUSES } from './lead-campaign.model.js';
 
-const date = z.union([z.coerce.date(), z.null()]);
+const date = z.union([z.null(), z.coerce.date()]); // null first: coerce.date() would read it as 1970-01-01
 const ordered = (v) => !v.startDate || !v.endDate || v.startDate <= v.endDate;
 const orderedMessage = { message: 'The end date cannot be before the start date', path: ['endDate'] };
 

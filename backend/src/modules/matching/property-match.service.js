@@ -3,6 +3,7 @@
 // Nothing here is stored. A match is computed from the lead's requirement and the inventory AS IT IS NOW, so the status
 // and price shown are always live and there is no second copy to go stale. It also never reserves or changes a unit:
 // reserving is a booking, which only a person can create.
+import { shortMoney } from '../../utils/money.js';
 import { Property } from '../properties/property.model.js';
 import { Project } from '../projects/project.model.js';
 
@@ -12,7 +13,6 @@ const MIN_PERCENT = 40; // below this a unit is not suggested
 const MAX_CANDIDATES = 500;
 
 const norm = (value) => String(value ?? '').trim().toLowerCase();
-const inr = (minor) => `₹${Math.round(minor / 100).toLocaleString('en-IN')}`;
 
 function leadPlaces(lead) {
   return [lead.location?.locality, lead.location?.city, ...(lead.location?.preferredLocations ?? [])].map(norm).filter(Boolean);
@@ -22,15 +22,15 @@ function budgetScore(lead, property) {
   const { budgetMinMinor: min, budgetMaxMinor: max } = lead.requirement ?? {};
   const price = property.priceMinor;
   if (min == null && max == null) return null;
-  if ((max == null || price <= max) && (min == null || price >= min)) return { score: 1, note: `${inr(price)} is within the budget` };
+  if ((max == null || price <= max) && (min == null || price >= min)) return { score: 1, note: `${shortMoney(price)} is within the budget` };
   if (max != null && price > max) {
     const over = (price - max) / max;
-    if (over <= 0.1) return { score: 0.5, note: `${inr(price)} is ${Math.round(over * 100)}% above the maximum budget` };
-    if (over <= 0.2) return { score: 0.25, note: `${inr(price)} is ${Math.round(over * 100)}% above the maximum budget` };
-    return { score: 0, hard: true, note: `${inr(price)} is above the maximum budget of ${inr(max)}` };
+    if (over <= 0.1) return { score: 0.5, note: `${shortMoney(price)} is ${Math.round(over * 100)}% above the maximum budget` };
+    if (over <= 0.2) return { score: 0.25, note: `${shortMoney(price)} is ${Math.round(over * 100)}% above the maximum budget` };
+    return { score: 0, hard: true, note: `${shortMoney(price)} is above the maximum budget of ${shortMoney(max)}` };
   }
   const under = (min - price) / min;
-  return { score: under <= 0.15 ? 0.7 : 0.4, note: `${inr(price)} is below the minimum budget (cheaper than asked)` };
+  return { score: under <= 0.15 ? 0.7 : 0.4, note: `${shortMoney(price)} is below the minimum budget (cheaper than asked)` };
 }
 
 function locationScore(lead, property, project) {
