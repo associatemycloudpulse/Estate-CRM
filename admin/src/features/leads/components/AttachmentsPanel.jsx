@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import Form from 'react-bootstrap/Form';
-import { Inbox } from 'react-bootstrap-icons';
+import { CloudArrowUp, Inbox } from 'react-bootstrap-icons';
 import { Button, ErrorState, LoadingSkeleton } from '@/components/ui';
 import { useDeleteAttachment, useLeadAttachments, useUploadAttachment } from '@/features/leads/hooks/useLeads';
 import { downloadFile } from '@/lib/api/download';
@@ -18,26 +18,61 @@ export function AttachmentsPanel({ leadId, canUpload, canAssign, canDelete = fal
   const input = useRef(null);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
+  const [dragging, setDragging] = useState(false);
 
-  async function handleChange(event) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    setError('');
-    if (file.size > MAX_BYTES) {
-      setError(`"${file.name}" is larger than ${formatFileSize(MAX_BYTES)}.`);
-      return;
-    }
-    if (file.size === 0) {
-      setError(`"${file.name}" is empty.`);
-      return;
-    }
-    try {
-      await upload.mutateAsync({ id: leadId, file });
-    } catch (err) {
-      setError(err.message);
-    }
+  /** Why this file cannot be uploaded, or null. A dropped file skips the picker's type filter, so the type is checked here. */
+  function problemWith(file) {
+    const ext = file.name.includes('.') ? `.${file.name.split('.').pop().toLowerCase()}` : '';
+    if (!ACCEPT.split(',').includes(ext)) return `"${file.name}" is not an allowed file type.`;
+    if (file.size > MAX_BYTES) return `"${file.name}" is larger than ${formatFileSize(MAX_BYTES)}.`;
+    if (file.size === 0) return `"${file.name}" is empty.`;
+    return null;
   }
+
+  /** Uploads one after another; a refused file does not stop the others, and every reason is shown. */
+  async function addFiles(chosen) {
+    setError('');
+    const problems = [];
+    for (const file of chosen) {
+      const problem = problemWith(file);
+      if (problem) problems.push(problem);
+      else {
+        try {
+          await upload.mutateAsync({ id: leadId, file });
+        } catch (err) {
+          problems.push(err.message);
+        }
+      }
+    }
+    if (problems.length) setError(problems.join(' '));
+  }
+
+  function handleChange(event) {
+    const chosen = Array.from(event.target.files ?? []);
+    event.target.value = ''; // choosing the same file again must trigger the change again
+    if (chosen.length) addFiles(chosen);
+  }
+
+  const mayUpload = canUpload && !readOnly;
+  const carriesFiles = (event) => Array.from(event.dataTransfer?.types ?? []).includes('Files');
+  const dropHandlers = mayUpload
+    ? {
+        onDragOver: (event) => {
+          if (!carriesFiles(event)) return;
+          event.preventDefault();
+          setDragging(true);
+        },
+        onDragLeave: (event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false);
+        },
+        onDrop: (event) => {
+          if (!carriesFiles(event)) return;
+          event.preventDefault();
+          setDragging(false);
+          if (!upload.isPending) addFiles(Array.from(event.dataTransfer.files));
+        },
+      }
+    : {};
 
   async function handleDownload(f) {
     setError('');
@@ -64,7 +99,8 @@ export function AttachmentsPanel({ leadId, canUpload, canAssign, canDelete = fal
   if (files.isLoading) body = <LoadingSkeleton count={2} label="Loading files" />;
   else if (files.isError) body = <ErrorState compact onRetry={() => files.refetch()} />;
   else if (!files.data.data.length) {
-    body = (
+    // People who may upload get the drop area below instead, which says the same.
+    body = mayUpload ? null : (
       <div className="crm-files__empty">
         <Inbox aria-hidden className="crm-files__empty-icon" />
         <div className="crm-files__empty-text">
@@ -102,12 +138,13 @@ export function AttachmentsPanel({ leadId, canUpload, canAssign, canDelete = fal
   }
 
   return (
-    <div className="crm-stack crm-files">
-      {canUpload && !readOnly ? (
+    <div className={`crm-stack crm-files${dragging ? ' is-dragging' : ''}`} {...dropHandlers}>
+      {mayUpload ? (
         <div className="crm-files__bar">
           <Form.Control
             ref={input}
             type="file"
+            multiple
             accept={ACCEPT}
             className="crm-hidden"
             onChange={handleChange}
@@ -125,6 +162,18 @@ export function AttachmentsPanel({ leadId, canUpload, canAssign, canDelete = fal
         </div>
       ) : null}
       {body}
+      {mayUpload && !files.isLoading && !files.isError ? (
+        // A mouse shortcut; the "Upload file" button above is the one for keyboards and screen readers.
+        <button type="button" className="crm-files__drop" tabIndex={-1} aria-hidden="true" disabled={upload.isPending} onClick={() => input.current?.click()}>
+          <CloudArrowUp className="crm-files__drop-icon" />
+          <span className="crm-files__drop-text">
+            {files.data.data.length ? null : <strong>No files yet</strong>}
+            <span>
+              {upload.isPending ? 'Uploading…' : dragging ? 'Drop to upload' : <>Drag and drop {files.data.data.length ? 'more files ' : 'files '}here, or <u>browse</u></>}
+            </span>
+          </span>
+        </button>
+      ) : null}
     </div>
   );
 }
