@@ -57,7 +57,6 @@ export const useScheduleCampaign = () => useCampaignMutation(({ id, scheduledAt 
 export const useChangeCampaign = () => useCampaignMutation(({ id, action }) => campaignsApi.change(id, action));
 
 export const useTestSend = () => useMutation({ mutationFn: ({ id, to }) => campaignsApi.testSend(id, to) });
-export const useAudiencePreview = () => useMutation({ mutationFn: (body) => campaignsApi.audiencePreview(body) });
 
 /** What the channel can carry: speed, daily room and, for Resend, whether the sending domain is verified. */
 export function useChannelCapacity(channel) {

@@ -73,9 +73,6 @@ function OptionList({ spec, items, canManage }) {
       </ul>
       {canManage ? (
         <div className="crm-options-card__footer">
-          <Button variant="default" size="lg" onClick={cancel} disabled={!dirty || save.isPending}>
-            Cancel
-          </Button>
           <Button
             variant="primary"
             size="lg"
@@ -86,6 +83,9 @@ function OptionList({ spec, items, canManage }) {
             disabled={!dirty}
           >
             Save
+          </Button>
+          <Button variant="default" size="lg" onClick={cancel} disabled={!dirty || save.isPending}>
+            Cancel
           </Button>
         </div>
       ) : null}

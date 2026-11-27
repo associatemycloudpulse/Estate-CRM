@@ -44,141 +44,94 @@
   line-height: 1.5;
 }
 
-/* ---- Variable picker ---- */
+/* ---- Variable picker: one compact row per group ---- */
 .crm-ph {
-  padding: var(--crm-space-4);
+  display: grid;
+  gap: var(--crm-space-3);
+  padding: var(--crm-space-3);
   border: 1px solid var(--crm-border);
-  border-radius: var(--crm-radius-md);
-  background: var(--crm-surface-muted);
+  border-radius: var(--crm-radius-lg);
 }
 
 .crm-ph__head {
-  margin-bottom: var(--crm-space-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--crm-space-2);
 }
 
 .crm-ph__title {
-  margin: 0 0 0.15rem;
-  font-size: 1rem;
+  margin: 0;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
 .crm-ph__groups {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--crm-space-4);
+  gap: var(--crm-space-2);
 }
 
 .crm-ph__group {
-  min-width: 0;
-  padding: var(--crm-space-3);
-  border: 1px solid var(--crm-border);
-  border-radius: var(--crm-radius-md);
-  background: var(--crm-surface);
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--crm-space-2);
 }
 
 .crm-ph__label {
-  margin-bottom: var(--crm-space-2);
   color: var(--crm-text-muted);
   font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 
 .crm-ph__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.4rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* One chip = the insert button plus a small separate copy button. */
 .crm-ph__chip {
   display: inline-flex;
-  max-width: 100%;
-  align-items: stretch;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.65rem;
   border: 1px solid var(--crm-border);
   border-radius: 999px;
-  background: var(--crm-surface);
-  overflow: hidden;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.crm-ph__chip:hover,
-.crm-ph__chip:focus-within {
-  border-color: var(--crm-accent, var(--bs-primary));
-  box-shadow: 0 0 0 2px var(--crm-accent-bg, rgba(13, 110, 253, 0.12));
-}
-
-.crm-ph__chip button {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.crm-ph__insert {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
-  padding: 0.3rem 0.65rem 0.3rem 0.7rem;
+  background: var(--crm-surface-muted);
+  color: var(--crm-text);
   font-size: 0.8125rem;
   font-weight: 600;
 }
 
-.crm-ph__plus {
-  flex: none;
-  font-size: 0.7rem;
-  color: var(--crm-accent, var(--bs-primary));
+.crm-ph__chip:hover:not(:disabled) {
+  border-color: var(--crm-accent-solid);
+  background: var(--crm-accent-bg);
+  color: var(--crm-accent-text);
 }
 
-/* A variable name stays on one line; the chips wrap, the names never break. */
-.crm-ph__token {
-  white-space: nowrap;
-  word-break: normal;
-}
-
-.crm-ph__chip .crm-ph__copy {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 0.6rem 0 0.5rem;
-  border-left: 1px solid var(--crm-border);
-  color: var(--crm-text-muted);
-  font-size: 0.8rem;
-}
-
-.crm-ph__insert:hover:not(:disabled),
-.crm-ph__insert:focus-visible {
-  background: var(--crm-accent-bg, var(--crm-surface-muted));
-}
-
-.crm-ph__copy:hover,
-.crm-ph__copy:focus-visible {
-  background: var(--crm-surface-muted);
-  color: var(--crm-text);
-}
-
-.crm-ph__insert:focus-visible,
-.crm-ph__copy:focus-visible {
-  outline: 2px solid var(--crm-accent, var(--bs-primary));
-  outline-offset: -2px;
-}
-
-.crm-ph__insert:disabled {
+.crm-ph__chip:disabled {
   cursor: not-allowed;
   opacity: 0.6;
 }
 
+.crm-ph__plus {
+  flex: none;
+  font-size: 0.65rem;
+  color: var(--crm-accent-text);
+}
+
 .crm-ph__note {
-  margin: var(--crm-space-4) 0 0;
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
 }
 
 .crm-ph .alert {
-  margin: var(--crm-space-3) 0 0;
+  margin: 0;
 }
 
 /* ---- Email designer call-to-action ---- */
@@ -303,5 +256,80 @@
 
   .crm-tpl-preview__text {
     padding: 1rem;
+  }
+}
+
+/* ---- Two columns: the form on the left, the message as the customer sees it on the right ---- */
+.modal-dialog.crm-tpl-modal:not(.modal-xl) {
+  --bs-modal-width: 1040px;
+  max-width: min(1040px, calc(100vw - 32px));
+}
+
+.crm-tpl-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: var(--crm-space-5);
+  align-items: start;
+}
+
+.crm-tpl-layout--wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.crm-tpl-form__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--crm-space-3);
+  align-items: start;
+}
+
+.crm-tpl-form__message {
+  min-height: 140px;
+}
+
+.crm-tpl-form__count {
+  margin-top: calc(var(--crm-space-3) * -1);
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+/* The preview stays in view while the form scrolls. */
+.crm-tpl-side {
+  position: sticky;
+  top: 0;
+  min-width: 0;
+}
+
+.crm-tpl-side .crm-tpl-preview__stage {
+  min-height: 16rem;
+}
+
+.crm-tpl-side__empty {
+  display: grid;
+  place-items: center;
+  min-height: 18rem;
+  margin: 0;
+  padding: var(--crm-space-4);
+  border: 2px dashed var(--crm-border);
+  border-radius: var(--crm-radius-lg);
+  color: var(--crm-text-muted);
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 767.98px) {
+  .crm-tpl-layout,
+  .crm-tpl-form__top,
+  .crm-ph__group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crm-tpl-side {
+    position: static;
+  }
+
+  .crm-tpl-side__empty {
+    display: none;
   }
 }

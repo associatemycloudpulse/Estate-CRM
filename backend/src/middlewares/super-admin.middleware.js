@@ -1,4 +1,5 @@
 import { SYSTEM_ROLES } from '../constants/roles.js';
+import { hasAllPermissions } from '../helpers/permissions.helper.js';
 import { AppError } from '../utils/AppError.js';
 
 /**
@@ -17,6 +18,20 @@ export function requireLeadEntry(req, res, next) {
         code: 'SUPER_ADMIN_LEAD_ENTRY_OFF',
       }),
     );
+  }
+  return next();
+}
+
+/**
+ * Must run after `requireAuth`. The files and audit trail limits: the Super Admin and the Admin, and only while they hold
+ * `settings:manage` (so read-only and denied permissions still apply). A role of one's own is not enough, because these
+ * limits decide how long audit entries are kept.
+ */
+export function requireFileLimitsAccess(req, res, next) {
+  if (!req.user) return next(new AppError('Authentication required', { status: 401, code: 'UNAUTHORIZED' }));
+  const role = req.roleKey === SYSTEM_ROLES.SUPER_ADMIN || req.roleKey === SYSTEM_ROLES.COMPANY_ADMIN;
+  if (!role || !hasAllPermissions(req.permissions, ['settings:manage'])) {
+    return next(new AppError('Only the Super Admin or an Admin can change these limits', { status: 403, code: 'FORBIDDEN' }));
   }
   return next();
 }

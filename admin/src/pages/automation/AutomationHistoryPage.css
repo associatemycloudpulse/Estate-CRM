@@ -1,0 +1,106 @@
+/* Automation run history. Every colour is a theme token, so it follows the chosen palette and light / dark mode. */
+/* The Details button: filled with the theme's own colour (no gradient). */
+.btn.btn-primary.crm-runs__details {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.95rem;
+  background-image: none;
+  background-color: var(--crm-accent);
+  color: var(--crm-accent-contrast);
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn.btn-primary.crm-runs__details:hover {
+  background-image: none;
+  background-color: var(--crm-accent-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px -6px var(--crm-accent);
+}
+
+/* Lead name with its id on the line below. */
+.crm-runs__lead {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.crm-runs__code {
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+/* Result: the badges, then why it was skipped or what failed in its own tinted note. */
+.crm-runs__result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.875rem; /* one gap for badge to message and message to message */
+  width: 100%;
+  min-width: 14rem;
+  max-width: 20rem;
+}
+
+/* Two unseen columns: the result in the first, "Test" in the second, so both line up down the table. */
+.crm-runs__badges {
+  display: grid;
+  grid-template-columns: 8.75rem max-content;
+  align-items: center;
+  justify-items: start;
+  column-gap: 0.75rem;
+}
+
+.crm-runs__badges > * {
+  white-space: nowrap;
+}
+
+.crm-runs__why {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--crm-border-strong);
+  border-radius: var(--crm-radius-sm);
+  background: var(--crm-surface-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--crm-text-muted);
+}
+
+.crm-runs__why--error {
+  border-left-color: var(--crm-danger-text);
+  background: var(--crm-danger-bg);
+  color: var(--crm-danger-text);
+}
+
+/* Phones: the table becomes cards, and the result sits against the right edge like the other values. */
+@media (max-width: 575.98px) {
+  .crm-runs__result {
+    align-items: flex-end;
+    min-width: 0;
+  }
+
+  .crm-runs__badges {
+    grid-template-columns: max-content max-content;
+    column-gap: 0.5rem;
+  }
+}
+
+.crm-runs__table .crm-table > tbody > tr > td {
+  padding-block: 0.85rem;
+  white-space: normal;
+  overflow-wrap: break-word; /* long names wrap inside their column instead of pushing the table sideways */
+}
+
+.crm-runs__table .crm-table > tbody > tr:hover > td {
+  background: var(--crm-surface-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn.btn-primary.crm-runs__details:hover {
+    transform: none;
+  }
+}

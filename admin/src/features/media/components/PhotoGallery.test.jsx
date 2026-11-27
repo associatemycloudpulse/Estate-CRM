@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/http';
@@ -83,6 +83,20 @@ describe('PhotoGallery', () => {
     await waitFor(() => expect(mediaApi.upload).toHaveBeenCalledTimes(1));
     expect(mediaApi.upload.mock.calls[0].slice(0, 2)).toEqual(['projects', 'p1']);
     expect(mediaApi.upload.mock.calls[0][2].name).toBe('ok.png');
+  });
+
+  it('takes photos dropped on it, several at once, and names the file it cannot take', async () => {
+    mediaApi.list.mockResolvedValue({ data: [] });
+    mediaApi.upload.mockResolvedValue({ data: photo() });
+    renderWithProviders(<PhotoGallery kind="properties" ownerId="u1" canManage />);
+    const zone = await screen.findByText('Drag and drop photos here, or');
+    const dataTransfer = { types: ['Files'], files: [file('a.png'), file('notes.pdf', 100, 'application/pdf'), file('b.jpg', 100, 'image/jpeg')] };
+    fireEvent.dragOver(zone, { dataTransfer });
+    expect(screen.getByText('Drop the photos to add them')).toBeInTheDocument();
+    fireEvent.drop(zone, { dataTransfer });
+    await waitFor(() => expect(mediaApi.upload).toHaveBeenCalledTimes(2));
+    expect(mediaApi.upload.mock.calls.map((call) => call[2].name)).toEqual(['a.png', 'b.jpg']);
+    expect(await screen.findByRole('alert')).toHaveTextContent('"notes.pdf" is not a PNG, JPG or WebP photo.');
   });
 
   it('shows the server message when an upload is refused', async () => {

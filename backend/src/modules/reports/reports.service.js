@@ -3,6 +3,7 @@ import { Lead } from '../leads/lead.model.js';
 import { LeadSource } from '../settings/lead-source.model.js';
 import { User } from '../users/user.model.js';
 import { toCsv } from '../../utils/csv.js';
+import { DEFAULT_ROLES } from '../../constants/roles.js';
 import { getSettingsDocument } from '../settings/company-settings.service.js';
 import { dailyCreated, groupCount, lastDayKeys } from '../dashboard/dashboard.service.js';
 import { followUpScopeFilter } from '../follow-ups/follow-ups.service.js';
@@ -75,6 +76,15 @@ export async function getSummary({ req, query }) {
   };
 }
 
+/** Built-in roles in their usual order (Super Admin first); custom roles follow, by name. */
+function compareRoles(a, b) {
+  const rank = (key) => {
+    const i = DEFAULT_ROLES.findIndex((r) => r.key === key);
+    return i === -1 ? DEFAULT_ROLES.length : i;
+  };
+  return rank(a.roleKey) - rank(b.roleKey) || (a.roleName ?? '').localeCompare(b.roleName ?? '');
+}
+
 /** Per-owner performance over the leads created in the period, plus follow-up discipline. */
 export async function getAgentPerformance({ req, query }) {
   const { from, to } = resolveRange(query);
@@ -108,7 +118,10 @@ export async function getAgentPerformance({ req, query }) {
   ]);
 
   const ids = new Set([...leadRows, ...doneRows, ...overdueRows].map((r) => String(r._id)));
-  const users = await User.find({ _id: { $in: [...ids] }, companyId: req.companyId }).select('name').populate({ path: 'teamId', select: 'name' });
+  const users = await User.find({ _id: { $in: [...ids] }, companyId: req.companyId })
+    .select('name')
+    .populate({ path: 'teamId', select: 'name' })
+    .populate({ path: 'roleId', select: 'key name' });
   const done = new Map(doneRows.map((r) => [String(r._id), r.n]));
   const overdue = new Map(overdueRows.map((r) => [String(r._id), r.n]));
   const byUser = new Map(leadRows.map((r) => [String(r._id), r]));
@@ -120,6 +133,8 @@ export async function getAgentPerformance({ req, query }) {
       return {
         userId: u._id.toString(),
         name: u.name,
+        roleKey: u.roleId?.key ?? null,
+        roleName: u.roleId?.name ?? null,
         teamName: u.teamId?.name ?? null,
         leads,
         contacted: r?.contacted ?? 0,
@@ -132,14 +147,15 @@ export async function getAgentPerformance({ req, query }) {
         followUpsOverdue: overdue.get(u._id.toString()) ?? 0,
       };
     })
-    .sort((a, b) => b.won - a.won || b.leads - a.leads || a.name.localeCompare(b.name));
+    // Grouped by role, then the best results first inside each role.
+    .sort((a, b) => compareRoles(a, b) || b.won - a.won || b.leads - a.leads || a.name.localeCompare(b.name));
 
   return { range: { from, to }, agents };
 }
 
 export function agentsToCsv(agents) {
   return toCsv([
-    ['Agent', 'Team', 'Leads', 'Contacted', 'Open', 'Won', 'Lost', 'Conversion %', 'Avg first response (min)', 'Follow-ups completed', 'Follow-ups overdue'],
-    ...agents.map((a) => [a.name, a.teamName, a.leads, a.contacted, a.open, a.won, a.lost, a.conversionRate, a.avgFirstResponseMinutes, a.followUpsCompleted, a.followUpsOverdue]),
+    ['Agent', 'Role', 'Team', 'Leads', 'Contacted', 'Open', 'Won', 'Lost', 'Conversion %', 'Avg first response (min)', 'Follow-ups completed', 'Follow-ups overdue'],
+    ...agents.map((a) => [a.name, a.roleName, a.teamName,a.leads, a.contacted, a.open, a.won, a.lost, a.conversionRate, a.avgFirstResponseMinutes, a.followUpsCompleted, a.followUpsOverdue]),
   ]);
 }

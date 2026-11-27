@@ -1,124 +1,199 @@
-/* Photo preview on the left, buttons and hint beside it (below it on a phone). */
+/* Profile header: a colour banner, the photo overlapping it, who you are beside it and the photo buttons at the right.
+   A photo can be dropped anywhere on the card. */
+.crm-photo.card > .card-body {
+  padding: 0;
+}
+
 .crm-photo-card {
+  overflow: hidden;
+  border: 2px dashed transparent;
+  border-radius: var(--crm-radius-lg);
+}
+
+.crm-photo-card.is-dragging {
+  border-color: var(--crm-accent-solid);
+  background: var(--crm-accent-bg);
+}
+
+.crm-photo-card__banner {
+  height: 6.5rem;
+  background:
+    radial-gradient(circle at 85% -20%, color-mix(in srgb, var(--crm-surface) 35%, transparent) 0 30%, transparent 31%),
+    linear-gradient(120deg, var(--crm-accent-solid), color-mix(in srgb, var(--crm-accent-solid) 55%, var(--crm-secondary)));
+}
+
+.crm-photo-card__body {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--crm-space-4);
-  margin-bottom: var(--crm-space-3);
-}
-
-.crm-photo-card__actions {
-  display: flex;
-  flex: 1 1 12rem;
-  flex-direction: column;
-  gap: var(--crm-space-2);
-  min-width: 0;
-}
-
-/* Profile overview: a ring around the photo, then who this is, then the buttons. */
-.crm-photo-card .crm-avatar {
-  box-shadow: 0 0 0 3px var(--crm-surface), 0 0 0 5px var(--crm-accent-solid);
-}
-
-.crm-photo-card__who {
-  display: grid;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.crm-photo-card__name {
-  font-family: var(--crm-font-display);
-  font-size: 1.25rem;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-.crm-photo-card__email {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--crm-text-muted);
-  font-size: 0.875rem;
-  overflow-wrap: anywhere;
-}
-
-.crm-photo-card__verified {
-  padding: 0.05rem 0.55rem;
-  border-radius: 999px;
-  background: var(--crm-success-bg, var(--crm-accent-bg));
-  color: var(--crm-success-text, var(--crm-accent-text));
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-/* ---- Photo card, as a profile header: big ringed photo with a camera badge, name + Verified, email, button ---- */
-.crm-photo-card {
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--crm-space-5, 1.25rem);
-}
-
-@media (max-width: 420px) {
-  .crm-photo-card {
-    flex-wrap: wrap;
-  }
+  align-items: flex-end;
+  gap: var(--crm-space-3) var(--crm-space-5);
+  padding: 0 var(--crm-space-5) var(--crm-space-4);
 }
 
 .crm-photo-card__avatar {
   position: relative;
   display: inline-flex;
   flex: none;
+  margin-top: -3.5rem;
+  border-radius: 50%;
+}
+
+.crm-photo-card .crm-avatar {
+  box-shadow: 0 0 0 5px var(--crm-surface), var(--crm-shadow-md);
 }
 
 .crm-photo-card__camera {
   position: absolute;
-  right: 0.15rem;
-  bottom: 0.15rem;
+  right: 0.25rem;
+  bottom: 0.25rem;
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   padding: 0;
-  border: 2px solid var(--crm-surface);
+  border: 3px solid var(--crm-surface);
   border-radius: 50%;
-  background: var(--crm-accent-solid);
-  color: var(--crm-accent-on-solid);
+  background: var(--crm-text);
+  color: var(--crm-surface);
   line-height: 0;
 }
 
+.crm-photo-card__camera:hover {
+  background: var(--crm-accent-solid);
+  color: var(--crm-accent-on-solid);
+}
+
 .crm-photo-card__camera svg {
-  width: 0.95rem;
-  height: 0.95rem;
+  width: 1rem;
+  height: 1rem;
+}
+
+.crm-photo-card__who {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: 0.15rem;
+  min-width: 0;
+  padding-top: var(--crm-space-3);
 }
 
 .crm-photo-card__namerow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--crm-space-2);
 }
 
 .crm-photo-card__name {
-  font-size: 1.4rem;
-}
-
-.crm-photo-card__email {
-  font-size: 0.95rem;
+  font-family: var(--crm-font-display);
+  font-size: 1.5rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .crm-photo-card__verified {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.25rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--crm-success-bg);
+  color: var(--crm-success-text);
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
-.crm-photo-card__verified svg {
-  width: 0.8rem;
-  height: 0.8rem;
+.crm-photo-card__role {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--crm-accent-text);
 }
 
-.crm-photo-card .crm-avatar {
-  box-shadow: 0 0 0 4px var(--crm-surface), 0 0 0 6px var(--crm-accent-solid);
+.crm-photo-card__email {
+  color: var(--crm-text-muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
 }
 
+.crm-photo-card__actions {
+  display: grid;
+  justify-items: end;
+  gap: var(--crm-space-2);
+}
+
+.crm-photo-card__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--crm-space-2);
+}
+
+.crm-photo-card__buttons .btn {
+  padding: 0.45rem 1.15rem;
+  font-size: 0.875rem;
+}
+
+.crm-photo-card__hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+/* An error sits inside the card, clear of its edges. */
+.crm-photo .alert {
+  margin: 0 var(--crm-space-5) var(--crm-space-4);
+}
+
+/* Narrow: everything centred in one column. */
+@media (max-width: 575.98px) {
+  .crm-photo-card__body {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .crm-photo-card__who {
+    flex-basis: auto;
+    justify-items: center;
+    padding-top: 0;
+  }
+
+  .crm-photo-card__namerow,
+  .crm-photo-card__buttons {
+    justify-content: center;
+  }
+
+  .crm-photo-card__actions {
+    justify-items: center;
+  }
+}
+
+/* A slightly shorter card. */
+.crm-photo-card__banner {
+  height: 4rem;
+}
+
+.crm-photo-card__avatar {
+  margin-top: -2.5rem;
+}
+
+.crm-photo-card__body {
+  padding: 0 var(--crm-space-4) var(--crm-space-3);
+}
+
+.crm-photo-card__who {
+  padding-top: var(--crm-space-2);
+}
+
+.crm-photo-card__name {
+  font-size: 1.25rem;
+}
+
+.crm-photo-card__camera {
+  width: 2rem;
+  height: 2rem;
+}
+
+.crm-photo-card__buttons .btn {
+  padding: 0.3rem 1rem;
+  font-size: 0.8125rem;
+}

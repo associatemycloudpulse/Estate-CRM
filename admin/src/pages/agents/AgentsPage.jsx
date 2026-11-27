@@ -14,6 +14,7 @@ import {
   Pagination,
   SearchBar,
   StatusBadge,
+  FloatingMenu,
 } from '@/components/ui';
 import { ROUTES, agentDetailPath } from '@/constants/routePaths';
 import { blockedLabel } from '@/features/agents/agentFormat';
@@ -95,7 +96,7 @@ export function AgentsPage() {
     body = (
       <>
         <div className="table-responsive">
-          <Table hover className="crm-table crm-table--scroll crm-agents-table">
+          <Table hover className="crm-table crm-agents-table">
             <thead>
               <tr>
                 <th scope="col">Agent</th>
@@ -149,11 +150,11 @@ export function AgentsPage() {
                         Profile
                       </Button>
                       {(canAvailability && a.status === 'active') || canManage ? (
-                        <Dropdown align="end">
-                          <Dropdown.Toggle size="sm" variant="light" aria-label={`More actions for ${a.name}`} className="crm-visit-more">
+                        <Dropdown align="end" drop="up">
+                          <Dropdown.Toggle size="sm" variant="light" aria-label={`More actions for ${a.name}`} className="crm-more-toggle">
                             <ThreeDots aria-hidden="true" />
                           </Dropdown.Toggle>
-                          <Dropdown.Menu>
+                          <FloatingMenu>
                             {canAvailability && a.status === 'active' ? (
                               <Dropdown.Item onClick={() => setDialog({ type: 'availability', agent: a })}>Availability</Dropdown.Item>
                             ) : null}
@@ -166,7 +167,7 @@ export function AgentsPage() {
                                 {a.status === 'active' ? 'Deactivate' : 'Activate'}
                               </Dropdown.Item>
                             ) : null}
-                          </Dropdown.Menu>
+                          </FloatingMenu>
                         </Dropdown>
                       ) : null}
                     </div>

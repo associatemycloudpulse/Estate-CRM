@@ -1,0 +1,60 @@
+/* Headline figures, in the style of the booking page's price cards. */
+.crm-due-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--crm-space-3);
+  margin: 0;
+}
+
+.crm-due-totals > div {
+  display: grid;
+  gap: 0.15rem;
+  padding: var(--crm-space-3) var(--crm-space-4);
+  border: 1px solid var(--crm-tone-border);
+  border-radius: var(--crm-radius-lg);
+  background: var(--crm-tone-bg);
+}
+
+.crm-due-totals dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-text-muted);
+}
+
+.crm-due-totals dd {
+  margin: 0;
+  font-family: var(--crm-font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--crm-tone-text);
+}
+
+.crm-due-totals span {
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+/* Filters share the row and wrap on narrow screens. */
+.crm-due-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--crm-space-3);
+}
+
+.crm-due-filters > .mb-0,
+.crm-due-filters > div {
+  flex: 1 1 12rem;
+  max-width: 18rem;
+}
+
+.crm-due-filters .crm-datepicker--fixed {
+  width: 100%;
+}
+
+@media (max-width: 575.98px) {
+  .crm-due-filters > div {
+    max-width: none;
+  }
+}

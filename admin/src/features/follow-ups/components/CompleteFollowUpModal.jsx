@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
+import { DatePicker } from '@/components/forms/DatePicker';
 import { FormField, Modal } from '@/components/ui';
 import {
   FOLLOW_UP_OUTCOMES,
@@ -56,6 +57,10 @@ export function CompleteFollowUpModal({ followUp, onClose, onSubmit }) {
   async function handleSubmit() {
     if (scheduleNext && !joinDateTime(next.date, next.time)) {
       setErrors({ nextDue: 'Choose a date and a time' });
+      return;
+    }
+    if (scheduleNext && isBefore(next.date, todayInput())) {
+      setErrors({ nextDue: 'The date cannot be in the past' });
       return;
     }
     const body = { ...(outcomeCode ? { outcomeCode } : {}), ...(comment.trim() ? { outcome: comment.trim() } : {}) };
@@ -119,7 +124,7 @@ export function CompleteFollowUpModal({ followUp, onClose, onSubmit }) {
           </div>
           <div className="crm-span-6">
             <FormField label="Next due date" required error={errors.nextDue} className="crm-form-field--flush">
-              <Form.Control type="date" value={next.date} min={todayInput()} onChange={(e) => !isBefore(e.target.value, todayInput()) && setNextField('date')(e)} />
+              <DatePicker value={next.date} min={todayInput()} onChange={(date) => setNextField('date')({ target: { value: date } })} />
             </FormField>
           </div>
           <div className="crm-span-6">

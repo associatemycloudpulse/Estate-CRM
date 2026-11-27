@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
 import { Link } from 'react-router-dom';
 import { PlusLg } from 'react-bootstrap-icons';
-import { Button, EmptyState, ErrorState, LoadingSkeleton, NoticeBanner, Pagination } from '@/components/ui';
+import { Button, EmptyState, ErrorState, LoadingSkeleton, NoticeBanner, PageHeader, Pagination, SearchBar } from '@/components/ui';
 import { ROUTES } from '@/constants/routePaths';
 import { FollowUpTable } from '@/features/follow-ups/components/FollowUpTable';
 import { useFollowUpDialogs } from '@/features/follow-ups/components/useFollowUpDialogs';
@@ -69,21 +69,31 @@ export function FollowUpListPage({ bucket = 'all' }) {
 
   return (
     <div className="crm-stack crm-stack--lg">
-      <h1 className="visually-hidden" title={subtitle}>
-        {title}
-      </h1>
-      <div className="crm-fu-top">
-        <FollowUpNav />
-        {canManage ? (
-          <Button as={Link} to={ROUTES.followUpNew} variant="primary" icon={<PlusLg />} className="crm-fu-top__new">
-            New task
-          </Button>
-        ) : null}
-      </div>
+      <PageHeader
+        title={title}
+        subtitle={subtitle}
+        actions={
+          canManage ? (
+            <Button as={Link} to={ROUTES.followUpNew} variant="primary" icon={<PlusLg />}>
+              New task
+            </Button>
+          ) : null
+        }
+      />
+      <FollowUpNav />
       <NoticeBanner notice={notice} onClose={clear} />
 
       <div className="crm-cluster crm-fu-filters">
-        <Form.Control type="search" aria-label="Search follow-ups" placeholder="Search tasks..." value={filters.search} onChange={set('search')} className="crm-fit" />
+        <SearchBar
+          ariaLabel="Search follow-ups"
+          placeholder="Search tasks"
+          value={filters.search}
+          onSearch={(search) => {
+            setFilters((f) => ({ ...f, search }));
+            setPage(1);
+          }}
+          className="crm-grow"
+        />
         <Form.Select aria-label="Filter by type" value={filters.type} onChange={set('type')} className="crm-fit">
           <option value="">All types</option>
           {FOLLOW_UP_TYPES.map(([v, l]) => (

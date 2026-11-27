@@ -16,11 +16,6 @@ function webhookUrl(path) {
 /** A setting or credential that is only relevant while another setting has a given value (e.g. SMTP fields for SMTP). */
 const isShown = (rule, config) => !rule?.showWhen || Object.entries(rule.showWhen).every(([key, value]) => config[key] === value);
 
-const TEST_HINT = {
-  whatsapp: 'Sends the sample "hello_world" template to this number.',
-  email: 'Sends a short test email to this address.',
-};
-
 /** One real test message to an address of the admin's choice. Says plainly when nothing was sent. */
 function SendTest({ integration, onSendTest, busy }) {
   const [to, setTo] = useState('');
@@ -39,7 +34,7 @@ function SendTest({ integration, onSendTest, busy }) {
 
   return (
     <div className="crm-stack crm-stack--sm">
-      <FormField label={`Send a test message: ${label}`} className="crm-form-field--flush" help={TEST_HINT[integration.provider]}>
+      <FormField label={`Send a test message: ${label}`} className="crm-form-field--flush">
         {(fieldProps) => (
           <div className="crm-cluster crm-cluster--nowrap">
             <Form.Control {...fieldProps} className="crm-grow" value={to} maxLength={120} onChange={(e) => setTo(e.target.value)} />
@@ -142,12 +137,6 @@ export function IntegrationCard({ integration, onSave, onTest, onSendTest, onDis
       {integration.status === 'connected' && integration.connectedAt ? (
         <div className="crm-small crm-muted">Connected since {formatDate(integration.connectedAt)}</div>
       ) : null}
-      {integration.status === 'connected' && integration.mode === 'simulated' ? (
-        <div className="alert alert-warning crm-alert-tight crm-flush" role="status">
-          Simulated mode: no provider is connected and nothing is sent to customers. Switch Mode to Live and add credentials to connect for real.
-        </div>
-      ) : null}
-
       {integration.sender || integration.webhook || integration.dailyLimit ? (
         <div className="crm-surface-muted crm-pad-sm crm-stack crm-stack--sm" data-testid="provider-summary">
           <SenderDetails integration={integration} />
@@ -162,7 +151,7 @@ export function IntegrationCard({ integration, onSave, onTest, onSendTest, onDis
           <div className="crm-col-sm-6">
             <FormField label="Mode" className="crm-form-field--flush">
               <Form.Select value={mode} onChange={(e) => setMode(e.target.value)}>
-                <option value="simulated">Simulated (no provider needed)</option>
+                <option value="simulated">Simulated</option>
                 <option value="live">Live</option>
               </Form.Select>
             </FormField>
@@ -229,7 +218,7 @@ export function IntegrationCard({ integration, onSave, onTest, onSendTest, onDis
         })}
       </div>
 
-      {integration.missing.length ? <div className="crm-small crm-warning-text">Still needed for live use: {integration.missing.join(', ')}</div> : null}
+      {integration.missing.length && !emptyRequired.length ? <div className="crm-small crm-warning-text">Still needed for live use: {integration.missing.join(', ')}</div> : null}
 
       {integration.webhookPath ? (
         <div className="crm-small crm-surface-muted crm-pad-sm crm-wrap-any">

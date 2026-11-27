@@ -11,7 +11,6 @@ export const leadsApi = {
   archive: (id) => apiRequest(`/leads/${id}/archive`, { method: 'PATCH' }),
   restore: (id) => apiRequest(`/leads/${id}/restore`, { method: 'PATCH' }),
   remove: (id) => apiRequest(`/leads/${id}`, { method: 'DELETE' }),
-  bulk: (body) => apiRequest('/leads/bulk', { method: 'POST', body }),
   stageHistory: (id) => apiRequest(`/leads/${id}/stage-history`),
   activities: (id, params) => apiRequest(`/leads/${id}/activities${toQueryString(params)}`),
   checkDuplicate: (params) => apiRequest(`/leads/check-duplicate${toQueryString(params)}`),
@@ -19,12 +18,16 @@ export const leadsApi = {
   assignmentOptions: () => apiRequest('/leads/assignment-options'),
 
   addNote: (id, body) => apiRequest(`/leads/${id}/notes`, { method: 'POST', body }),
+  updateNote: (id, noteId, body) => apiRequest(`/leads/${id}/notes/${noteId}`, { method: 'PATCH', body }),
   deleteNote: (id, noteId) => apiRequest(`/leads/${id}/notes/${noteId}`, { method: 'DELETE' }),
   tags: () => apiRequest('/leads/tags'),
   campaigns: (params) => apiRequest(`/lead-campaigns${toQueryString(params)}`), // acquisition campaigns, not WhatsApp / email broadcasts
+  createCampaign: (body) => apiRequest('/lead-campaigns', { method: 'POST', body }),
+  updateCampaign: (id, body) => apiRequest(`/lead-campaigns/${id}`, { method: 'PATCH', body }),
 
   duplicates: (id) => apiRequest(`/leads/${id}/duplicates`),
   dismissDuplicate: (id) => apiRequest(`/leads/${id}/duplicates/dismiss`, { method: 'POST' }),
+  merges: (id) => apiRequest(`/leads/${id}/merges`),
   merge: (id, sourceId) => apiRequest(`/leads/${id}/merge`, { method: 'POST', body: { sourceId } }),
 
   assign: (id, body) => apiRequest(`/leads/${id}/assign`, { method: 'POST', body }),

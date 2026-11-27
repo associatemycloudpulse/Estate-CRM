@@ -61,9 +61,29 @@ export function useCreateSource() {
   return useMutation({ mutationFn: settingsApi.createSource, onSuccess: invalidate });
 }
 
+/**
+ * The row changes on screen at once, so switching a source on or off feels instant; a refused change is put back. The
+ * reload that follows runs in the background and nothing waits for it.
+ */
 export function useUpdateSource() {
-  const invalidate = useInvalidate();
-  return useMutation({ mutationFn: ({ id, body }) => settingsApi.updateSource(id, body), onSuccess: invalidate });
+  const qc = useQueryClient();
+  const patch = (id, changes) =>
+    qc.setQueryData(settingsKeys.sources, (cached) => (cached ? { ...cached, data: cached.data.map((s) => (s.id === id ? { ...s, ...changes } : s)) } : cached));
+  return useMutation({
+    mutationFn: ({ id, body }) => settingsApi.updateSource(id, body),
+    onMutate: async ({ id, body }) => {
+      await qc.cancelQueries({ queryKey: settingsKeys.sources });
+      const before = qc.getQueryData(settingsKeys.sources)?.data.find((s) => s.id === id);
+      patch(id, body);
+      return { before };
+    },
+    onError: (_error, { id }, context) => {
+      if (context?.before) patch(id, context.before);
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: settingsKeys.all });
+    },
+  });
 }
 
 export function useDeleteSource() {
@@ -92,6 +112,14 @@ export const useCustomFields = () => useQuery({ queryKey: settingsExtraKeys.cust
 export const useSaveCustomFields = () => useSettingsMutation(settingsApi.saveCustomFields);
 
 export const usePlatformLimits = () => useQuery({ queryKey: settingsExtraKeys.limits, queryFn: settingsApi.platformLimits, staleTime: 5 * 60_000 });
+/** The Super Admin's company screen holds the same limits, so it is reloaded too. */
+export function useSaveLimits() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: settingsApi.saveLimits,
+    onSuccess: () => Promise.all([invalidateSettings(qc), qc.invalidateQueries({ queryKey: ['super-admin'] })]),
+  });
+}
 export const useStorageSummary = () => useQuery({ queryKey: settingsExtraKeys.storage, queryFn: settingsApi.storageSummary });
 export const useFiles = (params) => useQuery({ queryKey: settingsExtraKeys.files(params), queryFn: () => settingsApi.files(params) });
 

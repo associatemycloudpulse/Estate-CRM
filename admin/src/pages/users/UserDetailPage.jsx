@@ -1,8 +1,7 @@
 ﻿import { useState } from 'react';
 import Card from 'react-bootstrap/Card';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { Button, ErrorState, LoadingSkeleton, Modal, NoticeBanner, PageHeader, StatusBadge } from '@/components/ui';
-import { ROUTES } from '@/constants/routePaths';
 import { useRoles } from '@/features/roles/hooks/useRoles';
 import { useTeams } from '@/features/teams/hooks/useTeams';
 import { LoginHistoryPanel, SessionsPanel } from '@/features/auth/components/SessionsPanel';
@@ -50,11 +49,6 @@ export function UserDetailPage() {
         title={user.error?.status === 404 ? 'User not found' : undefined}
         description={user.error?.status === 404 ? 'This user does not exist or belongs to another company.' : undefined}
         onRetry={user.error?.status === 404 ? undefined : () => user.refetch()}
-        action={
-          <Button as={Link} to={ROUTES.users}>
-            Back to users
-          </Button>
-        }
       />
     );
   }

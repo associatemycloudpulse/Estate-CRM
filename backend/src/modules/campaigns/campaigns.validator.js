@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LEAD_PRIORITIES } from '../../constants/lead.js';
 import { blankToUndefined, objectId } from '../../helpers/common.validator.js';
 import { paginationQuerySchema } from '../../utils/pagination.js';
 import { CAMPAIGN_CHANNELS, CAMPAIGN_STATUSES, EDITORS } from './campaign.model.js';
@@ -8,7 +9,7 @@ const list = (item) => z.array(item).max(50).optional();
 export const audienceSchema = z.object({
   stageKeys: list(z.string().trim().min(1).max(60)),
   sourceIds: list(objectId),
-  priorities: list(z.enum(['hot', 'warm', 'cold'])),
+  priorities: list(z.enum(LEAD_PRIORITIES)),
   ownerIds: list(objectId),
   cities: list(z.string().trim().min(1).max(80)),
   createdFrom: z.coerce.date().optional(),

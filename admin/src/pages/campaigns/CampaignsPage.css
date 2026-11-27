@@ -60,25 +60,29 @@
 }
 
 .crm-campaign-steps li.is-done {
+  position: relative;
   color: var(--bs-success-text-emphasis);
 }
 
-.crm-campaign-stats {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+.crm-campaign-steps__back {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
-.crm-campaign-stat {
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--bs-border-color);
-  border-radius: 0.5rem;
+/* The whole pill is the target, not only its words. */
+.crm-campaign-steps__back::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
 }
 
-.crm-campaign-stat strong {
-  display: block;
-  font-size: 1.35rem;
-  line-height: 1.2;
+.crm-campaign-steps li.is-done:hover {
+  border-color: var(--bs-primary);
 }
 
 .crm-campaign-audience__hint {
@@ -280,4 +284,148 @@
   .crm-campaign-editor--fit > .card > .card-body > .crm-actions-end {
     flex: none;
   }
+}
+
+/* The four steps share the page's width, in line with the box under them. */
+@media (min-width: 768px) {
+  .crm-campaign-steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .crm-campaign-steps li {
+    justify-content: center;
+    padding-block: 0.55rem;
+    text-align: center;
+  }
+}
+
+/* The buttons sit on their own line at the foot of the box. */
+.crm-campaign-footer {
+  padding-top: var(--crm-space-3);
+  border-top: 1px solid var(--crm-border);
+}
+
+/* Phones: the buttons share the width. */
+@media (max-width: 575.98px) {
+  .crm-campaign-footer > .crm-cluster {
+    width: 100%;
+  }
+
+  .crm-campaign-footer .btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* ---- One campaign: sections with a ruled heading, then figures, notes and rows ---- */
+.crm-cd__section > .card-body {
+  gap: var(--crm-space-4);
+}
+
+.crm-cd__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-2);
+  padding-bottom: var(--crm-space-3);
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-cd__aside,
+.crm-cd__count {
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: var(--crm-accent-bg);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.crm-cd__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-cd__facts li {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--crm-border);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-cd__note {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border-left: 3px solid var(--crm-accent);
+  border-radius: var(--crm-radius-sm);
+  background: var(--crm-surface-muted);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--crm-text-muted);
+}
+
+.crm-cd__subhead {
+  margin: 0 0 var(--crm-space-3);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.crm-cd__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-cd__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.45rem var(--crm-space-3);
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  line-height: 1.5;
+}
+
+.crm-cd__row:hover {
+  background: var(--crm-surface-muted);
+}
+
+.crm-cd__row--bad {
+  border-left: 3px solid var(--crm-danger-text);
+}
+
+.crm-cd__row--bad .crm-cd__count {
+  background: var(--crm-danger-bg);
+  color: var(--crm-danger-text);
+}
+
+.crm-cd__bar {
+  grid-column: 1 / -1;
+  height: 0.45rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--crm-surface-muted);
+}
+
+.crm-cd__bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--crm-accent);
+}
+
+.crm-cd__lead {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.2rem;
 }

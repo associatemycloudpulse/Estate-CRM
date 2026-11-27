@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
+import { DatePicker } from '@/components/forms/DatePicker';
 import { ErrorState, FormField, LoadingSkeleton } from '@/components/ui';
+import { STATUS_PRESETS } from '@/components/ui/StatusBadge';
 import { audiencePayload } from '@/features/campaigns/campaignFormat';
 import { useAudienceCount } from '@/features/campaigns/hooks/useCampaigns';
 import { useUserOptions } from '@/features/leads/hooks/useLeads';
@@ -50,7 +52,7 @@ export function AudienceStep({ channel, audience, onChange }) {
           Leave a filter empty to include everyone for it. Only leads you can see are counted.
         </p>
         <Checks legend="Pipeline stage" options={(lk.stages ?? []).map((s) => [s.key, s.name])} value={audience.stageKeys} onChange={set('stageKeys')} />
-        <Checks legend="Priority" options={(lk.priorities ?? ['hot', 'warm', 'cold']).map((p) => [p, p[0].toUpperCase() + p.slice(1)])} value={audience.priorities} onChange={set('priorities')} />
+        <Checks legend="Priority" options={(lk.priorities ?? ['hot', 'warm', 'cold']).map((p) => [p, STATUS_PRESETS.leadPriority[p]?.label ?? p])} value={audience.priorities} onChange={set('priorities')} />
         <Checks legend="Lead source" options={(lk.sources ?? []).map((s) => [s.id, s.name])} value={audience.sourceIds} onChange={set('sourceIds')} />
         {owners.data?.data?.length ? <Checks legend="Assigned agent" scroll options={owners.data.data.map((o) => [o.id, o.name])} value={audience.ownerIds} onChange={set('ownerIds')} /> : null}
         <div className="crm-campaign-filter crm-campaign-filter--fields">
@@ -72,12 +74,12 @@ export function AudienceStep({ channel, audience, onChange }) {
           <div className="crm-grid crm-grid--sm">
             <div className="crm-col-sm-6">
               <FormField label="Lead created from" optional>
-                <Form.Control type="date" value={audience.createdFrom} onChange={(e) => set('createdFrom')(e.target.value)} />
+                <DatePicker value={audience.createdFrom} onChange={set('createdFrom')} />
               </FormField>
             </div>
             <div className="crm-col-sm-6">
               <FormField label="Lead created until" optional>
-                <Form.Control type="date" value={audience.createdTo} onChange={(e) => set('createdTo')(e.target.value)} />
+                <DatePicker value={audience.createdTo} onChange={set('createdTo')} />
               </FormField>
             </div>
           </div>

@@ -1,31 +1,18 @@
-import { useState } from 'react';
-import { Check2, Clipboard, PlusLg } from 'react-bootstrap-icons';
+import { PlusLg } from 'react-bootstrap-icons';
 import { FROM_RECORDS, PLACEHOLDER_GROUPS, PLACEHOLDER_LABELS } from '@/features/communications/placeholders';
 import './TemplateFormModal.css';
 
 /**
- * Variable picker. Each supported {{variable}} is a chip: clicking it calls `onInsert('{{key}}')` (the form puts it at the
- * cursor in the message); the separate clipboard button copies the same text. `unknown` lists variables typed in the
- * message that are not supported, so the author sees the problem before saving.
+ * Variable picker. Each supported {{variable}} is a chip named in plain words; clicking it calls `onInsert('{{key}}')`
+ * (the form puts it at the cursor in the message). `unknown` lists variables typed in the message that are not supported,
+ * so the author sees the problem before saving.
  */
 export function PlaceholderPanel({ onInsert, unknown = [], disabled = false }) {
-  const [copied, setCopied] = useState('');
-
-  async function copy(token) {
-    try {
-      await navigator.clipboard.writeText(token);
-      setCopied(token);
-      setTimeout(() => setCopied((now) => (now === token ? '' : now)), 1500);
-    } catch {
-      setCopied(''); // clipboard blocked: inserting with a click still works
-    }
-  }
-
   return (
     <section className="crm-ph" aria-label="Placeholders">
       <div className="crm-ph__head">
-        <h3 className="crm-ph__title">Available Placeholders</h3>
-        <p className="crm-small crm-muted crm-flush">Click any variable to insert it at the cursor position in your message.</p>
+        <h3 className="crm-ph__title">Add a detail</h3>
+        <span className="crm-small crm-muted">Click to insert at the cursor.</span>
       </div>
       <div className="crm-ph__groups">
         {PLACEHOLDER_GROUPS.map((group) => (
@@ -36,20 +23,17 @@ export function PlaceholderPanel({ onInsert, unknown = [], disabled = false }) {
                 const token = `{{${key}}}`;
                 const fromRecord = FROM_RECORDS.includes(key);
                 return (
-                  <li key={key} className="crm-ph__chip">
+                  <li key={key}>
                     <button
                       type="button"
-                      className="crm-ph__insert"
+                      className="crm-ph__chip"
                       disabled={disabled}
                       onClick={() => onInsert(token)}
-                      title={`${PLACEHOLDER_LABELS[key]}${fromRecord ? " (from the lead's related records)" : ''}`}
+                      title={`${token}${fromRecord ? " (from the lead's related records)" : ''}`}
                       aria-label={`Insert ${token}`}
                     >
                       <PlusLg aria-hidden className="crm-ph__plus" />
-                      <span className="crm-ph__token">{token}</span>
-                    </button>
-                    <button type="button" className="crm-ph__copy" onClick={() => copy(token)} aria-label={`Copy ${token}`} title="Copy variable">
-                      {copied === token ? <Check2 aria-hidden /> : <Clipboard aria-hidden />}
+                      {PLACEHOLDER_LABELS[key]}
                     </button>
                   </li>
                 );
@@ -58,7 +42,7 @@ export function PlaceholderPanel({ onInsert, unknown = [], disabled = false }) {
           </div>
         ))}
       </div>
-      <p className="crm-small crm-muted crm-ph__note">
+      <p className="crm-ph__note">
         Visit, booking and payment variables are populated from the lead’s related records. If a required record is unavailable, message sending is skipped.
       </p>
       {unknown.length ? (

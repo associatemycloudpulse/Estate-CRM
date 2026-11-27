@@ -196,3 +196,16 @@ export function nowInput(now = new Date()) {
 
 /** True when a picker value is earlier than the minimum. Empty values are not "past". */
 export const isBefore = (value, min) => Boolean(value) && value < min;
+
+/**
+ * The date and time Reschedule starts with when a card is dropped on a board column: Today means the next full hour
+ * (never past midnight); Upcoming means tomorrow at the task's usual time.
+ */
+export function boardPreset(column, dueAt, now = new Date()) {
+  const two = (n) => String(n).padStart(2, '0');
+  const dayOf = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+  if (column === 'today') return { date: dayOf(now), time: now.getHours() >= 23 ? '23:59' : `${two(now.getHours() + 1)}:00` };
+  const due = new Date(dueAt);
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return { date: dayOf(tomorrow), time: `${two(due.getHours())}:${two(due.getMinutes())}` };
+}

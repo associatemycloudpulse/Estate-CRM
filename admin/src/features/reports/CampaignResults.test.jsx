@@ -26,10 +26,10 @@ describe('CampaignResults', () => {
     expect(first).toHaveTextContent('200');
     expect(first).toHaveTextContent('180 (90%)');
     expect(first).toHaveTextContent('20 (10%)');
-    expect(first).toHaveTextContent('₹25,00,000');
+    expect(first).toHaveTextContent('₹ 25 L');
     const total = within(table).getByText('All campaigns').closest('tr');
     expect(total).toHaveTextContent('300');
-    expect(total).toHaveTextContent('₹30,00,000');
+    expect(total).toHaveTextContent('₹ 30 L');
   });
 
   it('shows a dash for figures the viewer may not see, and says when nothing started in the period', () => {

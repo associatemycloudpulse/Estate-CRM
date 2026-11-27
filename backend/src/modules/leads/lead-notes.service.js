@@ -45,20 +45,44 @@ export async function addNote({ req, id, body }) {
   return serializeNote(note, req.user._id);
 }
 
-/** Soft-deletes a note. Only its author may delete it. */
-export async function deleteNote({ req, id, noteId }) {
-  await loadLead(req, id, { populate: false });
+/** A live note of this lead that the caller wrote. `verb` words the refusal for someone else's note. */
+async function loadOwnNote(req, leadId, noteId, verb) {
   const note = await LeadActivity.findOne({
     _id: noteId,
     companyId: req.companyId,
-    leadId: id,
+    leadId,
     type: 'note',
     deletedAt: null,
   });
   if (!note) throw new AppError('Note not found', { status: 404, code: 'NOT_FOUND' });
   if (note.actorId?.toString() !== req.user._id.toString()) {
-    throw new AppError('You can only delete your own notes', { status: 403, code: 'FORBIDDEN' });
+    throw new AppError(`You can only ${verb} your own notes`, { status: 403, code: 'FORBIDDEN' });
   }
+  return note;
+}
+
+/** Changes the text of a note. Only its author may edit it; who can see it does not change. */
+export async function updateNote({ req, id, noteId, body }) {
+  const lead = await loadLead(req, id, { populate: false });
+  if (lead.archivedAt) throw new AppError('Archived leads are read-only. Restore the lead first.', { status: 409, code: 'ARCHIVED' });
+  const note = await loadOwnNote(req, id, noteId, 'edit');
+  note.summary = body.text;
+  await note.save();
+  await writeAudit({
+    req,
+    action: 'lead.note_updated',
+    entityType: 'Lead',
+    entityId: id,
+    summary: 'Edited a note',
+    meta: { noteId, visibility: note.visibility },
+  });
+  return serializeNote(note, req.user._id);
+}
+
+/** Soft-deletes a note. Only its author may delete it. */
+export async function deleteNote({ req, id, noteId }) {
+  await loadLead(req, id, { populate: false });
+  const note = await loadOwnNote(req, id, noteId, 'delete');
   note.deletedAt = new Date();
   await note.save();
   await writeAudit({

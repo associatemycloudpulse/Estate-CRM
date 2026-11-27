@@ -9,7 +9,7 @@ import { LeadPipelinePage } from './LeadPipelinePage';
 vi.mock('@/features/leads/api/leads.api', () => ({
   leadsApi: { pipeline: vi.fn(), changeStage: vi.fn(), userOptions: vi.fn() },
 }));
-vi.mock('@/features/settings/api/settings.api', () => ({ settingsApi: { lookups: vi.fn() } }));
+vi.mock('@/features/settings/api/settings.api', () => ({ settingsApi: { lookups: vi.fn(), get: vi.fn(), updateStages: vi.fn() } }));
 const { leadsApi } = await import('@/features/leads/api/leads.api');
 const { settingsApi } = await import('@/features/settings/api/settings.api');
 
@@ -300,5 +300,99 @@ describe('LeadPipelinePage (Part 10)', () => {
     await screen.findByText('Anita Rao');
     expect(column('First Call Done')).toBeInTheDocument();
     expect(within(screen.getByLabelText('Move Anita Rao to stage')).getByRole('option', { name: 'First Call Done' })).toBeInTheDocument();
+  });
+});
+
+describe('LeadPipelinePage: board view', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('opens as a board, switches to the list, and remembers the choice', async () => {
+    const first = renderWithProviders(<LeadPipelinePage />);
+    await screen.findByText('Anita Rao');
+    expect(screen.getByRole('list', { name: 'Pipeline stages' })).toHaveClass('crm-board');
+    await userEvent.click(screen.getByRole('button', { name: 'List' }));
+    expect(screen.getByRole('list', { name: 'Pipeline stages' })).toHaveClass('crm-pipe');
+    expect(screen.queryByRole('button', { name: /card details/i })).not.toBeInTheDocument();
+    first.unmount();
+    renderWithProviders(<LeadPipelinePage />);
+    await screen.findByText('Anita Rao');
+    expect(screen.getByRole('list', { name: 'Pipeline stages' })).toHaveClass('crm-pipe');
+  });
+
+  it('lets a person choose what the cards show, and keeps that choice', async () => {
+    const first = renderWithProviders(<LeadPipelinePage />);
+    const card = (await screen.findByText('Anita Rao')).closest('li');
+    expect(within(card).getByText('Phone')).toBeInTheDocument();
+    expect(within(card).queryByText('Code')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /card details/i }));
+    await userEvent.click(screen.getByLabelText('Phone'));
+    await userEvent.click(screen.getByLabelText('Lead code'));
+    expect(within(card).queryByText('Phone')).not.toBeInTheDocument();
+    expect(within(card).getByText('LD-000001')).toBeInTheDocument();
+    first.unmount();
+    renderWithProviders(<LeadPipelinePage />);
+    const again = (await screen.findByText('Anita Rao')).closest('li');
+    expect(within(again).queryByText('Phone')).not.toBeInTheDocument();
+    expect(within(again).getByText('LD-000001')).toBeInTheDocument();
+  });
+
+  it('explains why a card cannot be dropped on Won', async () => {
+    renderWithProviders(<LeadPipelinePage />);
+    const card = (await screen.findByText('Anita Rao')).closest('li');
+    fireEvent.dragStart(card, { dataTransfer });
+    fireEvent.dragOver(column('Won'), { dataTransfer });
+    fireEvent.drop(column('Won'), { dataTransfer });
+    expect(await screen.findByText('A lead becomes Won only when its booking is confirmed.')).toBeInTheDocument();
+    expect(leadsApi.changeStage).not.toHaveBeenCalled();
+  });
+
+  it('offers Add lead and Add stage only to people who may do them', async () => {
+    const all = renderWithProviders(<LeadPipelinePage />, { permissions: ['lead:view', 'lead:create', 'settings:manage'] });
+    await screen.findByText('Anita Rao');
+    expect(screen.getByRole('link', { name: /add stage/i })).toHaveAttribute('href', '/settings/company?tab=pipeline');
+    expect(screen.getByRole('link', { name: /new enquiry/i })).toHaveAttribute('href', '/leads/new');
+    all.unmount();
+    renderWithProviders(<LeadPipelinePage />, { permissions: ['lead:view'] });
+    await screen.findByText('Anita Rao');
+    expect(screen.queryByRole('link', { name: /add stage|new enquiry|add lead/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('LeadPipelinePage: reordering columns', () => {
+  const stored = () => lookups.stages.map((s) => ({ ...s, active: true }));
+  const grip = (name) => screen.findByRole('button', { name: new RegExp(`^Move the ${name} column`) });
+  beforeEach(() => {
+    window.localStorage.clear();
+    settingsApi.get.mockResolvedValue({ data: { pipelineStages: stored() } });
+    settingsApi.updateStages.mockResolvedValue({ data: {} });
+  });
+
+  it('saves the new order when a column is dragged onto another', async () => {
+    renderWithProviders(<LeadPipelinePage />);
+    const handle = await grip('Won');
+    fireEvent.dragStart(handle, { dataTransfer });
+    fireEvent.dragOver(column('Contacted'), { dataTransfer });
+    fireEvent.drop(column('Contacted'), { dataTransfer });
+    await waitFor(() => expect(settingsApi.updateStages).toHaveBeenCalledTimes(1));
+    expect(settingsApi.updateStages.mock.calls[0][0].map((s) => s.key)).toEqual(['new', 'won', 'contacted', 'lost']);
+    expect(leadsApi.changeStage).not.toHaveBeenCalled();
+    expect(await screen.findByText('Stage order saved.')).toBeInTheDocument();
+  });
+
+  it('asks first when the move changes where new leads start', async () => {
+    renderWithProviders(<LeadPipelinePage />);
+    fireEvent.keyDown(await grip('Contacted'), { key: 'ArrowLeft' });
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('new enquiries will start in "Contacted"');
+    expect(settingsApi.updateStages).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Change order' }));
+    await waitFor(() => expect(settingsApi.updateStages).toHaveBeenCalledTimes(1));
+  });
+
+  it('shows no column handles without settings:manage', async () => {
+    renderWithProviders(<LeadPipelinePage />, { permissions: ['lead:view', 'lead:update'] });
+    await screen.findByText('Anita Rao');
+    expect(screen.queryByRole('button', { name: /column/ })).not.toBeInTheDocument();
+    expect(settingsApi.get).not.toHaveBeenCalled();
   });
 });

@@ -14,9 +14,9 @@ import { formatDate } from '@/lib/utils/format';
 import { formatMoney } from '@/lib/utils/money';
 
 const KINDS = [
-  ['', 'Payments and refunds'],
-  ['payment', 'Payments only'],
-  ['refund', 'Refund history'],
+  ['', 'All payments'],
+  ['refund', 'Refunds'],
+  ['payment', 'Payments'],
 ];
 
 /** Every money movement, newest first, with its receipt. Voided entries stay listed and are marked. */
@@ -149,7 +149,7 @@ export function PaymentsPage() {
         title="Payments"
         subtitle="Money due and money received."
         actions={
-          <Button as={Link} to={ROUTES.installments}>
+          <Button as={Link} to={ROUTES.installments} variant="primary" size="lg">
             All instalments
           </Button>
         }

@@ -1,0 +1,168 @@
+/* Heading on the left, the add button on the right. */
+.crm-plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+}
+
+.crm-plan-head__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--crm-space-3);
+  margin-left: auto;
+}
+
+.crm-plan-head__add .btn {
+  padding: 0.5rem 1.25rem;
+  font-size: 0.875rem;
+}
+
+/* Row actions sit on one line at the right edge. */
+.crm-plan-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--crm-space-2);
+}
+
+.crm-plan-actions .btn {
+  flex: none;
+  padding: 0.35rem 1rem;
+}
+
+/* Phones: the buttons may wrap. */
+@media (max-width: 575.98px) {
+  .crm-plan-actions {
+    flex-wrap: wrap;
+  }
+}
+
+/* How much of the plan is paid. */
+.crm-plan-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--crm-space-2);
+  font-size: 0.875rem;
+}
+
+.crm-plan-summary__bar {
+  flex-basis: 100%;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--crm-surface-muted);
+}
+
+.crm-plan-summary__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--crm-success-solid);
+}
+
+/* One card per instalment: number, name and date, status and money on top; its actions underneath. */
+.crm-plan-list {
+  display: grid;
+  gap: var(--crm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-plan-item {
+  display: grid;
+  gap: var(--crm-space-3);
+  padding: var(--crm-space-3) var(--crm-space-4);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-lg);
+}
+
+.crm-plan-item__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-space-3) var(--crm-space-4);
+}
+
+.crm-plan-item__no {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--crm-accent-bg);
+  color: var(--crm-accent-text);
+  font-weight: 800;
+}
+
+.crm-plan-item__what {
+  display: grid;
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.crm-plan-item__money {
+  display: flex;
+  gap: var(--crm-space-5);
+  margin: 0;
+}
+
+.crm-plan-item__money dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-text-muted);
+}
+
+.crm-plan-item__money dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.crm-plan-item .crm-plan-actions {
+  flex-wrap: wrap;
+  padding-top: var(--crm-space-3);
+  border-top: 1px dashed var(--crm-border);
+}
+
+.crm-plan-item .crm-plan-actions:empty {
+  display: none;
+}
+
+.crm-plan-item__receipts {
+  display: grid;
+  gap: var(--crm-space-3);
+  padding: var(--crm-space-3);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-surface-muted);
+}
+
+/* Wide card: an instalment and its buttons share one row. */
+.crm-plan-list {
+  container-type: inline-size;
+}
+
+@container (min-width: 52rem) {
+  .crm-plan-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .crm-plan-item .crm-plan-actions {
+    padding: 0 0 0 var(--crm-space-4);
+    border-top: 0;
+    border-left: 1px dashed var(--crm-border);
+  }
+
+  .crm-plan-item__receipts {
+    grid-column: 1 / -1;
+  }
+}

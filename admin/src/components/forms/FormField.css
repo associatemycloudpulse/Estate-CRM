@@ -59,3 +59,11 @@
   font-size: 0.875rem;
   line-height: 1.4;
 }
+
+/* A typed amount read back in short form, e.g. "₹ 75 L". */
+.crm-form-field__preview {
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--crm-accent-text);
+}

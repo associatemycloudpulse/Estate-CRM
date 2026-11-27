@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
+import { DatePicker } from '@/components/forms/DatePicker';
 import { FormField, Modal } from '@/components/ui';
 import { isBefore, joinDateTime, splitDateTime, todayInput } from '@/features/follow-ups/followUpFormat';
 import { fieldErrorsFromApi } from '@/lib/api/query';
@@ -9,14 +10,16 @@ import './FollowUpForms.css';
 /** Move a pending task to another date and time, with an optional reason that goes into its history. */
 export function RescheduleModal({ followUp, onClose, onSubmit }) {
   const current = splitDateTime(followUp.dueAt);
-  const [date, setDate] = useState(current.date);
-  const [time, setTime] = useState(current.time);
+  // A card dropped on the board arrives with the day it was dropped on (`preset`); otherwise the current one shows.
+  const [date, setDate] = useState(followUp.preset?.date ?? current.date);
+  const [time, setTime] = useState(followUp.preset?.time ?? current.time);
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState({});
 
   async function handleSubmit() {
     const dueAt = joinDateTime(date, time);
     if (!dueAt) return setErrors({ dueAt: 'Choose a date and a time' });
+    if (date !== current.date && isBefore(date, todayInput())) return setErrors({ dueAt: 'The date cannot be in the past' });
     if (dueAt === new Date(followUp.dueAt).toISOString()) return setErrors({ dueAt: 'Choose a different date or time' });
     try {
       await onSubmit({ dueAt, ...(reason.trim() ? { reason: reason.trim() } : {}) });
@@ -43,7 +46,7 @@ export function RescheduleModal({ followUp, onClose, onSubmit }) {
       <div className="crm-form-grid">
         <div className="crm-span-6">
           <FormField label="New date" required error={errors.dueAt} className="crm-form-field--flush">
-            <Form.Control type="date" value={date} min={todayInput()} onChange={(e) => !isBefore(e.target.value, todayInput()) && setDate(e.target.value)} />
+            <DatePicker value={date} min={todayInput()} onChange={setDate} />
           </FormField>
         </div>
         <div className="crm-span-6">

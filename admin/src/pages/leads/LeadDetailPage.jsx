@@ -1,11 +1,11 @@
 ﻿import { useCallback, useRef, useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Button, ErrorState, FormField, LoadingSkeleton, Modal, NoticeBanner, PageHeader, StackedWhen, StatusBadge } from '@/components/ui';
 import { LazyMount } from '@/components/ui/LazyMount';
-import { ROUTES } from '@/constants/routePaths';
 import { ConsentHistoryCard } from '@/features/leads/components/ConsentHistoryCard';
+import { MergeHistoryCard } from '@/features/leads/components/MergeHistoryCard';
 import { customValueText } from '@/features/leads/components/CustomFieldInputs';
 import { LeadScoreCard } from '@/features/automation/components/LeadScoreCard';
 import { PropertyMatchesCard } from '@/features/automation/components/PropertyMatchesCard';
@@ -23,7 +23,7 @@ import { StageHistory } from '@/features/leads/components/StageHistory';
 import { SourceBadge } from '@/features/leads/components/SourceBadge';
 import { StageBadge } from '@/features/leads/components/StageBadge';
 import { TagEditor } from '@/features/leads/components/TagEditor';
-import { PROPERTY_TYPES, PURPOSES, TIMELINES, formatArea, formatBudget, labelOf } from '@/features/leads/leadFormat';
+import { PROPERTY_TYPES, PURPOSES, TIMELINES, extraSourceDetail, formatArea, formatBudget, labelOf } from '@/features/leads/leadFormat';
 import {
   useArchiveLead,
   useAssignLead,
@@ -186,6 +186,7 @@ export function LeadDetailPage() {
   const location = useLocation();
   const permissions = useAuthStore((s) => s.permissions);
   const canUpdate = can(permissions, 'lead:update');
+  const canDeleteRecords = can(permissions, 'lead:delete'); // removing notes and files
   const canAssign = can(permissions, 'lead:assign');
   const canArchive = can(permissions, 'lead:archive');
 
@@ -223,11 +224,6 @@ export function LeadDetailPage() {
                 lead.refetch();
                 lookups.refetch();
               }
-        }
-        action={
-          <Button as={Link} to={ROUTES.leads}>
-            Back to leads
-          </Button>
         }
       />
     );
@@ -305,9 +301,6 @@ export function LeadDetailPage() {
         }
         actions={
           <>
-            <Button as={Link} to={ROUTES.leads}>
-              Back
-            </Button>
             {canUpdate && !archived && mode === 'view' ? (
               <Button onClick={() => setMode('edit')}>Edit</Button>
             ) : null}
@@ -420,7 +413,7 @@ export function LeadDetailPage() {
             <LazyMount fallback={<LoadingSkeleton count={2} label="Loading documents" />}>
               <Card body>
                 <h2 className="crm-card-title crm-card-title--spaced">Documents</h2>
-                <AttachmentsPanel leadId={l.id} canUpload={canUpdate} canAssign={canAssign} readOnly={archived} />
+                <AttachmentsPanel leadId={l.id} canUpload={canUpdate} canAssign={canAssign} canDelete={canDeleteRecords} readOnly={archived} />
               </Card>
             </LazyMount>
             <LazyMount fallback={<LoadingSkeleton count={2} label="Loading stage history" />}>
@@ -447,13 +440,13 @@ export function LeadDetailPage() {
             <LazyMount fallback={<LoadingSkeleton count={2} label="Loading activity" />}>
               <Card body>
                 <h2 className="crm-card-title crm-card-title--spaced">Activity timeline</h2>
-                <LeadTimeline leadId={l.id} canAddNotes={canUpdate} readOnly={archived} />
+                <LeadTimeline leadId={l.id} canAddNotes={canUpdate} canDeleteNotes={canDeleteRecords} readOnly={archived} />
               </Card>
             </LazyMount>
             <LazyMount fallback={<LoadingSkeleton count={2} label="Loading notes" />}>
               <Card body>
                 <h2 className="crm-card-title crm-card-title--spaced">Internal private notes</h2>
-                <PrivateNotes leadId={l.id} canAddNotes={canUpdate} readOnly={archived} />
+                <PrivateNotes leadId={l.id} canAddNotes={canUpdate} canDeleteNotes={canDeleteRecords} readOnly={archived} />
               </Card>
             </LazyMount>
           </div>
@@ -510,6 +503,7 @@ export function LeadDetailPage() {
             <LazyMount fallback={<LoadingSkeleton count={2} label="Loading score" />}>
               <LeadScoreCard leadId={l.id} />
             <ConsentHistoryCard leadId={l.id} />
+            <MergeHistoryCard leadId={l.id} />
             </LazyMount>
             <Card body>
               <h2 className="crm-card-title crm-card-title--spaced">Ownership</h2>
@@ -536,7 +530,7 @@ export function LeadDetailPage() {
                 <MetaRow label="Lead source">
                   <div className="crm-lead-meta__source">
                     <SourceBadge lead={l} />
-                    {l.sourceDetail ? <span className="crm-small crm-muted">{l.sourceDetail}</span> : null}
+                    {extraSourceDetail(l) ? <span className="crm-small crm-muted">{extraSourceDetail(l)}</span> : null}
                     {l.campaignName ? <span className="crm-small crm-muted">Campaign: {l.campaignName}</span> : null}
                   </div>
                 </MetaRow>

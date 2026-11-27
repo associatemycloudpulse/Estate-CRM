@@ -131,6 +131,7 @@ export const noteBody = z.object({
   visibility: z.enum(['team', 'private']).default('team'),
 });
 
+export const updateNoteBody = noteBody.pick({ text: true });
 export const noteParams = z.object({ id: objectId, noteId: objectId });
 
 export const assignBody = z.object({

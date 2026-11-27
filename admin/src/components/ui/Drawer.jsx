@@ -53,11 +53,11 @@ export function Drawer({
         </div>
         {showFooter ? (
           <div className="crm-drawer__footer">
-            <Button variant="default" onClick={onClose} disabled={locked}>
-              {cancelText}
-            </Button>
             <Button variant="primary" onClick={onSubmit} loading={submitting} disabled={locked}>
               {submitText}
+            </Button>
+            <Button variant="default" onClick={onClose} disabled={locked}>
+              {cancelText}
             </Button>
           </div>
         ) : null}

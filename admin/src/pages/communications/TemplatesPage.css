@@ -1,10 +1,6 @@
 /*
- * Message templates table.
- *
- * Why the columns used to collapse: the table used the browser's automatic layout and the message cell was a single
- * unbroken line (white-space: nowrap), so its "natural" width was the whole message. The browser gave it nearly all the
- * width and squeezed Name and Channel until their words broke letter by letter. The fix is a fixed layout with explicit
- * column widths, a table minimum width, and a clamped (wrapping) message, with horizontal scroll when the screen is narrower.
+ * Message templates: one card per template. The message sits in its own box, shaped like what the customer receives, and
+ * cards share a height so each row lines up.
  */
 .crm-tpl-toolbar {
   display: flex;
@@ -38,97 +34,133 @@
   min-width: 10rem;
 }
 
-/* The scrolling box: the table never makes the page wider, and its scrollbar stays visible. */
-.crm-tpl-wrap {
-  max-width: 100%;
-  overflow-x: auto;
-  border: 1px solid var(--crm-border);
-  border-radius: var(--crm-radius-md);
-  scrollbar-gutter: stable;
-}
-
-.crm-tpl {
-  width: 100%;
-  min-width: 1060px; /* name 24% + channel 14% + message 450+ + status 100 */
-  table-layout: fixed;
+.crm-tpl-grid {
+  display: grid;
+  /* auto-fit: when there are only a few templates they stretch to fill the row instead of leaving empty columns. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--crm-space-4);
   margin: 0;
-  --bs-table-bg: transparent;
+  padding: 0;
+  list-style: none;
 }
 
-.crm-tpl--actions {
-  min-width: 1280px; /* plus the 220px actions column */
+.crm-tpl-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-3);
+  min-width: 0;
+  padding: var(--crm-space-4);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-xl);
+  background: var(--crm-surface);
 }
 
-.crm-tpl .crm-tpl__name { width: 24%; min-width: 200px; }
-.crm-tpl .crm-tpl__channel { width: 14%; min-width: 120px; }
-.crm-tpl .crm-tpl__status { width: 100px; }
-.crm-tpl .crm-tpl__actions { width: 220px; }
-/* The message column takes whatever is left (no width set), and is never narrower than 450px because of the table minimum. */
+.crm-tpl-card:hover {
+  border-color: var(--crm-accent-border);
+  box-shadow: var(--crm-shadow-sm);
+}
 
-.crm-tpl > thead > tr > th {
-  padding: 0.75rem 1rem;
-  background: var(--crm-surface-muted);
-  color: var(--crm-text-muted);
-  font-size: 0.75rem;
+.crm-tpl-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-3);
+}
+
+.crm-tpl-card__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--crm-radius-lg);
+  background: var(--crm-info-bg);
+  color: var(--crm-info-text);
+  font-size: 1.15rem;
+}
+
+.crm-tpl-card[data-channel='whatsapp'] .crm-tpl-card__icon {
+  background: var(--crm-success-bg);
+  color: var(--crm-success-text);
+}
+
+.crm-tpl-card__id {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.crm-tpl-card__name {
+  margin: 0;
+  font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap; /* a heading is always one line */
-  border-bottom: 1px solid var(--crm-border);
-}
-
-.crm-tpl > tbody > tr > td {
-  padding: 0.85rem 1rem;
-  vertical-align: middle;
-  line-height: 1.45;
-  /* Words wrap at spaces; only a word longer than its column (a URL, a placeholder) may break. Never letter by letter. */
-  white-space: normal;
-  word-break: normal;
   overflow-wrap: break-word;
-  border-bottom: 1px solid var(--crm-border);
 }
 
-.crm-tpl > tbody > tr:last-child > td {
-  border-bottom: 0;
+.crm-tpl-card__channel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-text-muted);
 }
 
-.crm-tpl > tbody > tr:hover > td {
+/* The message: grows to fill the card, at most five lines; the full text is one click away. */
+.crm-tpl-card__message {
+  flex: 1 1 auto;
+  padding: var(--crm-space-3) var(--crm-space-4);
+  border-radius: var(--crm-radius-lg);
   background: var(--crm-surface-muted);
 }
 
-.crm-tpl__title {
-  font-weight: 600;
+.crm-tpl-card__subject {
+  margin-bottom: var(--crm-space-2);
+  padding-bottom: var(--crm-space-2);
+  border-bottom: 1px solid var(--crm-border);
+  font-weight: 700;
+  overflow-wrap: break-word;
 }
 
-/* The message shows at most three lines; the full text is one click away. */
-.crm-tpl__msg {
+.crm-tpl-card__body {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
   overflow: hidden;
-  white-space: normal;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.crm-tpl-card__approval {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-space-2);
+  font-size: 0.8125rem;
   color: var(--crm-text-muted);
 }
 
-.crm-tpl__more {
-  padding: 0;
-  margin-top: 0.15rem;
-  align-self: flex-start;
-  text-align: left;
-  font-size: 0.8125rem;
+.crm-tpl-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-2);
+}
+
+.crm-tpl-card__view.btn {
+  padding-inline: 0;
   font-weight: 600;
   text-decoration: none;
 }
 
-.crm-tpl__more:hover,
-.crm-tpl__more:focus-visible {
-  text-decoration: underline;
+.crm-tpl-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-space-2);
+  margin-left: auto;
 }
 
-.crm-tpl .crm-tpl__actions .crm-cluster {
-  flex-wrap: wrap;
-  justify-content: flex-end;
+.crm-tpl-card__actions .btn {
+  padding: 0.3rem 0.9rem;
 }
 
 /* The full message in the dialog: readable, with line breaks and {{placeholders}} exactly as written. */
@@ -144,39 +176,8 @@
   line-height: 1.6;
 }
 
-/* Phones: the shared card layout (styles/index.css) takes over, so the fixed layout and minimum widths step aside. */
 @media (max-width: 575.98px) {
   .crm-tpl-toolbar .form-select {
     flex: 1 1 100%;
-  }
-
-  .crm-tpl-wrap {
-    border: 0;
-    overflow-x: visible;
-  }
-
-  .crm-tpl,
-  .crm-tpl--actions {
-    min-width: 0;
-    table-layout: auto;
-  }
-
-  .crm-tpl > tbody > tr > td {
-    border-bottom: 0;
-  }
-
-  .crm-tpl > tbody > tr:hover > td {
-    background: transparent;
-  }
-
-  /* In a card the message sits under its label instead of beside it. */
-  .table-responsive > .crm-tpl > tbody > tr > td.crm-tpl__cell-msg {
-    flex-direction: column;
-    align-items: stretch;
-    text-align: left;
-  }
-
-  .table-responsive > .crm-tpl > tbody > tr > td.crm-tpl__cell-msg::before {
-    margin-bottom: 0.15rem;
   }
 }

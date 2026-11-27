@@ -1,12 +1,12 @@
 ﻿import { useState } from 'react';
 import Dropdown from 'react-bootstrap/Dropdown';
-import { BoxArrowUpRight, Check2, ThreeDotsVertical } from 'react-bootstrap-icons';
+import { BoxArrowUpRight, Check2, ThreeDotsVertical, Trash3 } from 'react-bootstrap-icons';
 import { useNavigate } from 'react-router-dom';
-import { Button, EmptyState, ErrorState, LoadingSkeleton, PageHeader, Pagination, Tabs } from '@/components/ui';
+import { Button, ConfirmDialog, EmptyState, ErrorState, LoadingSkeleton, PageHeader, Pagination, Tabs, FloatingMenu } from '@/components/ui';
 import { NotificationIcon } from '@/features/notifications/NotificationIcon';
 import { secondaryText } from '@/features/notifications/notificationDisplay';
 import { notificationTarget } from '@/features/notifications/notificationLink';
-import { useMarkAllRead, useMarkRead, useNotifications, useUnreadCount } from '@/features/notifications/hooks/useNotifications';
+import { useDeleteNotification, useMarkAllRead, useMarkRead, useNotifications, useUnreadCount } from '@/features/notifications/hooks/useNotifications';
 import { formatDate } from '@/lib/utils/format';
 import './NotificationsPage.css';
 
@@ -15,7 +15,7 @@ const EMPTY = {
   read: { title: 'No read notifications yet', description: 'Messages you have opened are kept here.' },
 };
 
-function NotificationCard({ n, onOpen, onMarkRead }) {
+function NotificationCard({ n, onOpen, onMarkRead, onDelete }) {
   const detail = secondaryText(n.body);
   const when = formatDate(n.createdAt);
   const target = notificationTarget(n);
@@ -43,11 +43,11 @@ function NotificationCard({ n, onOpen, onMarkRead }) {
           <span className="crm-notif__dot" aria-hidden />
           {n.read ? 'Read' : 'Unread'}
         </span>
-        <Dropdown align="end">
+        <Dropdown align="end" drop="up">
           <Dropdown.Toggle variant="link" className="crm-notif__menu-btn" aria-label={`Actions for ${n.title}`} bsPrefix="btn">
             <ThreeDotsVertical aria-hidden />
           </Dropdown.Toggle>
-          <Dropdown.Menu>
+          <FloatingMenu>
             {target ? (
               <Dropdown.Item onClick={() => onOpen(n)}>
                 <BoxArrowUpRight aria-hidden className="crm-notif__item-icon" /> Open
@@ -58,8 +58,10 @@ function NotificationCard({ n, onOpen, onMarkRead }) {
                 <Check2 aria-hidden className="crm-notif__item-icon" /> Mark as read
               </Dropdown.Item>
             ) : null}
-            {n.read && !target ? <Dropdown.ItemText className="crm-small crm-muted">No actions</Dropdown.ItemText> : null}
-          </Dropdown.Menu>
+            <Dropdown.Item className="text-danger" onClick={() => onDelete(n)}>
+              <Trash3 aria-hidden className="crm-notif__item-icon" /> Delete
+            </Dropdown.Item>
+          </FloatingMenu>
         </Dropdown>
       </div>
     </li>
@@ -80,6 +82,8 @@ export function NotificationsPage() {
   const unreadCount = useUnreadCount(true);
   const markRead = useMarkRead();
   const markAll = useMarkAllRead();
+  const remove = useDeleteNotification();
+  const [removing, setRemoving] = useState(null);
   const unread = unreadCount.data ?? 0;
   const readTotal = readList.data?.meta?.total;
 
@@ -107,7 +111,7 @@ export function NotificationsPage() {
       <>
         <ul className="crm-notif-list" aria-label={tab === 'unread' ? 'Unread notifications' : 'Read notifications'}>
           {notifications.data.data.map((n) => (
-            <NotificationCard key={n.id} n={n} onOpen={open} onMarkRead={(id) => markRead.mutate(id)} />
+            <NotificationCard key={n.id} n={n} onOpen={open} onMarkRead={(id) => markRead.mutate(id)} onDelete={setRemoving} />
           ))}
         </ul>
         <Pagination meta={notifications.data.meta} noun="notifications" onPageChange={(p) => setPage((current) => ({ ...current, [tab]: p }))} className="crm-notif-pagination" />
@@ -142,6 +146,16 @@ export function NotificationsPage() {
         activeKey={tab}
         onChange={setTab}
       />
+      {removing ? (
+        <ConfirmDialog
+          title="Delete this notification?"
+          description={removing.title}
+          confirmText="Delete"
+          danger
+          onClose={() => setRemoving(null)}
+          onConfirm={() => remove.mutateAsync(removing)}
+        />
+      ) : null}
     </div>
   );
 }

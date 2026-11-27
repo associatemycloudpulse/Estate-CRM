@@ -1,10 +1,10 @@
-import { compactMoney, formatMoney } from '@/lib/utils/money';
+import { compactMoney, exactMoney } from '@/lib/utils/money';
 
 export { compactMoney, formatMoney, fromMinor, toMinor } from '@/lib/utils/money';
 
 /** A budget range, always in short form: ₹ 75 L – ₹ 1.2 Cr, ₹ 25 K. Pass `compact: false` only where the exact amount is needed. */
 export function formatBudget(min, max, currency = 'INR', { compact = true } = {}) {
-  const money = compact ? compactMoney : formatMoney;
+  const money = compact ? compactMoney : exactMoney;
   if (min == null && max == null) return '—';
   if (min != null && max != null) return `${money(min, currency)} – ${money(max, currency)}`;
   return min != null ? `From ${money(min, currency)}` : `Up to ${money(max, currency)}`;
@@ -75,6 +75,15 @@ export const labelOf = (list, value) => list.find(([v]) => v === value)?.[1] ?? 
 
 const CATEGORY_TONE = { open: 'info', won: 'success', lost: 'danger', cancelled: 'neutral' };
 export const toneForCategory = (category) => CATEGORY_TONE[category] ?? 'neutral';
+
+/** The source's extra detail, unless it only repeats the source name ("Email · Email"). */
+export function extraSourceDetail(lead) {
+  const detail = (lead.sourceDetail ?? '').trim();
+  return detail.toLowerCase() === (lead.sourceName ?? '').trim().toLowerCase() ? '' : detail;
+}
+
+/** "Referral · Ravi Kumar": the lead source with its detail, as one line. */
+export const sourceText = (lead) => [lead.sourceName, extraSourceDetail(lead)].filter(Boolean).join(' · ');
 
 /**
  * Compact labels for badges and pipeline headers.

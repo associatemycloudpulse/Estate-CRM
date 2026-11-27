@@ -2,10 +2,11 @@
    < 768px   one panel at a time (list OR conversation, with a Back button); the profile sits under the conversation.
    768-1359  list + conversation side by side; the profile goes full-width underneath.
    >= 1360   all three side by side.
-   Panels share one height (--crm-inbox-h); only the list, the thread and the composer scroll inside it. */
+   Panels share one height (--crm-inbox-h); only the list, the thread and the composer scroll inside it. On a short
+   screen the height stops at 36rem, enough for the whole composer, and the page scrolls instead. */
 .crm-inbox-page {
-  --crm-inbox-h: max(26rem, calc(100vh - var(--crm-header-height, 4rem) - 5.5rem));
-  --crm-inbox-h: max(26rem, calc(100dvh - var(--crm-header-height, 4rem) - 5.5rem));
+  --crm-inbox-h: max(36rem, calc(100vh - var(--crm-header-height, 4rem) - 5.5rem));
+  --crm-inbox-h: max(36rem, calc(100dvh - var(--crm-header-height, 4rem) - 5.5rem));
 }
 
 .crm-inbox {
@@ -29,9 +30,8 @@
     display: none;
   }
 
-  /* An open conversation gets the screen: the page title and the unmatched-email card step aside. */
-  .crm-inbox-page[data-view='thread'] > .crm-page-header,
-  .crm-inbox-page[data-view='thread'] > :not(.crm-inbox):not(.crm-page-header):not(.alert):not(.crm-notice) {
+  /* An open conversation gets the screen: the unmatched-email card steps aside. */
+  .crm-inbox-page[data-view='thread'] > :not(.crm-inbox):not(h1):not(.alert):not(.crm-notice) {
     display: none;
   }
 
@@ -706,4 +706,226 @@
 
 .crm-lead-timeline__when .crm-stage-when {
   text-align: right;
+}
+
+/* ===== Conversation rows: three tidy lines, each truncating inside its own space ===== */
+.crm-inbox__item {
+  gap: 0.65rem;
+  padding: 0.65rem 0.75rem;
+}
+
+.crm-inbox__body {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.crm-inbox__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.crm-inbox__lead {
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.crm-inbox__time {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-inbox__preview {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-inbox__foot {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 0.4rem;
+  min-width: 0;
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-inbox__channel {
+  flex: none;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--crm-surface-muted);
+  font-weight: 600;
+}
+
+.crm-inbox__assignee {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: right;
+}
+
+/* The panels reach the bottom of the window: everything under the header and the Back / breadcrumb row (both measured
+   by useStickyPageHead) is theirs. */
+@media (min-width: 768px) {
+  .crm-inbox-page {
+    --crm-inbox-h: max(26rem, calc(100vh - var(--crm-head-h, var(--crm-header-height, 4rem)) - var(--crm-crumbs-h, 4.5rem) - var(--crm-space-4)));
+    --crm-inbox-h: max(26rem, calc(100dvh - var(--crm-head-h, var(--crm-header-height, 4rem)) - var(--crm-crumbs-h, 4.5rem) - var(--crm-space-4)));
+  }
+
+  .crm-shell__content.crm-shell__content:has(.crm-inbox-page) {
+    padding-bottom: var(--crm-space-3);
+  }
+}
+
+/* Lead header: avatar, then name and code; on the right, Reassign with the stage and priority badges stacked under it. */
+.crm-lead-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'avatar name action'
+    'code code badges'
+    '. . badges';
+  grid-template-rows: auto auto 1fr;
+  align-items: start;
+  column-gap: 0.75rem;
+  row-gap: 0.15rem;
+}
+
+.crm-lead-head__avatar {
+  grid-area: avatar;
+}
+
+/* The wrapper steps aside so name, code and badges sit in the grid themselves. */
+.crm-lead-head__main {
+  display: contents;
+}
+
+.crm-lead-head__name {
+  grid-area: name;
+  min-width: 0;
+  overflow-wrap: break-word; /* a long name keeps its words whole */
+}
+
+/* The lead ID starts at the left edge, under the avatar, as its own small tag. */
+.crm-lead-head__code {
+  grid-area: code;
+  justify-self: start;
+  margin-top: 0.75rem;
+  padding: 0.15rem 0.65rem;
+  border: 1px solid var(--crm-border);
+  border-radius: 999px;
+  background: var(--crm-surface-muted);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.crm-lead-head__badges {
+  grid-area: badges;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-self: end;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.crm-lead-head__badges > * {
+  white-space: nowrap;
+}
+
+.crm-lead-head__action {
+  grid-area: action;
+  justify-self: end;
+}
+
+/* The inbox keeps the same three-panel look from 100% up to about 150% browser zoom: it is drawn smaller as the
+   window gets narrower, so zooming in does not turn the conversation into a few huge controls. The height is divided
+   by the scale because everything inside, heights included, is multiplied by it. */
+@media (min-width: 1250px) {
+  .crm-inbox-page {
+    --crm-inbox-scale: 0.75;
+  }
+
+  .crm-inbox {
+    zoom: var(--crm-inbox-scale);
+    grid-template-columns: minmax(16rem, 21rem) minmax(0, 1fr) minmax(16rem, 20rem);
+    grid-template-rows: calc(var(--crm-inbox-h) / var(--crm-inbox-scale));
+  }
+
+  .crm-inbox__panel--context {
+    grid-column: auto;
+  }
+
+  .crm-inbox__panel--context > .card-body {
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+@media (min-width: 1500px) {
+  .crm-inbox-page {
+    --crm-inbox-scale: 0.82;
+  }
+}
+
+@media (min-width: 1700px) {
+  .crm-inbox-page {
+    --crm-inbox-scale: 0.9;
+  }
+}
+
+/* Zoomed in (the sidebar has folded away): the side panels stay slim and the conversation takes all the freed room. */
+@media (min-width: 1250px) and (max-width: 1649.98px) {
+  .crm-inbox {
+    grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr) minmax(15rem, 18rem);
+  }
+}
+
+/* Inside the inbox the composer is tighter, so the conversation keeps most of the height. The top row is sized here only
+   while the composer is wide: these selectors outrank the narrow-width rules in MessagePanel.css and would otherwise push
+   the template switch out of a narrow column. */
+@container crm-composer (min-width: 46.01rem) {
+  .crm-inbox__conv .crm-composer .crm-composer__top {
+    gap: 0.5rem;
+    padding: 0.4rem 0.6rem;
+  }
+
+  .crm-inbox__conv .crm-composer .crm-composer__top .crm-inbox__mode {
+    padding: 0.35rem 0.95rem;
+    font-size: 0.875rem;
+  }
+
+  .crm-inbox__conv .crm-composer .crm-composer__channel.form-select {
+    min-width: 10rem;
+    padding-block: 0.35rem;
+    font-size: 0.875rem;
+  }
+}
+
+.crm-inbox__conv .crm-composer .crm-compose > textarea.form-control {
+  min-height: 3.5rem;
+  margin-inline: 0.6rem;
+  width: calc(100% - 1.2rem);
+  padding: 0.6rem 0.85rem;
+  font-size: 0.9375rem;
+}
+
+.crm-inbox__conv .crm-composer .crm-compose__bar {
+  padding: 0.4rem 0.6rem 0.3rem;
+}
+
+.crm-inbox__conv .crm-composer .crm-attach--compact .crm-attach__upload.btn {
+  --bs-btn-padding-x: 1rem;
+  --bs-btn-padding-y: 0.35rem;
+  font-size: 0.875rem;
+}
+
+.crm-inbox__conv .crm-composer .crm-compose__bar > .btn.crm-send {
+  min-width: 7.5rem;
+  padding: 0.4rem 1.25rem;
+  font-size: 0.9375rem;
 }

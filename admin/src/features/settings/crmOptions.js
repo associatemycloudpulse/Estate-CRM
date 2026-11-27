@@ -6,7 +6,7 @@
 import { STATUS_PRESETS } from '@/components/ui/StatusBadge';
 import { FOLLOW_UP_TYPES } from '@/features/follow-ups/followUpFormat';
 import { PROPERTY_TYPES as LEAD_PROPERTY_TYPES } from '@/features/leads/leadFormat';
-import { PROPERTY_TYPES as INVENTORY_PROPERTY_TYPES } from '@/features/properties/components/PropertyFormModal';
+import { PROPERTY_TYPES as INVENTORY_PROPERTY_TYPES } from '@/features/properties/propertyFormat';
 
 const switchedOff = { property: new Set(), followUp: new Set() };
 

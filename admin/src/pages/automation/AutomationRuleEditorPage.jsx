@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { allowNextNavigation, useUnsavedChanges } from '@/store/unsaved.store';
 import Card from 'react-bootstrap/Card';
 import { PlusLg, Trash } from 'react-bootstrap-icons';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { LeadPicker } from '@/components/forms/LeadPicker';
 import { Button, ErrorState, FormField, Input, LoadingSkeleton, PageHeader, Select, StatusBadge } from '@/components/ui';
-import { ROUTES } from '@/constants/routePaths';
 import { EMPTY_RULE, FIELD_LABELS, FOLLOW_UP_TYPES, OPERATORS, formToPayload, isEventField, ruleToForm } from '@/features/automation/automationFormat';
 import { AutomationNav } from '@/features/automation/components/AutomationNav';
 import { useAutomationCatalog, useAutomationRule, useCreateRule, usePreviewRule, useSetRuleEnabled, useTestRule, useUpdateRule } from '@/features/automation/hooks/useAutomation';
@@ -163,11 +162,6 @@ function RuleEditor({ ruleId, initial }) {
       <PageHeader
         title={editing ? 'Edit rule' : 'New rule'}
         titleExtra={saved ? <StatusBadge tone={saved.enabled ? 'success' : 'neutral'}>{saved.enabled ? 'On' : 'Off'}</StatusBadge> : null}
-        actions={
-          <Button as={Link} to={ROUTES.automation}>
-            Back to rules
-          </Button>
-        }
       />
       <AutomationNav />
       {error ? <div className="alert alert-danger crm-flush" role="alert">{error}</div> : null}

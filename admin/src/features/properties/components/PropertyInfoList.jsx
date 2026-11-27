@@ -1,5 +1,5 @@
 import { typeLabel } from '@/features/properties/components/PropertyFormModal';
-import { formatMoney } from '@/lib/utils/money';
+import { compactMoney } from '@/lib/utils/money';
 import './PropertyInfoList.css';
 
 const has = (v) => v !== null && v !== undefined && String(v).trim() !== '';
@@ -51,7 +51,7 @@ export function propertyInfoRows(p, { currency = 'INR', variant = 'summary' } = 
     add('Plot Area', has(a.plotSqFt) ? sqft(a.plotSqFt) : null);
     add('Facing', has(p.facing) ? words(p.facing) : null);
     add('City', p.address?.city);
-    add('Price', has(p.priceMinor) ? formatMoney(p.priceMinor, currency) : null, 'price');
+    add('Price', has(p.priceMinor) ? compactMoney(p.priceMinor, currency) : null, 'price');
     add('Amenities', p.amenities?.length ? p.amenities.join(', ') : null);
     return rows;
   }
@@ -71,7 +71,7 @@ export function propertyInfoRows(p, { currency = 'INR', variant = 'summary' } = 
     const area = has(a.builtUpSqFt) ? ['Built-up Area', a.builtUpSqFt] : has(a.carpetSqFt) ? ['Carpet Area', a.carpetSqFt] : null;
     if (area) add(area[0], sqft(area[1]));
   }
-  add('Price', has(p.priceMinor) ? formatMoney(p.priceMinor, currency) : null, 'price');
+  add('Price', has(p.priceMinor) ? compactMoney(p.priceMinor, currency) : null, 'price');
   return rows;
 }
 

@@ -1,0 +1,295 @@
+/* The one place both boards (lead pipeline and follow-ups) get their look from. */
+/* ---------- Board view: stages side by side, one column each, cards that can be dragged between them ---------- */
+.crm-board {
+  display: flex;
+  align-items: stretch;
+  gap: var(--crm-space-3);
+  max-height: max(28rem, calc(100dvh - 12rem));
+  overflow-x: auto;
+  padding-bottom: var(--crm-space-3);
+}
+
+.crm-board > .crm-pipe__stage {
+  display: flex;
+  flex: 0 0 18rem;
+  flex-direction: column;
+  min-height: 24rem;
+  border-top: 4px solid var(--crm-stage-color, var(--crm-border));
+  background: var(--crm-surface-muted);
+}
+
+.crm-board > .crm-pipe__stage.is-drop-target {
+  border-color: var(--crm-accent-text);
+  background: var(--crm-accent-bg);
+}
+
+.crm-board > .crm-pipe__stage.is-blocked {
+  opacity: 0.55;
+}
+
+.crm-board .crm-pipe__head {
+  flex: none;
+  background: transparent;
+}
+
+.crm-board__cards {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--crm-space-2);
+  min-height: 0;
+  margin: 0;
+  padding: var(--crm-space-2);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.crm-board .crm-pipe__empty {
+  flex: 1 1 auto;
+}
+
+.crm-board .crm-pipe__more {
+  flex: none;
+}
+
+.crm-board-card {
+  display: grid;
+  gap: var(--crm-space-2);
+  padding: var(--crm-space-3);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-surface);
+  box-shadow: var(--crm-shadow-xs);
+}
+
+.crm-board-card.is-movable {
+  cursor: grab;
+}
+
+.crm-board-card:hover {
+  border-color: var(--crm-accent-text);
+  box-shadow: var(--crm-shadow-md);
+}
+
+.crm-board-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--crm-space-2);
+}
+
+.crm-board-card__name {
+  min-width: 0;
+  overflow-wrap: break-word;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.crm-board-card__facts {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.crm-board-card__facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+}
+
+.crm-board-card__facts dt {
+  flex: none;
+  font-weight: 500;
+  color: var(--crm-text-muted);
+}
+
+.crm-board-card__facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+  font-weight: 700;
+}
+
+.crm-board-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-2);
+  padding-top: var(--crm-space-2);
+  border-top: 1px dashed var(--crm-border);
+  font-size: 0.8125rem;
+}
+
+.crm-board-card__owner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--crm-space-2);
+  min-width: 0;
+}
+
+.crm-board-card__move.form-select {
+  width: auto;
+  max-width: 8.5rem;
+  margin-left: auto;
+}
+
+.crm-board__add {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-2);
+  padding: var(--crm-space-2) var(--crm-space-3);
+  font-weight: 700;
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.crm-board__new {
+  flex: 0 0 13rem;
+}
+
+.crm-board__new-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-space-2);
+  padding: var(--crm-space-4);
+  border: 2px dashed var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  color: var(--crm-text-muted);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.crm-board__new-link:hover {
+  border-color: var(--crm-accent-text);
+  color: var(--crm-accent-text);
+}
+
+.dropdown-menu.crm-board__fields {
+  min-width: 13rem;
+  padding: var(--crm-space-2) var(--crm-space-3);
+}
+
+@media (max-width: 575.98px) {
+  .crm-board > .crm-pipe__stage {
+    flex-basis: 85%;
+  }
+}
+
+/* Agent and "Move to" share one line, so cards stay short. */
+.crm-board-card__foot {
+  flex-wrap: nowrap;
+}
+
+.crm-board-card__owner {
+  flex: 1 1 auto;
+}
+
+.crm-board-card__owner > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crm-board-card .crm-board-card__move.form-select {
+  flex: none;
+  width: 7.25rem;
+  min-height: 1.75rem;
+  padding-top: 0.1rem;
+  padding-bottom: 0.1rem;
+  font-size: 0.75rem;
+}
+
+/* ---------- Columns of the follow-up board (the pipeline's columns use the stage section styles above) ---------- */
+.crm-board > .crm-board__col {
+  display: flex;
+  flex: 0 0 18rem;
+  flex-direction: column;
+  min-height: 22rem;
+  overflow: hidden;
+  border: 1px solid var(--crm-border);
+  border-top: 4px solid var(--crm-stage-color, var(--crm-border));
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-surface-muted);
+}
+
+/* Four columns share the width on wide screens. */
+.crm-board--fill > .crm-board__col {
+  flex: 1 0 17rem;
+}
+
+.crm-board > .crm-board__col.is-drop-target {
+  border-color: var(--crm-accent-text);
+  background: var(--crm-accent-bg);
+}
+
+.crm-board > .crm-board__col.is-blocked {
+  opacity: 0.55;
+}
+
+.crm-board__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-2);
+  padding: var(--crm-space-3);
+}
+
+.crm-board__head h2 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.crm-board__count {
+  padding: 0 0.6rem;
+  border-radius: 999px;
+  background: var(--crm-surface);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.crm-board__empty {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: var(--crm-space-3);
+  color: var(--crm-text-muted);
+  font-size: 0.875rem;
+}
+
+.crm-board__more {
+  flex: none;
+  padding: var(--crm-space-2) var(--crm-space-3);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* ---------- Column handle: drag it (or press the arrow keys) to change the stage order ---------- */
+.crm-board__grip {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--crm-radius-sm);
+  background: transparent;
+  color: var(--crm-text-muted);
+  cursor: grab;
+}
+
+.crm-board__grip:hover,
+.crm-board__grip:focus-visible {
+  background: var(--crm-surface);
+  color: var(--crm-accent-text);
+}
+
+.crm-board > .crm-pipe__stage.is-column-target {
+  box-shadow: inset 4px 0 0 var(--crm-accent-solid);
+}

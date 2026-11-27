@@ -73,7 +73,7 @@ describe('LeadDetailPage', () => {
     leadsApi.get.mockRejectedValue(new ApiError('Lead not found', { status: 404 }));
     renderPage();
     expect(await screen.findByText('Lead not available')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /back to leads/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /back to leads/i })).not.toBeInTheDocument(); // the layout's Back button is the only one
   });
 
   it('never offers Won as a stage and requires a lost reason for Lost', async () => {

@@ -61,3 +61,11 @@ export const cancel = asyncHandler(async (req, res) => {
 export const addNote = asyncHandler(async (req, res) => {
   res.status(201).json({ data: await followUps.addFollowUpNote({ req, id: req.params.id, body: req.body }) });
 });
+
+export const updateNote = asyncHandler(async (req, res) => {
+  res.json({ data: await followUps.updateFollowUpNote({ req, id: req.params.id, noteId: req.params.noteId, body: req.body }) });
+});
+
+export const deleteNote = asyncHandler(async (req, res) => {
+  res.json({ data: await followUps.deleteFollowUpNote({ req, id: req.params.id, noteId: req.params.noteId }) });
+});

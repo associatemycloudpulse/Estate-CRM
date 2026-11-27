@@ -1,0 +1,53 @@
+/* Money beside verification; whichever is alone takes the full width. */
+.crm-booking-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--crm-space-4);
+  align-items: stretch;
+}
+
+/* Save verification: a full-size button at the bottom right of its card. */
+.crm-booking-save {
+  margin-top: auto;
+}
+
+.crm-booking-save .btn {
+  padding: 0.5rem 1.5rem;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 575.98px) {
+  .crm-booking-save .btn {
+    width: 100%;
+  }
+}
+
+/* Header actions: one height, 8px apart, at the right edge, with the main action last and largest in weight. */
+.crm-booking-header .crm-page-header__actions {
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.crm-booking-header .crm-page-header__actions > .btn {
+  min-height: 2.25rem;
+  padding: 0 1.1rem;
+  font-size: 0.875rem;
+}
+
+/* Secondary actions: a clearly visible neutral outline. */
+.crm-booking-header .crm-page-header__actions > .btn-outline-secondary {
+  border-color: color-mix(in srgb, var(--crm-text-muted) 35%, var(--crm-surface));
+}
+
+.crm-booking-header .crm-page-header__actions > .btn-outline-danger {
+  border-color: var(--crm-danger-solid);
+}
+
+/* Medium widths: the row may wrap, still ending at the right. */
+@media (min-width: 768px) {
+  .crm-booking-header .crm-page-header__actions {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+  }
+}

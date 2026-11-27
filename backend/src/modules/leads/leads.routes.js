@@ -23,6 +23,7 @@ import {
   mergeBody,
   noteBody,
   noteParams,
+  updateNoteBody,
   pipelineQuery,
   updateLeadBody,
 } from './leads.validator.js';
@@ -118,6 +119,8 @@ router.post(
   validate({ params: idParams, body: noteBody }),
   controller.addNote,
 );
+// PATCH /api/v1/leads/:id/notes/:noteId: edit your own note
+router.patch('/:id/notes/:noteId', requirePermission('lead:update'), validate({ params: noteParams, body: updateNoteBody }), controller.updateNote);
 // DELETE /api/v1/leads/:id/notes/:noteId: delete a note
 router.delete('/:id/notes/:noteId', requirePermission('lead:delete'), validate({ params: noteParams }), controller.deleteNote);
 

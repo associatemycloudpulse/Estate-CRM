@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import Table from 'react-bootstrap/Table';
+import { CashCoin } from 'react-bootstrap-icons';
 import { Link } from 'react-router-dom';
 import { EmptyState, ErrorState, LoadingSkeleton, Pagination, StatusBadge } from '@/components/ui';
 import { bookingDetailPath } from '@/constants/routePaths';
 import { usePayments } from '@/features/payments/hooks/usePayments';
 import { formatDate } from '@/lib/utils/format';
 import { formatMoney } from '@/lib/utils/money';
+import './InstalmentList.css';
 
 /**
  * Instalments across bookings, filtered on the server. Shared by the Payments overview (overdue only)
@@ -24,37 +25,38 @@ export function InstalmentList({ status, from, to, limit = 10, currency = 'INR',
 
   return (
     <>
-      <div className="table-responsive">
-        <Table hover className="crm-table">
-          <thead>
-            <tr>
-              <th scope="col">Booking</th>
-              <th scope="col">Instalment</th>
-              <th scope="col">Due</th>
-              <th scope="col" className="crm-end">Balance</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.data.data.map((p) => (
-              <tr key={p.id}>
-                <td>
-                  <Link to={bookingDetailPath(p.bookingId)} className="crm-strong crm-link">
-                    {p.bookingCode}
-                  </Link>
-                  <div className="crm-small crm-muted">{p.propertyTitle}</div>
-                </td>
-                <td>{p.title}</td>
-                <td>{formatDate(p.dueDate).split(',')[0]}</td>
-                <td className="crm-end">{formatMoney(p.balanceMinor, currency)}</td>
-                <td>
-                  <StatusBadge domain="payment" value={p.status} size="sm" />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      </div>
+      <ol className="crm-due-list" aria-label="Instalments">
+        {list.data.data.map((p) => (
+          <li key={p.id} className="crm-due" data-status={p.status}>
+            <span className="crm-due__icon" aria-hidden="true">
+              <CashCoin />
+            </span>
+            <div className="crm-due__booking">
+              <Link to={bookingDetailPath(p.bookingId)} className="crm-strong crm-link">
+                {p.bookingCode}
+              </Link>
+              <span className="crm-small crm-muted">{p.propertyTitle}</span>
+            </div>
+            <dl className="crm-due__facts">
+              <div>
+                <dt>Instalment</dt>
+                <dd>{p.title}</dd>
+              </div>
+              <div>
+                <dt>Due</dt>
+                <dd className={p.status === 'overdue' ? 'crm-due__late' : undefined}>{formatDate(p.dueDate).split(',')[0]}</dd>
+              </div>
+              <div>
+                <dt>Balance</dt>
+                <dd>{formatMoney(p.balanceMinor, currency)}</dd>
+              </div>
+            </dl>
+            <span className="crm-due__status">
+              <StatusBadge domain="payment" value={p.status} size="sm" />
+            </span>
+          </li>
+        ))}
+      </ol>
       {paginated ? <Pagination meta={list.data.meta} onPageChange={setPage} className="crm-mt-3" /> : null}
       {!paginated && list.data.meta.total > list.data.data.length ? (
         <p className="crm-small crm-muted crm-mt-2 crm-flush">Showing {list.data.data.length} of {list.data.meta.total}.</p>

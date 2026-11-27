@@ -2,9 +2,6 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { dashboardApi } from '@/features/dashboard/api/dashboard.api';
 
 /** Dashboard metrics; refreshed every 2 minutes. */
-export function useDashboard() {
-  return useQuery({ queryKey: ['dashboard'], queryFn: dashboardApi.dashboard, refetchInterval: 120_000 });
-}
 
 /**
  * Executive dashboard figures and charts for a period and filters. All queries sit under the ['dashboard'] key, so the

@@ -12,7 +12,7 @@ import { useLookups } from '@/features/settings/hooks/useSettings';
 import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
 import { formatDate } from '@/lib/utils/format';
-import { formatMoney } from '@/lib/utils/money';
+import { compactMoney, exactMoney } from '@/lib/utils/money';
 import { useAuthStore } from '@/store/auth.store';
 
 const PAGE_SIZE = 10;
@@ -96,7 +96,7 @@ export function BookingsPage() {
                     {b.leadName}
                     <div className="crm-small crm-muted">{b.agentName}</div>
                   </td>
-                  <td className="crm-end">{formatMoney(b.agreedPriceMinor, currency)}</td>
+                  <td className="crm-end text-nowrap" title={exactMoney(b.agreedPriceMinor, currency)}>{compactMoney(b.agreedPriceMinor, currency)}</td>
                   <td>
                     <StatusBadge domain="booking" value={b.status} size="sm" />
                     {b.status === 'reserved' && b.reservedUntil ? <div className="crm-small crm-muted">Hold ends {holdRemaining(b.reservedUntil)}</div> : null}
@@ -147,7 +147,7 @@ export function BookingsPage() {
           tone="success"
           loading={summary.isLoading}
           active={params.status === 'confirmed' && !params.pendingApproval}
-          hint={s ? formatMoney(s.confirmedValueMinor, currency) : 'Agreed booking value'}
+          hint={s ? compactMoney(s.confirmedValueMinor, currency) : 'Agreed booking value'}
           onClick={() => applyCardFilter({ status: 'confirmed' })}
         />
         <StatCard

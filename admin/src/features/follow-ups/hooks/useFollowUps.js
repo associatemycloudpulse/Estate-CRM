@@ -84,3 +84,5 @@ export const useUpdateFollowUpOutcome = () => useAction(({ id, body }) => follow
 export const useCancelFollowUp = () =>
   useAction((vars) => (typeof vars === 'object' ? followUpsApi.cancel(vars.id, vars.reason ? { reason: vars.reason } : {}) : followUpsApi.cancel(vars)));
 export const useAddFollowUpNote = () => useAction(({ id, text }) => followUpsApi.addNote(id, { text }));
+export const useUpdateFollowUpNote = () => useAction(({ id, noteId, text }) => followUpsApi.updateNote(id, noteId, { text }));
+export const useDeleteFollowUpNote = () => useAction(({ id, noteId }) => followUpsApi.deleteNote(id, noteId));

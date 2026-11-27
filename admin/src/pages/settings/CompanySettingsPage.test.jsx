@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/http';
 import { renderWithProviders } from '@/test/render';
 import { CompanySettingsPage } from './CompanySettingsPage';
+import { groupSources } from '@/features/settings/components/LeadSourcesPanel';
 
 vi.mock('@/features/settings/api/settings.api', () => ({
   settingsApi: {
@@ -164,7 +165,7 @@ describe('CompanySettingsPage', () => {
     const customRow = screen.getByText('Hoarding QR').closest('tr');
     expect(within(customRow).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
 
-    await userEvent.click(within(websiteRow).getByRole('button', { name: 'Deactivate' }));
+    await userEvent.click(within(websiteRow).getByRole('button', { name: /^Set .+ inactive$/ }));
     expect(await screen.findByText('System sources cannot be renamed')).toBeInTheDocument();
   });
 
@@ -339,5 +340,77 @@ describe('CompanySettingsPage: side navigation', () => {
     const menu = await screen.findByLabelText('Settings sections (menu)');
     await userEvent.selectOptions(menu, 'branches');
     expect(screen.getByRole('tab', { name: 'Branches' })).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+describe('lead sources under Meta Ads', () => {
+  it('lists Facebook and Instagram directly under Meta Ads and adds their leads to its total', () => {
+    const row = (key, leadCount) => ({ id: key, key, name: key, leadCount });
+    const grouped = groupSources([row('website', 1), row('facebook', 2), row('instagram', 3), row('google', 0), row('meta_ads', 4)]);
+    expect(grouped.map((s) => s.key)).toEqual(['website', 'google', 'meta_ads', 'facebook', 'instagram']);
+    expect(grouped.find((s) => s.key === 'meta_ads').totalLeads).toBe(9);
+    expect(grouped.filter((s) => s.child).map((s) => s.key)).toEqual(['facebook', 'instagram']);
+  });
+
+  it('leaves the list alone for a company without a Meta Ads source', () => {
+    const list = [{ id: '1', key: 'facebook', name: 'Facebook', leadCount: 2 }];
+    expect(groupSources(list)).toEqual(list);
+  });
+});
+
+describe('switching Meta Ads off', () => {
+  it('switches Facebook and Instagram off with it, and leaves other sources alone', async () => {
+    const row = (id, key, name) => ({ id, key, name, channel: 'paid_social', isSystem: true, active: true, leadCount: 0 });
+    settingsApi.listSources.mockResolvedValue({ data: [row('s1', 'website', 'Website'), row('f', 'facebook', 'Facebook'), row('i', 'instagram', 'Instagram'), row('m', 'meta_ads', 'Meta Ads')] });
+    settingsApi.updateSource.mockResolvedValue({ data: {} });
+    renderWithProviders(<CompanySettingsPage />);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Lead sources' }));
+    const meta = (await screen.findByText('Meta Ads', { selector: '.crm-strong' })).closest('tr');
+    await userEvent.click(within(meta).getByRole('button', { name: /^Set .+ inactive$/ }));
+    await waitFor(() => expect(settingsApi.updateSource).toHaveBeenCalledTimes(3));
+    expect(settingsApi.updateSource.mock.calls.map((call) => call[0])).toEqual(['m', 'f', 'i']);
+    for (const call of settingsApi.updateSource.mock.calls) expect(call[1]).toEqual({ active: false });
+  });
+});
+
+describe('switching Meta Ads back on', () => {
+  it('switches Facebook and Instagram on with it', async () => {
+    const row = (id, key, name) => ({ id, key, name, channel: 'paid_social', isSystem: true, active: false, leadCount: 0 });
+    settingsApi.listSources.mockResolvedValue({ data: [row('f', 'facebook', 'Facebook'), row('i', 'instagram', 'Instagram'), row('m', 'meta_ads', 'Meta Ads')] });
+    settingsApi.updateSource.mockResolvedValue({ data: {} });
+    renderWithProviders(<CompanySettingsPage />);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Lead sources' }));
+    const meta = (await screen.findByText('Meta Ads', { selector: '.crm-strong' })).closest('tr');
+    await userEvent.click(within(meta).getByRole('button', { name: /^Set .+ \bactive$/ }));
+    await waitFor(() => expect(settingsApi.updateSource).toHaveBeenCalledTimes(3));
+    expect(settingsApi.updateSource.mock.calls.map((call) => call[0])).toEqual(['m', 'f', 'i']);
+    for (const call of settingsApi.updateSource.mock.calls) expect(call[1]).toEqual({ active: true });
+  });
+});
+
+describe('switching a source on or off', () => {
+  const row = (active) => ({ id: 's1', key: 'website', name: 'Website', channel: 'web_form', isSystem: true, active, leadCount: 0 });
+  const open = async () => {
+    renderWithProviders(<CompanySettingsPage />);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Lead sources' }));
+    return (await screen.findByText('Website', { selector: '.crm-strong' })).closest('tr');
+  };
+
+  it('changes the row at once, before the server has answered', async () => {
+    settingsApi.listSources.mockResolvedValue({ data: [row(true)] });
+    settingsApi.updateSource.mockReturnValue(new Promise(() => {})); // the server never answers
+    const line = await open();
+    await userEvent.click(within(line).getByRole('button', { name: /^Set .+ inactive$/ }));
+    await waitFor(() => expect(within(line).getByRole('button', { name: 'Set Website inactive' })).toHaveAttribute('aria-pressed', 'true'));
+    expect(within(line).getByRole('button', { name: 'Set Website active' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('puts the row back when the server refuses', async () => {
+    settingsApi.listSources.mockResolvedValue({ data: [row(true)] });
+    settingsApi.updateSource.mockRejectedValue(new ApiError('Not allowed', { status: 403 }));
+    const line = await open();
+    await userEvent.click(within(line).getByRole('button', { name: /^Set .+ inactive$/ }));
+    expect(await screen.findByText('Not allowed')).toBeInTheDocument();
+    await waitFor(() => expect(within(line).getByRole('button', { name: 'Set Website active' })).toHaveAttribute('aria-pressed', 'true'));
   });
 });

@@ -1,0 +1,113 @@
+/* Lead sources: heading and total on top, a compact table, and an Active / Inactive pair on every row. */
+.crm-sources {
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-lg);
+  background: var(--crm-surface);
+}
+
+.crm-sources__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+  padding: var(--crm-space-3) 1.25rem 0;
+}
+
+.crm-sources__sub {
+  margin: 0.15rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-sources__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+  margin: 0;
+  padding: var(--crm-space-2) 1.25rem var(--crm-space-3);
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-sources__summary dt {
+  font-weight: 600;
+  color: var(--crm-text-muted);
+}
+
+.crm-sources__summary dd {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.crm-sources .crm-sources__table > * > tr > * {
+  padding-block: 0.5rem;
+  vertical-align: middle;
+}
+
+/* Nothing touches the card's corners. */
+.crm-sources .crm-sources__table > * > tr > :first-child {
+  padding-left: 1.25rem;
+}
+
+.crm-sources .crm-sources__table > * > tr > :last-child {
+  padding-right: 1.25rem;
+}
+
+.crm-sources__table > tbody > tr:last-child > * {
+  border-bottom: 0;
+}
+
+.crm-sources__under {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-sources__channel {
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-sources__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--crm-space-1);
+}
+
+.crm-sources__state {
+  min-width: 5rem;
+  padding: 0.2rem 0.85rem;
+  border: 1px solid var(--crm-state);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--crm-state-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.crm-sources__state--on {
+  --crm-state: var(--crm-success-solid);
+  --crm-state-on: var(--crm-success-on-solid);
+  --crm-state-text: var(--crm-success-text);
+  --crm-state-hover: var(--crm-success-bg);
+}
+
+.crm-sources__state--off {
+  --crm-state: var(--crm-danger-solid);
+  --crm-state-on: var(--crm-danger-on-solid);
+  --crm-state-text: var(--crm-danger-text);
+  --crm-state-hover: var(--crm-danger-bg);
+}
+
+.crm-sources__state:hover {
+  background: var(--crm-state-hover);
+}
+
+.crm-sources__state[aria-pressed='true'] {
+  background: var(--crm-state);
+  color: var(--crm-state-on);
+  cursor: default;
+}

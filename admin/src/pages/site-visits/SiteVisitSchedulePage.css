@@ -36,16 +36,18 @@
   flex-direction: column;
   gap: 0.125rem;
   min-width: 0;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
 .crm-sched-visit__meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
 }
 
-@media (max-width: 575px) {
+@media (max-width: 767.98px) {
   .crm-sched-visit {
     grid-template-columns: minmax(0, 1fr);
   }

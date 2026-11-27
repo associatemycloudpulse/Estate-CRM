@@ -17,4 +17,6 @@ export const followUpsApi = {
   updateOutcome: (id, body) => apiRequest(`/follow-ups/${id}/outcome`, { method: 'PATCH', body }),
   cancel: (id, body = {}) => apiRequest(`/follow-ups/${id}/cancel`, { method: 'POST', body }),
   addNote: (id, body) => apiRequest(`/follow-ups/${id}/notes`, { method: 'POST', body }),
+  updateNote: (id, noteId, body) => apiRequest(`/follow-ups/${id}/notes/${noteId}`, { method: 'PATCH', body }),
+  deleteNote: (id, noteId) => apiRequest(`/follow-ups/${id}/notes/${noteId}`, { method: 'DELETE' }),
 };

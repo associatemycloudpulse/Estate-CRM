@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import Card from 'react-bootstrap/Card';
 import { Grid, PlusLg } from 'react-bootstrap-icons';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, ErrorState, PageHeader, StackedWhen, StatusBadge } from '@/components/ui';
+import { Button, EmptyState, ErrorState, PageHeader, StatusBadge } from '@/components/ui';
 import { BarList, DonutChart, FunnelChart } from '@/components/charts/Charts';
 import { PRIORITY_COLORS, STAGE_COLORS } from '@/components/charts/chartColors';
 import { ROUTES } from '@/constants/routePaths';
@@ -25,6 +25,8 @@ import { useUserOptions } from '@/features/leads/hooks/useLeads';
 import { useLookups } from '@/features/settings/hooks/useSettings';
 import { can, canAny, leadEntryBlocked } from '@/lib/permissions/can';
 import { useAuthStore } from '@/store/auth.store';
+import { UserAvatar } from '@/features/auth/components/UserAvatar';
+import { shortWhen } from '@/features/communications/shortWhen';
 import './OverviewPage.css';
 
 const firstName = (user) =>
@@ -188,7 +190,7 @@ export function OverviewPage() {
             {s.unassignedLeads ? <UnassignedLeads data={s.unassignedLeads} /> : null}
             {s.recentBookings ? <RecentBookings items={s.recentBookings} currency={currency} /> : null}
             {canSeeConversations ? (
-              <Card body className="crm-panel">
+              <Card body className="crm-panel crm-panel--convos">
                 <div className="crm-panel__head">
                   <h2 className="crm-panel__title">Recent conversations</h2>
                   <Link to={ROUTES.inbox} className="crm-link crm-panel__link">
@@ -201,20 +203,27 @@ export function OverviewPage() {
                   <ul className="crm-feed">
                     {conversations.map((c) => (
                       <li key={c.leadId}>
-                        <Link to={`${ROUTES.inbox}?lead=${c.leadId}`} className="crm-feed__row crm-feed__row--link" aria-label={`Open conversation with ${c.leadName}`}>
-                        <div className="crm-feed__main">
-                          <span className="crm-feed__title">{c.leadName}</span>
-                          <span className="crm-feed__sub">{c.last.body}</span>
-                        </div>
-                        <div className="crm-feed__side">
-                          {c.unread ? (
-                            <StatusBadge tone="accent" size="sm" dot={false}>
-                              {c.unread} new
-                            </StatusBadge>
-                          ) : (
-                            <StackedWhen value={c.last.createdAt} />
-                          )}
-                        </div>
+                        <Link to={`${ROUTES.inbox}?lead=${c.leadId}`} className="crm-feed__row crm-feed__row--link crm-convo" aria-label={`Open conversation with ${c.leadName}`}>
+                          <UserAvatar user={{ name: c.leadName }} size="2.25rem" />
+                          <div className="crm-feed__main">
+                            <div className="crm-convo__line">
+                              <span className="crm-feed__title">{c.leadName}</span>
+                              <span className="crm-convo__time">{shortWhen(c.last.at ?? c.last.createdAt)}</span>
+                            </div>
+                            <div className="crm-convo__line">
+                              <span className="crm-feed__sub">
+                                {c.last.direction === 'out' ? 'You: ' : ''}
+                                {c.last.body}
+                              </span>
+                              {c.unread ? (
+                                <StatusBadge tone="accent" size="sm" dot={false}>
+                                  {c.unread} new
+                                </StatusBadge>
+                              ) : c.channels?.length ? (
+                                <span className="crm-convo__channel">{c.channels.map((ch) => (ch === 'email' ? 'Email' : 'WhatsApp')).join(' · ')}</span>
+                              ) : null}
+                            </div>
+                          </div>
                         </Link>
                       </li>
                     ))}

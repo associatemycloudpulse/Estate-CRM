@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { UserAvatar } from '@/features/auth/components/UserAvatar';
-import { Button, EmptyState, Modal, NoticeBanner, PageHeader } from '@/components/ui';
+import { Button, EmptyState, Modal, NoticeBanner } from '@/components/ui';
 import { ConversationList, CONVERSATION_STATUS_LABELS } from '@/features/communications/components/ConversationList';
 import { LeadContextPanel } from '@/features/communications/components/LeadContextPanel';
 import { MessagePanel } from '@/features/communications/components/MessagePanel';
@@ -68,7 +68,8 @@ export function InboxPage() {
 
   return (
     <div className="crm-stack crm-stack--lg crm-inbox-page" data-view={selectedId ? 'thread' : 'list'}>
-      <PageHeader title="Inbox" subtitle="WhatsApp and email conversations with your leads." />
+      {/* The breadcrumb already names the page; the heading is kept for screen readers so the chat gets the room. */}
+      <h1 className="visually-hidden">Inbox</h1>
       <NoticeBanner notice={notice} onClose={clear} />
       {canSend && can(permissions, 'lead:assign') ? <UnmatchedEmails onMessage={show} /> : null}
       <div className="crm-inbox">
@@ -97,7 +98,7 @@ export function InboxPage() {
                   </Button>
                 ) : null}
                 {canSend && selected ? (
-                  <Form.Select size="sm" className="crm-w-auto" aria-label="Conversation status" value={selected.status} onChange={(e) => handleStatus(e.target.value)} disabled={setStatus.isPending}>
+                  <Form.Select size="sm" className="crm-w-auto" aria-label="Conversation status" value={selected.status} onChange={(e) => handleStatus(e.target.value)}>
                     {Object.entries(CONVERSATION_STATUS_LABELS).map(([value, label]) => (
                       <option key={value} value={value}>
                         {label}

@@ -1,20 +1,21 @@
 ﻿import { useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { ReasonModal } from '@/components/forms/ReasonModal';
-import { Button, ErrorState, LoadingSkeleton, Modal, NoticeBanner, PageHeader, StackedWhen, StatusBadge } from '@/components/ui';
-import { ROUTES, leadDetailPath, propertyDetailPath } from '@/constants/routePaths';
+import { Button, ErrorState, LoadingSkeleton, Modal, NoticeBanner, PageHeader, StatusBadge } from '@/components/ui';
 import { DEAL_STAGES, VERIFICATION_STATUSES, dealStageLabel, holdRemaining, nextDealStage } from '@/features/bookings/bookingFormat';
 import { ProjectDocuments } from '@/features/media/components/ProjectDocuments';
 import { useUserOptions } from '@/features/leads/hooks/useLeads';
 import { CancellationRequestModal } from '@/features/bookings/components/CancellationRequestModal';
+import { DealCard } from '@/features/bookings/components/DealCard';
+import { DealHistory } from '@/features/bookings/components/DealHistory';
+import { MoneyCard } from '@/features/bookings/components/MoneyCard';
 import {
   useAdvanceDealStage,
   useApproveCancellation,
   useApproveDiscount,
   useBooking,
-  useBookingHistory,
   useUpdateBooking,
   useCancelBooking,
   useConfirmBooking,
@@ -30,15 +31,7 @@ import { can } from '@/lib/permissions/can';
 import { formatDate } from '@/lib/utils/format';
 import { formatMoney } from '@/lib/utils/money';
 import { useAuthStore } from '@/store/auth.store';
-
-function Field({ label, children }) {
-  return (
-    <div className="crm-field-row">
-      <dt className="crm-small crm-muted crm-normal">{label}</dt>
-      <dd className="crm-flush">{children || '—'}</dd>
-    </div>
-  );
-}
+import './BookingDetailPage.css';
 
 /** Agreement and document checks. The form remounts (via `key`) after a save so it always shows server values. */
 function VerificationCard({ booking, canEdit, onSave }) {
@@ -98,8 +91,8 @@ function VerificationCard({ booking, canEdit, onSave }) {
         </div>
       </div>
       {canEdit ? (
-        <div>
-          <Button variant="primary" size="sm" onClick={save} loading={saving} disabled={!dirty}>
+        <div className="crm-form-actions crm-booking-save">
+          <Button variant="primary" onClick={save} loading={saving} disabled={!dirty}>
             Save verification
           </Button>
         </div>
@@ -147,36 +140,6 @@ function EditBookingModal({ booking, owners, onClose, onSubmit }) {
   );
 }
 
-/** Deal history, newest first: booking events and every payment, refund, void and waiver. Read from the audit trail, so it never loses anything. */
-function DealHistory({ id }) {
-  const history = useBookingHistory(id);
-  if (history.isLoading) return <LoadingSkeleton count={3} label="Loading history" />;
-  if (history.isError) return <ErrorState compact onRetry={() => history.refetch()} />;
-  if (!history.data.data.length) return <p className="crm-muted crm-flush">No history yet.</p>;
-  return (
-    <div className="crm-hist-wrap">
-      <table className="table crm-hist-table" aria-label="Deal history">
-        <thead>
-          <tr>
-            <th scope="col">What happened</th>
-            <th scope="col">By</th>
-            <th scope="col" className="is-nowrap">Date</th>
-          </tr>
-        </thead>
-        <tbody>
-          {history.data.data.map((e) => (
-            <tr key={e.id}>
-              <td>{e.summary}</td>
-              <td>{e.actorName ?? '—'}</td>
-              <td><StackedWhen value={e.at} /></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 /**
  * One booking: deal summary, hold warning, deal-stage steps, verification, money totals and the payment plan.
  * Which buttons appear depends on both the booking status and the user's permissions; the API enforces the same
@@ -216,11 +179,6 @@ export function BookingDetailPage() {
         title={notFound ? 'Booking not found' : undefined}
         description={notFound ? 'This booking does not exist or you do not have access to it.' : undefined}
         onRetry={notFound ? undefined : () => booking.refetch()}
-        action={
-          <Button as={Link} to={ROUTES.bookings}>
-            Back to bookings
-          </Button>
-        }
       />
     );
   }
@@ -246,6 +204,7 @@ export function BookingDetailPage() {
   return (
     <div className="crm-stack crm-stack--lg">
       <PageHeader
+        className="crm-booking-header"
         title={b.bookingCode}
         subtitle={`${b.property.title}${b.property.projectName ? ` · ${b.property.projectName}` : ''}`}
         titleExtra={
@@ -256,15 +215,7 @@ export function BookingDetailPage() {
         }
         actions={
           <>
-            <Button as={Link} to={ROUTES.bookings}>
-              Back
-            </Button>
             {active && canEdit ? <Button onClick={() => setDialog('edit')}>Edit</Button> : null}
-            {reserved && canConfirm ? (
-              <Button variant="primary" onClick={() => setDialog('confirm')} disabled={discountPending}>
-                Confirm booking
-              </Button>
-            ) : null}
             {reserved && canApprove && discountPending ? (
               <Button onClick={() => run(() => approveDiscount.mutateAsync(b.id), 'Discount approved.')}>Approve discount</Button>
             ) : null}
@@ -277,6 +228,11 @@ export function BookingDetailPage() {
             {confirmed && canCancel && !pendingCancel ? (
               <Button variant="danger-outline" onClick={() => setDialog('request')}>
                 Request cancellation
+              </Button>
+            ) : null}
+            {reserved && canConfirm ? (
+              <Button variant="primary" onClick={() => setDialog('confirm')} disabled={discountPending}>
+                Confirm booking
               </Button>
             ) : null}
           </>
@@ -316,50 +272,7 @@ export function BookingDetailPage() {
 
       <div className="crm-grid crm-grid--lg">
         <div className="crm-col-lg-8 crm-stack crm-stack--lg">
-          <Card body>
-            <h2 className="crm-card-title crm-card-title--spaced">Deal</h2>
-            <dl className="crm-fields crm-flush">
-              <Field label="Buyer">
-                {b.customer?.name}
-                {b.customer?.phone ? <div className="crm-small crm-muted">{b.customer.phone}</div> : null}
-              </Field>
-              <Field label="Lead">
-                <Link to={leadDetailPath(b.leadId)}>{b.leadName} ({b.leadCode})</Link>
-              </Field>
-              <Field label="Agent">{b.agentName}</Field>
-              <Field label="Unit">
-                {can(permissions, 'property:view') ? <Link to={propertyDetailPath(b.propertyId)}>{b.property.title}</Link> : b.property.title}
-              </Field>
-              <Field label="List price">{formatMoney(b.property.listPriceMinor, currency)}</Field>
-              <Field label="Agreed price">
-                <span className="crm-strong">{formatMoney(b.agreedPriceMinor, currency)}</span>
-              </Field>
-              <Field label="Booking amount">{formatMoney(b.bookingAmountMinor, currency)}</Field>
-              <Field label="Booked on"><StackedWhen value={b.bookingDate} /></Field>
-              <Field label="Confirmed on">{b.confirmedAt ? <StackedWhen value={b.confirmedAt} /> : null}</Field>
-              <Field label="Agreement">{VERIFICATION_STATUSES.find(([k]) => k === b.verification.agreementStatus)?.[1] ?? b.verification.agreementStatus}</Field>
-              <Field label="Closure date">{b.dealClosedAt ? <StackedWhen value={b.dealClosedAt} /> : null}</Field>
-              {b.discount ? (
-                <div className="crm-col-12">
-                  <dt className="crm-small crm-muted crm-normal">Discount</dt>
-                  <dd className="crm-flush">
-                    {formatMoney(b.discount.amountMinor, currency)} ({b.discount.percent}%){b.discount.reason ? ` — ${b.discount.reason}` : ''}{' '}
-                    {b.discount.requiresApproval ? (
-                      <StatusBadge tone={b.discount.approved ? 'success' : 'warning'} size="sm" dot={false}>
-                        {b.discount.approved ? 'Approved' : 'Needs approval'}
-                      </StatusBadge>
-                    ) : null}
-                  </dd>
-                </div>
-              ) : null}
-              {b.notes ? (
-                <div className="crm-col-12">
-                  <dt className="crm-small crm-muted crm-normal">Notes</dt>
-                  <dd className="crm-flush">{b.notes}</dd>
-                </div>
-              ) : null}
-            </dl>
-          </Card>
+          <DealCard booking={b} currency={currency} canViewProperty={can(permissions, 'property:view')} />
 
           {confirmed || b.dealStage ? (
             <Card body className="crm-stack">
@@ -389,8 +302,17 @@ export function BookingDetailPage() {
           ) : null}
 
           <Card body>
-            <h2 className="crm-card-title crm-card-title--spaced">Payment plan</h2>
-            <PaymentPlanPanel booking={b} currency={currency} canRecord={can(permissions, 'payment:record')} canApprove={can(permissions, 'payment:approve')} canDownload={can(permissions, 'payment:view')} onMessage={show} />
+            <PaymentPlanPanel title="Payment plan" booking={b} currency={currency} canRecord={can(permissions, 'payment:record')} canApprove={can(permissions, 'payment:approve')} canDownload={can(permissions, 'payment:view')} onMessage={show} />
+          </Card>
+
+          <div className="crm-booking-pair">
+            <MoneyCard booking={b} currency={currency} />
+            {active ? <VerificationCard key={`${b.verification.agreementStatus}-${b.verification.documentsStatus}-${b.verification.notes}`} booking={b} canEdit={canApprove} onSave={(body) => run(() => verification.mutateAsync({ id: b.id, body }), 'Verification saved.')} /> : null}
+          </div>
+
+          <Card body className="crm-stack">
+            <h2 className="crm-card-title">Deal history</h2>
+            <DealHistory id={b.id} />
           </Card>
         </div>
 
@@ -412,30 +334,8 @@ export function BookingDetailPage() {
               {can(permissions, 'file:view_sensitive') ? <ProjectDocuments projectId={b.customer.id} kind="id_proof" owner="customers" canManage={canEdit} /> : null}
             </Card>
           ) : null}
-          <Card body>
-            <h2 className="crm-card-title crm-card-title--spaced">Money</h2>
-            <dl className="crm-grid crm-grid--sm crm-flush">
-              {[
-                ['Planned', b.totals.scheduledMinor],
-                ['Received', b.totals.paidMinor],
-                ['Refunded', b.totals.refundedMinor],
-                ['Outstanding', b.totals.outstandingMinor],
-              ].map(([label, value]) => (
-                <div key={label} className="crm-col-12 crm-cluster crm-cluster--between crm-cluster--nowrap">
-                  <dt className="crm-normal crm-muted">{label}</dt>
-                  <dd className={`crm-flush ${label === 'Outstanding' ? 'crm-bold' : ''}`}>{formatMoney(value, currency)}</dd>
-                </div>
-              ))}
-            </dl>
-          </Card>
-          {active ? <VerificationCard key={`${b.verification.agreementStatus}-${b.verification.documentsStatus}-${b.verification.notes}`} booking={b} canEdit={canApprove} onSave={(body) => run(() => verification.mutateAsync({ id: b.id, body }), 'Verification saved.')} /> : null}
         </div>
       </div>
-
-      <Card body className="crm-stack">
-        <h2 className="crm-card-title">Deal history</h2>
-        <DealHistory id={b.id} />
-      </Card>
 
       {dialog === 'edit' ? (
         <EditBookingModal

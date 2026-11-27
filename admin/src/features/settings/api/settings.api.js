@@ -24,6 +24,7 @@ export const settingsApi = {
   saveCustomFields: (fields) => apiRequest('/settings/custom-fields', { method: 'PUT', body: { fields } }),
 
   platformLimits: () => apiRequest('/platform/limits'),
+  saveLimits: (body) => apiRequest('/platform/limits', { method: 'PATCH', body }),
   storageSummary: () => apiRequest('/files/summary'),
   files: (params) => apiRequest(`/files${toQueryString(params)}`),
   /** The logo is behind the login, so it is fetched with the token as a blob. A missing logo resolves to null. */

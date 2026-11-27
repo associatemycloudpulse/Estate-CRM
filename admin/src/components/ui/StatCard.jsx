@@ -14,7 +14,8 @@ const DELTA = {
  *
  * `delta` is `{ value: '12%', direction: 'up'|'down'|'flat', label?: 'vs last week', goodWhen?: 'up'|'down' }`.
  * `goodWhen: 'down'` colours a rise red, for metrics such as overdue follow-ups.
- * Pass `onClick` to make the whole card a button (drill through to a list).
+ * Pass `onClick` to make the whole card a button (drill through to a list). `live` adds the entrance and hover motion;
+ * `order` staggers the entrance.
  *
  * Every card has the same minimum height and always renders its bottom line (even when empty), so a row of
  * cards stays even whether or not each one has a hint.
@@ -30,6 +31,8 @@ export function StatCard({
   active = false,
   onClick,
   className = '',
+  live = false,
+  order = 0,
 }) {
   const good = delta && delta.direction !== 'flat' ? delta.direction === (delta.goodWhen ?? 'up') : null;
   const deltaClass = good === null ? 'flat' : good ? 'good' : 'bad';
@@ -43,7 +46,8 @@ export function StatCard({
       aria-busy={loading || undefined}
       aria-pressed={interactive ? active : undefined}
       data-tone={tone}
-      className={`crm-stat-card ${interactive ? 'crm-stat-card--interactive' : ''} ${active ? 'is-active' : ''} ${className}`}
+      style={live ? { '--card-order': order } : undefined}
+      className={`crm-stat-card ${interactive ? 'crm-stat-card--interactive' : ''} ${active ? 'is-active' : ''} ${live ? 'crm-stat-card--live' : ''} ${className}`}
     >
       {loading ? (
         <Placeholder as="div" animation="glow" className="crm-stat-card__skeleton" aria-hidden="true">

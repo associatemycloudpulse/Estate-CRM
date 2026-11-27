@@ -1,6 +1,6 @@
 .crm-shell {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -10,9 +10,11 @@
   flex-direction: column;
 }
 
+/* Pages use the whole width beside the sidebar, on any screen size. */
 .crm-shell__content {
-  width: min(100%, var(--crm-content-max));
-  margin: 0 auto;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
   padding: var(--crm-space-5) var(--crm-space-4) var(--crm-space-8);
 }
 
@@ -43,6 +45,15 @@
 }
 
 @media (min-width: 992px) {
+  /* The sidebar was hidden from the header: the page takes its column too. */
+  .crm-shell--no-sidebar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crm-shell--no-sidebar > .crm-sidebar {
+    display: none;
+  }
+
   /* Desktop: 32px sides. */
   .crm-shell__content {
     padding-inline: var(--crm-space-8);
@@ -52,4 +63,92 @@
 /* Breadcrumb trail above every page; the gap keeps it clear of the page title. */
 .crm-shell__crumbs {
   margin-bottom: var(--crm-space-3);
+}
+
+/* A page with the class `crm-fixed-head` keeps the header, Back button, breadcrumb and its title in place: only the
+   part below the title scrolls (with a side menu, the menu and the open section each scroll by themselves). Add the
+   class to any page that needs it. Phones and very short windows keep the ordinary page scroll. */
+@media (min-width: 768px) and (min-height: 480px) {
+  .crm-shell:has(.crm-fixed-head) {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .crm-shell:has(.crm-fixed-head) .crm-shell__main {
+    min-height: 0;
+  }
+
+  .crm-shell:has(.crm-fixed-head) .crm-shell__content {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    padding-bottom: var(--crm-space-4);
+  }
+
+  .crm-shell__content > .crm-fixed-head {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    min-height: 0;
+  }
+
+  .crm-fixed-head > * {
+    flex: none;
+  }
+
+  .crm-fixed-head > .crm-sidetabs {
+    flex: 1 1 auto;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .crm-fixed-head > .crm-sidetabs > .crm-sidetabs__nav {
+    position: static;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+
+  .crm-fixed-head > .crm-sidetabs > .crm-sidetabs__panels {
+    align-self: stretch;
+    min-height: 0;
+    padding-right: var(--crm-space-1);
+    overflow-y: auto;
+  }
+}
+
+/* ---- Every page but the dashboard: the Back / breadcrumb row and the page title stay under the header while the page
+   scrolls. Heights come from useStickyPageHead. Phones and very short windows scroll everything, to keep room. ---- */
+@media (min-width: 768px) and (min-height: 480px) {
+  .crm-shell--sticky-head .crm-shell__content > .crm-shell__top,
+  .crm-shell--sticky-head .crm-shell__content .crm-page-header,
+  .crm-shell--sticky-head .crm-shell__content .ins-page-head {
+    position: sticky;
+    z-index: 15; /* under the app header (20), over the page */
+    background: var(--crm-canvas);
+    /* The side shadows cover card shadows that would otherwise show beside the strip. */
+    box-shadow:
+      -0.75rem 0 0 var(--crm-canvas),
+      0.75rem 0 0 var(--crm-canvas);
+  }
+
+  .crm-shell--sticky-head .crm-shell__content > .crm-shell__top {
+    top: var(--crm-head-h, var(--crm-header-height, 4rem));
+    /* The space above the row travels with it, so nothing shows through between it and the header. */
+    margin-top: calc(-1 * var(--crm-space-5));
+    margin-bottom: 0;
+    padding: var(--crm-space-5) 0 var(--crm-space-3);
+  }
+
+  .crm-shell--sticky-head .crm-shell__content .crm-page-header,
+  .crm-shell--sticky-head .crm-shell__content .ins-page-head {
+    top: calc(var(--crm-head-h, var(--crm-header-height, 4rem)) + var(--crm-crumbs-h, 0px));
+    padding-block: var(--crm-space-2);
+  }
+
+  /* A side menu that follows the scroll stops below the fixed strip, not behind it. */
+  .crm-shell--sticky-head .crm-sidetabs__nav {
+    top: calc(var(--crm-head-h, 4rem) + var(--crm-crumbs-h, 0px) + 4.5rem);
+  }
 }

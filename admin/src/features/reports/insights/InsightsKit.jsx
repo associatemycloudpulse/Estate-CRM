@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import '@fontsource-variable/outfit';
 import { ChevronExpand } from 'react-bootstrap-icons';
-import { useCountUp, useGrown } from './insightsHooks';
+import { useGrown, useReplay } from './insightsHooks';
+import { DatePicker } from '@/components/forms/DatePicker';
 import { isoDay, lastDays } from '@/features/reports/components/RangeFilter';
 import './insights.css';
 
@@ -26,7 +27,7 @@ const PRESETS = [
 /** Page title and actions (used by every Insights-styled page). The palette is chosen in Settings > Theme. */
 export function InsightsHeader({ eyebrow, title, subtitle, actions }) {
   return (
-    <div className="ins-stack" style={{ gap: '1rem' }}>
+    <div className="ins-page-head">
       <div className="ins-row ins-between">
         <div>
           {eyebrow ? <p className="ins-eyebrow">{eyebrow}</p> : null}
@@ -48,29 +49,29 @@ export function InsightsHeader({ eyebrow, title, subtitle, actions }) {
 export function InsightsToolbar({ range, onRange, invalid, ...header }) {
   const today = isoDay(new Date());
   return (
-    <div className="ins-stack" style={{ gap: '1rem' }}>
+    <div className="ins-toolbar-group">
       <InsightsHeader {...header} />
       <div className="ins-row ins-between">
         <div className="ins-dates">
           <div className="ins-field">
             <label htmlFor="range-from">From</label>
-            <input
+            <DatePicker
               id="range-from"
-              type="date"
+              wrapperClassName="crm-datepicker--fixed"
               value={range.from}
               max={range.to && range.to < today ? range.to : today}
-              onChange={(e) => onRange({ ...range, from: e.target.value })}
+              onChange={(from) => onRange({ ...range, from })}
             />
           </div>
           <div className="ins-field">
             <label htmlFor="range-to">To</label>
-            <input
+            <DatePicker
               id="range-to"
-              type="date"
+              wrapperClassName="crm-datepicker--fixed"
               value={range.to}
               min={range.from || undefined}
               max={today}
-              onChange={(e) => onRange({ ...range, to: e.target.value })}
+              onChange={(to) => onRange({ ...range, to })}
             />
           </div>
         </div>
@@ -91,26 +92,6 @@ export function InsightsToolbar({ range, onRange, invalid, ...header }) {
         </div>
       ) : null}
     </div>
-  );
-}
-
-/** One headline number that counts up. `value` may be a number (animated) or text such as "1 h 35 min". */
-export function KpiCard({ label, value, hint, icon, tone, delay = 0, onClick }) {
-  const counted = useCountUp(typeof value === 'number' ? value : NaN);
-  const Tag = onClick ? 'button' : 'div';
-  return (
-    <Tag
-      {...(onClick ? { type: 'button', onClick } : {})}
-      className={`ins-card ins-card--hover${onClick ? ' ins-card--button' : ''}`}
-      style={{ animationDelay: `${delay}s` }}
-    >
-      <div className="ins-kpi__top">
-        <span className="ins-kpi__label">{label}</span>
-        <span className={`ins-kpi__icon${tone ? ` ins-kpi__icon--${tone}` : ''}`} aria-hidden>{icon}</span>
-      </div>
-      <div className="ins-kpi__value">{typeof value === 'number' ? counted : value}</div>
-      {hint ? <p className="ins-kpi__hint">{hint}</p> : null}
-    </Tag>
   );
 }
 
@@ -293,47 +274,55 @@ export function Orb({ value, label, text }) {
   );
 }
 
+const STAGE_RADIUS = 18;
+const STAGE_LENGTH = 2 * Math.PI * STAGE_RADIUS;
+
+/** One pipeline stage. Pointing at it (or focusing it) makes it grow and fill again from zero. */
+function StageCard({ item, index, total, grown }) {
+  const { progress, replaying, replay } = useReplay();
+  const share = pctOf(item.count, total);
+  const shownShare = Math.round(share * progress);
+  return (
+    <li className={`ins-stage${replaying ? ' is-replaying' : ''}`} tabIndex={0} onMouseEnter={replay} onFocus={replay}>
+      <div className="ins-stage__ring" aria-hidden>
+        <svg viewBox="0 0 44 44">
+          <circle cx="22" cy="22" r={STAGE_RADIUS} fill="none" stroke="var(--ins-subtle)" strokeWidth="4.5" />
+          <circle
+            className="ins-ring"
+            cx="22"
+            cy="22"
+            r={STAGE_RADIUS}
+            fill="none"
+            stroke={color(index)}
+            strokeWidth="4.5"
+            strokeLinecap="round"
+            strokeDasharray={STAGE_LENGTH}
+            strokeDashoffset={grown ? STAGE_LENGTH - ((share * progress) / 100) * STAGE_LENGTH : STAGE_LENGTH}
+          />
+        </svg>
+        <span className="ins-stage__pct ins-num">{shownShare}%</span>
+      </div>
+      <div className="ins-stage__body">
+        <div className="ins-stage__head">
+          <span>{item.name}</span>
+          <span className="ins-stage__count ins-num" style={{ color: color(index) }}>{Math.round(item.count * progress)}</span>
+        </div>
+        <div className="ins-track" aria-hidden>
+          <div className="ins-fill" style={{ width: grown ? `${share * progress}%` : '0%', background: color(index) }} />
+        </div>
+      </div>
+    </li>
+  );
+}
+
 /** One radial ring and bar per pipeline stage; every number is also printed, so colour is never the only cue. */
 export function StageRings({ title, items, total }) {
   const grown = useGrown(items.map((i) => i.count).join());
-  const r = 18;
-  const circ = 2 * Math.PI * r;
   return (
     <ul className="ins-stages" aria-label={title}>
-      {items.map((item, i) => {
-        const pct = pctOf(item.count, total);
-        return (
-          <li key={item.key ?? item.name} className="ins-stage">
-            <div className="ins-stage__ring" aria-hidden>
-              <svg viewBox="0 0 44 44">
-                <circle cx="22" cy="22" r={r} fill="none" stroke="var(--ins-subtle)" strokeWidth="4.5" />
-                <circle
-                  className="ins-ring"
-                  cx="22"
-                  cy="22"
-                  r={r}
-                  fill="none"
-                  stroke={color(i)}
-                  strokeWidth="4.5"
-                  strokeLinecap="round"
-                  strokeDasharray={circ}
-                  strokeDashoffset={grown ? circ - (pct / 100) * circ : circ}
-                />
-              </svg>
-              <span className="ins-stage__pct ins-num">{pct}%</span>
-            </div>
-            <div className="ins-stage__body">
-              <div className="ins-stage__head">
-                <span>{item.name}</span>
-                <span className="ins-stage__count ins-num" style={{ color: color(i) }}>{item.count}</span>
-              </div>
-              <div className="ins-track" aria-hidden>
-                <div className="ins-fill" style={{ width: grown ? `${pct}%` : '0%', background: color(i) }} />
-              </div>
-            </div>
-          </li>
-        );
-      })}
+      {items.map((item, i) => (
+        <StageCard key={item.key ?? item.name} item={item} index={i} total={total} grown={grown} />
+      ))}
     </ul>
   );
 }

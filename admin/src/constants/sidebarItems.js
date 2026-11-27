@@ -1,4 +1,4 @@
-import { BarChart, Lightning, Bell, Buildings, Calendar3, CashStack, ClipboardData, CreditCard, FileEarmarkText, Gear, GeoAlt, Globe, GraphUp, House, Inbox, JournalCheck, Kanban, Megaphone, Palette, People, Person, PersonCheck, PersonCircle, ShieldCheck, ShieldLock, Speedometer2, TelephoneForward } from 'react-bootstrap-icons';
+import { BarChart, Lightning, Bell, Bullseye, Buildings, Calendar3, CashStack, ClipboardData, CreditCard, FileEarmarkText, Gear, GeoAlt, Globe, GraphUp, House, Inbox, JournalCheck, Kanban, Megaphone, Palette, People, Person, PersonCheck, PersonCircle, ShieldCheck, ShieldLock, Speedometer2, TelephoneForward } from 'react-bootstrap-icons';
 import { ROUTES } from './routePaths';
 
 /** Sidebar groups for the staff dashboard. */
@@ -9,19 +9,20 @@ export const SIDEBAR_GROUPS = [
     items: [
       { label: 'Dashboard', icon: Speedometer2, to: ROUTES.dashboard, end: true, permission: 'dashboard:view' },
       { label: 'Inbox', icon: Inbox, to: ROUTES.inbox, permission: 'communication:view' },
-      // Leads stays active on detail/import/new, but not on Pipeline or Assignment (own nav items).
+      // Leads stays active on detail/import/new, but not on Pipeline, Assignment or Lead campaigns (own nav items).
       {
         label: 'Leads',
         icon: People,
         to: ROUTES.leads,
         permission: 'lead:view',
-        inactiveWhen: [ROUTES.leadPipeline, ROUTES.leadAssignment],
+        inactiveWhen: [ROUTES.leadPipeline, ROUTES.leadAssignment, ROUTES.leadCampaigns],
       },
       { label: 'Follow-ups', icon: TelephoneForward, to: ROUTES.followUps, end: true, permission: 'followup:view' },
       { label: 'Pipeline', icon: Kanban, to: ROUTES.leadPipeline, permission: 'lead:view' },
       { label: 'Calendar', icon: Calendar3, to: ROUTES.followUpCalendar, permission: 'followup:view' },
       { label: 'Notifications', icon: Bell, to: ROUTES.notifications, permission: 'notification:view' },
       { label: 'Lead Distribution', icon: PersonCheck, to: ROUTES.leadAssignment, permission: 'lead:assign' },
+      { label: 'Lead campaigns', icon: Bullseye, to: ROUTES.leadCampaigns, permission: 'campaign:manage' },
       { label: 'Campaigns', icon: Megaphone, to: ROUTES.campaigns, permission: 'campaign:view' },
       { label: 'Automation', icon: Lightning, to: ROUTES.automation, permission: 'automation:view' },
     ],

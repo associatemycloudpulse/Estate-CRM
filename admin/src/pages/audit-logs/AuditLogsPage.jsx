@@ -1,5 +1,6 @@
 ﻿import { Fragment, useState } from 'react';
 import Form from 'react-bootstrap/Form';
+import { DatePicker } from '@/components/forms/DatePicker';
 import Table from 'react-bootstrap/Table';
 import { Button, EmptyState, ErrorState, LoadingSkeleton, PageHeader, Pagination, SearchBar, StackedWhen } from '@/components/ui';
 import { useAuditActions, useAuditLogs } from '@/features/audit-logs/hooks/useAuditLogs';
@@ -7,33 +8,68 @@ import { auditLogsApi } from '@/features/audit-logs/api/audit-logs.api';
 import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
 import { useAuthStore } from '@/store/auth.store';
-import { toIsoDate } from '@/lib/utils/format';
+import { formatDate, toIsoDate } from '@/lib/utils/format';
 import './AuditLogsPage.css';
 
 const EMPTY = { search: '', action: '', from: '', to: '' };
 
-/** Renders a before/after value so long JSON and permission lists wrap inside the page. */
+/** "assignedAgentId" or "max_open_leads" -> "Assigned agent id" / "Max open leads". */
+function readable(key) {
+  const words = String(key)
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .trim()
+    .toLowerCase();
+  return words ? words[0].toUpperCase() + words.slice(1) : String(key);
+}
+
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+const isPlain = (v) => ['string', 'number', 'boolean'].includes(typeof v);
+
+/** Shows a stored value the way a person would write it: lists as tags, records as named lines, never raw data. */
 function Value({ value }) {
-  if (value == null) return <span className="crm-muted">—</span>;
+  if (value == null || value === '') return <span className="crm-muted">—</span>;
+  if (typeof value === 'boolean') return <span>{value ? 'Yes' : 'No'}</span>;
   if (Array.isArray(value)) {
-    if (!value.length) return <span className="crm-muted">[]</span>;
-    if (value.every((item) => ['string', 'number', 'boolean'].includes(typeof item))) {
+    if (!value.length) return <span className="crm-muted">None</span>;
+    if (value.every(isPlain)) {
       return (
         <ul className="crm-audit-chips">
-          {value.map((item) => (
-            <li key={String(item)} className="crm-audit-chip">
+          {value.map((item, i) => (
+            <li key={`${item}-${i}`} className="crm-audit-chip">
               {String(item)}
             </li>
           ))}
         </ul>
       );
     }
-    return <pre className="crm-audit-json">{JSON.stringify(value, null, 2)}</pre>;
+    return (
+      <ul className="crm-audit-records">
+        {value.map((item, i) => (
+          <li key={i}>
+            <Value value={item} />
+          </li>
+        ))}
+      </ul>
+    );
   }
   if (typeof value === 'object') {
-    return <pre className="crm-audit-json">{JSON.stringify(value, null, 2)}</pre>;
+    const pairs = Object.entries(value);
+    if (!pairs.length) return <span className="crm-muted">None</span>;
+    return (
+      <dl className="crm-audit-kv">
+        {pairs.map(([key, item]) => (
+          <div key={key}>
+            <dt>{readable(key)}</dt>
+            <dd>
+              <Value value={item} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
   }
-  return <span className="crm-audit-text">{String(value)}</span>;
+  return <span className="crm-audit-text">{typeof value === 'string' && ISO_TIME.test(value) ? formatDate(value) : String(value)}</span>;
 }
 
 function Changes({ entry }) {
@@ -41,40 +77,42 @@ function Changes({ entry }) {
   return (
     <div className="crm-audit-detail">
       {keys.length ? (
-        <div className="crm-audit-diff" role="table" aria-label="Field changes">
-          <div className="crm-audit-diff__head" role="row">
-            <span role="columnheader">Field</span>
-            <span role="columnheader">Before</span>
-            <span role="columnheader">After</span>
-          </div>
-          {keys.map((k) => (
-            <div key={k} className="crm-audit-diff__row" role="row">
-              <div className="crm-audit-diff__field" role="rowheader">
-                {k}
-              </div>
-              <div className="crm-audit-diff__cell" role="cell" data-label="Before">
-                <Value value={entry.changes.before?.[k]} />
-              </div>
-              <div className="crm-audit-diff__cell" role="cell" data-label="After">
-                <Value value={entry.changes.after?.[k]} />
-              </div>
+        <section>
+          <h3 className="crm-audit-heading">What changed</h3>
+          <div className="crm-audit-diff" role="table" aria-label="Field changes">
+            <div className="crm-audit-diff__head" role="row">
+              <span role="columnheader">Field</span>
+              <span role="columnheader">Before</span>
+              <span role="columnheader">After</span>
             </div>
-          ))}
-        </div>
+            {keys.map((k) => (
+              <div key={k} className="crm-audit-diff__row" role="row">
+                <div className="crm-audit-diff__field" role="rowheader">
+                  {readable(k)}
+                </div>
+                <div className="crm-audit-diff__cell" role="cell" data-label="Before">
+                  <Value value={entry.changes.before?.[k]} />
+                </div>
+                <div className="crm-audit-diff__cell" role="cell" data-label="After">
+                  <Value value={entry.changes.after?.[k]} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       ) : (
         <p className="crm-muted crm-flush">No field changes recorded.</p>
       )}
 
       {entry.meta ? (
-        <div className="crm-audit-block">
-          <div className="crm-audit-block__label">Details</div>
+        <section className="crm-audit-block">
+          <h3 className="crm-audit-heading">More information</h3>
           <Value value={entry.meta} />
-        </div>
+        </section>
       ) : null}
 
-      <div className="crm-audit-foot crm-muted">
+      <div className="crm-audit-foot">
         <span>Request {entry.requestId ?? '—'}</span>
-        <span aria-hidden="true">·</span>
         <span>IP {entry.ip ?? '—'}</span>
       </div>
     </div>
@@ -139,8 +177,8 @@ export function AuditLogsPage() {
   } else {
     body = (
       <>
-        <div className="table-responsive">
-          <Table hover className="crm-table crm-table--scroll">
+        <div className="table-responsive crm-audit-table">
+          <Table className="crm-table crm-table--scroll">
             <thead>
               <tr>
                 <th scope="col">When</th>
@@ -157,15 +195,15 @@ export function AuditLogsPage() {
                 const open = openId === e.id;
                 return (
                   <Fragment key={e.id}>
-                    <tr>
+                    <tr className={open ? 'is-open' : undefined}>
                       <td><StackedWhen value={e.createdAt} /></td>
                       <td>{e.actorName ?? 'System'}</td>
                       <td>
-                        <code>{e.action}</code>
+                        <span className="crm-audit-action">{e.action}</span>
                       </td>
                       <td>{e.summary ?? '—'}</td>
                       <td className="crm-end">
-                        <Button size="sm" variant="link" aria-expanded={open} onClick={() => setOpenId(open ? null : e.id)}>
+                        <Button size="sm" variant={open ? 'default' : 'primary'} className="crm-audit-toggle" aria-expanded={open} onClick={() => setOpenId(open ? null : e.id)}>
                           {open ? 'Hide' : 'Details'}
                         </Button>
                       </td>
@@ -195,7 +233,7 @@ export function AuditLogsPage() {
         subtitle="A permanent record of changes. Entries cannot be edited or removed."
         actions={canExport ? <Button onClick={exportCsv} loading={exporting}>Export CSV</Button> : null}
       />
-      <div className="crm-cluster crm-cluster--bottom">
+      <div className="crm-cluster crm-cluster--bottom crm-audit-filters">
         <SearchBar
           ariaLabel="Search audit log"
           placeholder="Search summary, action or person"
@@ -212,22 +250,20 @@ export function AuditLogsPage() {
             </option>
           ))}
         </Form.Select>
-        <Form.Control
-          type="date"
+        <DatePicker
           aria-label="From date"
           value={filters.from}
           max={filters.to && filters.to < toIsoDate(new Date()) ? filters.to : toIsoDate(new Date())}
-          onChange={(e) => set({ from: e.target.value })}
-          className="crm-fit"
+          onChange={(from) => set({ from })}
+          wrapperClassName="crm-datepicker--fixed"
         />
-        <Form.Control
-          type="date"
+        <DatePicker
           aria-label="To date"
           value={filters.to}
           min={filters.from || undefined}
           max={toIsoDate(new Date())}
-          onChange={(e) => set({ to: e.target.value })}
-          className="crm-fit"
+          onChange={(to) => set({ to })}
+          wrapperClassName="crm-datepicker--fixed"
         />
       </div>
       {body}

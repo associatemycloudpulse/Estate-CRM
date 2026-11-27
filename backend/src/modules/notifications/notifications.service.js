@@ -72,6 +72,13 @@ export async function markRead({ req, id }) {
   return { ok: true };
 }
 
+/** Removes one of the caller's own notifications. */
+export async function deleteNotification({ req, id }) {
+  const res = await Notification.deleteOne({ _id: id, companyId: req.companyId, userId: req.user._id });
+  if (!res.deletedCount) throw new AppError('Notification not found', { status: 404, code: 'NOT_FOUND' });
+  return { ok: true };
+}
+
 export async function markAllRead({ req }) {
   const res = await Notification.updateMany(
     { companyId: req.companyId, userId: req.user._id, readAt: null },

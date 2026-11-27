@@ -2,7 +2,9 @@ import { useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { Link } from 'react-router-dom';
-import { Button, DataTable, Drawer, PageHeader, Pagination, StackedWhen, StatusBadge, Tabs } from '@/components/ui';
+import { CheckCircle, ListCheck, SkipForward, XCircle } from 'react-bootstrap-icons';
+import { Button, DataTable, Drawer, PageHeader, Pagination, StackedWhen, StatTiles, StatusBadge, Tabs } from '@/components/ui';
+import { CountUp } from '@/components/ui/CountUp';
 import { leadDetailPath } from '@/constants/routePaths';
 import { AutomationNav } from '@/features/automation/components/AutomationNav';
 import { useAutomationRules, useExecutionCounts, useExecutions, useRetryExecution } from '@/features/automation/hooks/useAutomation';
@@ -11,8 +13,17 @@ import { can } from '@/lib/permissions/can';
 import { formatDate } from '@/lib/utils/format';
 import { useAuthStore } from '@/store/auth.store';
 import './AutomationPages.css';
+import './AutomationHistoryPage.css';
 
 const REF_LABEL = { follow_up: 'Follow-up', communication: 'Message', user: 'Agent' };
+
+/** The headline counts above the list: [key in the counts reply, name, colour, icon]. */
+const STATS = [
+  ['all', 'All runs', 'accent', ListCheck],
+  ['succeeded', 'Succeeded', 'good', CheckCircle],
+  ['failures', 'Failed', 'bad', XCircle],
+  ['skipped', 'Skipped', 'warn', SkipForward],
+];
 
 /** What happened when the rules ran: every run, the failures on their own tab, and the result of each action. */
 export function AutomationHistoryPage() {
@@ -45,30 +56,53 @@ export function AutomationHistoryPage() {
     {
       key: 'lead',
       header: 'Lead',
-      render: (r) => (r.lead.name ? <Link to={leadDetailPath(r.lead.id)} className="crm-link">{r.lead.name} <span className="crm-muted">{r.lead.leadCode}</span></Link> : '—'),
+      render: (r) =>
+        r.lead.name ? (
+          <Link to={leadDetailPath(r.lead.id)} className="crm-link crm-runs__lead">
+            <span>{r.lead.name}</span>
+            <span className="crm-runs__code">{r.lead.leadCode}</span>
+          </Link>
+        ) : (
+          '—'
+        ),
     },
     { key: 'event', header: 'Trigger', render: (r) => r.eventLabel },
     {
       key: 'status',
       header: 'Result',
       render: (r) => (
-        <div className="crm-stack crm-stack--xs">
-          <div className="crm-cluster crm-cluster--inline">
+        <div className="crm-runs__result">
+          <div className="crm-runs__badges">
             <StatusBadge domain="automation" value={r.status} />
             {r.mode === 'test' ? <StatusBadge tone="info" dot={false}>Test</StatusBadge> : null}
           </div>
-          {r.skipReasonText ? <span className="crm-small crm-muted crm-cell-wrap">{r.skipReasonText}</span> : null}
-          {r.lastError && r.status !== 'succeeded' ? <span className="crm-small crm-danger-text crm-cell-wrap">{r.lastError}</span> : null}
+          {r.skipReasonText ? <p className="crm-runs__why">{r.skipReasonText}</p> : null}
+          {r.lastError && r.status !== 'succeeded' ? <p className="crm-runs__why crm-runs__why--error">{r.lastError}</p> : null}
         </div>
       ),
     },
-    { key: 'ops', header: '', align: 'end', render: (r) => <Button size="sm" onClick={() => setOpenId(r.id)}>Details</Button> },
+    {
+      key: 'ops',
+      header: '',
+      align: 'end',
+      render: (r) => (
+        <Button size="sm" variant="primary" className="crm-runs__details" onClick={() => setOpenId(r.id)}>
+          Details
+        </Button>
+      ),
+    },
   ];
 
   return (
     <div className="crm-stack crm-stack--lg">
       <PageHeader title="Automation run history" subtitle="Every run of every rule." />
       <AutomationNav />
+      {counts.data ? (
+        <StatTiles
+          label="Run totals"
+          items={STATS.map(([key, label, tone, Icon]) => ({ key, label, tone, icon: <Icon />, value: <CountUp to={counts.data.data[key] ?? 0} /> }))}
+        />
+      ) : null}
       <Card body className="crm-stack">
         <Tabs
           ariaLabel="Run history views"
@@ -92,6 +126,7 @@ export function AutomationHistoryPage() {
             <option value="test">Test runs</option>
           </Form.Select>
         </div>
+        <div className="crm-runs__table">
         <DataTable
           caption="Automation runs"
           columns={columns}
@@ -104,6 +139,7 @@ export function AutomationHistoryPage() {
           emptyDescription="Runs appear here as soon as a switched-on rule meets its trigger, or when a rule is tested."
           maxHeight="32rem"
         />
+        </div>
         {runs.data ? <Pagination meta={runs.data.meta} onPageChange={(page) => setFilters((f) => ({ ...f, page }))} /> : null}
       </Card>
       <Drawer open={Boolean(open)} title={open ? `${open.ruleName ?? 'Run'} · ${open.lead.leadCode ?? ''}` : ''} onClose={() => setOpenId(null)}>

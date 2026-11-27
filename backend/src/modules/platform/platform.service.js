@@ -1,5 +1,6 @@
-// Platform controls: limits only the Super Admin sets (see super-admin module) and that the rest of the app must respect.
-// The company's Admin can read them (so screens can explain a refusal) but never change them.
+// Platform controls: limits the rest of the app must respect. Everyone signed in can read them (so screens can explain a
+// refusal). The files and audit trail limits can be changed by the Super Admin and the Admin; every other company
+// control belongs to the Super Admin alone (see the super-admin module).
 import { AuditLog } from '../audit-logs/audit-log.model.js';
 import { writeAudit } from '../audit-logs/audit.service.js';
 import { Company } from '../companies/company.model.js';
@@ -19,7 +20,18 @@ export async function platformLimits(companyId) {
   };
 }
 
-/** The largest upload allowed for a file kind: the kind's own limit, lowered further when the Super Admin set a cap. */
+/** Changes the files and audit trail limits that were sent; null clears one. */
+export async function updateFileLimits({ req, body }) {
+  const company = await Company.findById(req.companyId);
+  const before = await platformLimits(req.companyId);
+  for (const [key, value] of Object.entries(body)) company.set(`controls.${key}`, value ?? undefined);
+  await company.save();
+  const after = await platformLimits(req.companyId);
+  await writeAudit({ req, action: 'settings.file_limits_update', entityType: 'Company', entityId: company._id, summary: 'Updated the files and audit trail limits', before, after });
+  return after;
+}
+
+/** The largest upload allowed for a file kind: the kind's own limit, lowered further when a cap is set. */
 export async function maxUploadBytes(companyId, builtInBytes) {
   const { maxFileMb } = await platformLimits(companyId);
   return maxFileMb ? Math.min(builtInBytes, maxFileMb * MB) : builtInBytes;
@@ -34,20 +46,20 @@ export async function storageUsedBytes(companyId) {
   return { bytes: media.bytes + attachments.bytes, files: media.files + attachments.files };
 }
 
-/** Refuses an upload that would pass the company's storage quota (when the Super Admin set one). */
+/** Refuses an upload that would pass the company's storage quota (when one is set). */
 export async function assertWithinQuota(companyId, addingBytes) {
   const { storageQuotaMb } = await platformLimits(companyId);
   if (!storageQuotaMb) return;
   const { bytes } = await storageUsedBytes(companyId);
   if (bytes + addingBytes > storageQuotaMb * MB) {
     const { AppError } = await import('../../utils/AppError.js');
-    throw new AppError(`The company's file storage is full (${storageQuotaMb} MB). Ask the Super Admin to raise the limit, or remove files you no longer need.`, { status: 413, code: 'STORAGE_QUOTA' });
+    throw new AppError(`The company's file storage is full (${storageQuotaMb} MB). Ask an administrator to raise the limit, or remove files you no longer need.`, { status: 413, code: 'STORAGE_QUOTA' });
   }
 }
 
 /**
  * Erases audit entries older than each company's retention period. This is the ONLY code path that removes audit
- * entries: it goes around the model's immutability hooks on purpose, runs only for companies whose Super Admin set a
+ * entries: it goes around the model's immutability hooks on purpose, runs only for companies that have a
  * period, and leaves its own audit entry behind saying how many were erased.
  */
 export async function purgeExpiredAudit({ now = new Date() } = {}) {

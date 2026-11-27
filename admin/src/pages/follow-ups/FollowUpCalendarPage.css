@@ -13,7 +13,7 @@
 .crm-cal__head,
 .crm-cal__grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
 .crm-cal__head {
@@ -24,6 +24,8 @@
 }
 
 .crm-cal__cell {
+  min-width: 0;
+  overflow: hidden;
   min-height: 4.5rem;
   padding: 0.5rem;
   text-align: start;
@@ -93,4 +95,123 @@
 .crm-cal__visits {
   background: var(--crm-accent-soft, #e0e7ff);
   color: var(--crm-accent-strong, #3730a3);
+}
+
+/* Follow-up calendar: the month, and beside it the tasks of the chosen day. */
+.crm-cal-body,
+.crm-cal-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-3);
+  min-width: 0;
+}
+
+.crm-cal-side {
+  padding: var(--crm-space-3);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-surface);
+}
+
+.crm-fu-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-fu-day__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-1);
+  padding: var(--crm-space-3);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+}
+
+.crm-fu-day__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--crm-space-2);
+  overflow-wrap: anywhere;
+}
+
+.crm-fu-day .crm-fu-actions {
+  align-self: flex-end;
+  align-items: center;
+}
+
+/* Wide screens: the whole calendar fits the window. The six weeks share the height that is left, and only a long day
+   list scrolls, inside its own box. */
+@media (min-width: 1200px) and (min-height: 600px) {
+  .crm-shell__content:has(.crm-cal-page) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - var(--crm-head-h, var(--crm-header-height, 4rem)));
+    height: calc(100dvh - var(--crm-head-h, var(--crm-header-height, 4rem)));
+    padding-bottom: var(--crm-space-3);
+  }
+
+  .crm-shell__content > .crm-cal-page {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    min-height: 0;
+  }
+
+  .crm-cal-page > * {
+    flex: none;
+  }
+
+  .crm-cal-page > .crm-cal-body {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .crm-cal-body .crm-cal-main,
+  .crm-cal-body .crm-cal {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .crm-cal-body .crm-cal-main {
+    gap: var(--crm-space-2);
+  }
+
+  .crm-cal-body .crm-cal,
+  .crm-cal-body .crm-cal__grid {
+    flex: 1 1 auto;
+  }
+
+  .crm-cal-body .crm-cal__grid {
+    grid-template-rows: repeat(6, minmax(0, 1fr));
+    min-height: 0;
+  }
+
+  /* The date and its counts sit side by side, wrapping only when the cell is tall enough to need it. */
+  .crm-cal-body .crm-cal__cell {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    align-items: center;
+    gap: 0.15rem 0.4rem;
+    min-height: 0;
+    padding: 0.3rem 0.5rem;
+  }
+
+  .crm-cal-body .crm-cal__dow {
+    padding-block: 0.3rem;
+  }
+
+  .crm-cal-body .crm-cal-side {
+    flex-wrap: nowrap;
+    min-height: 0;
+    overflow-y: auto;
+  }
 }

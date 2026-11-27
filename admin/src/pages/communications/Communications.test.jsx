@@ -292,13 +292,13 @@ describe('MessagePanel', () => {
     const onMessage = vi.fn();
     renderPanel({ onMessage });
     await screen.findByText('No messages yet');
-    await userEvent.click(screen.getByRole('button', { name: 'Send WhatsApp' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Write a message');
     expect(communicationsApi.send).not.toHaveBeenCalled();
 
     const box = screen.getByLabelText('Message');
     await userEvent.type(box, 'Can we meet on Saturday?');
-    await userEvent.click(screen.getByRole('button', { name: 'Send WhatsApp' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(communicationsApi.send).toHaveBeenCalledWith('l1', { channel: 'whatsapp', text: 'Can we meet on Saturday?' }));
     expect(onMessage).toHaveBeenCalledWith('WhatsApp message sent.');
     await waitFor(() => expect(box).toHaveValue(''));
@@ -311,10 +311,10 @@ describe('MessagePanel', () => {
     await screen.findByText('No messages yet');
     await userEvent.selectOptions(screen.getByLabelText('Channel'), 'email');
     await userEvent.type(screen.getByLabelText('Message'), 'Please find the brochure.');
-    await userEvent.click(screen.getByRole('button', { name: 'Send Email' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Add a subject');
     await userEvent.type(screen.getByLabelText('Subject'), 'Brochure');
-    await userEvent.click(screen.getByRole('button', { name: 'Send Email' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(communicationsApi.send).toHaveBeenCalledWith('l1', { channel: 'email', text: 'Please find the brochure.', subject: 'Brochure' }));
   });
 
@@ -325,12 +325,12 @@ describe('MessagePanel', () => {
     renderPanel();
     await screen.findByText('No messages yet');
     await userEvent.click(screen.getByLabelText('Use a template'));
-    await userEvent.click(screen.getByRole('button', { name: 'Send WhatsApp' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Choose a template');
     await userEvent.selectOptions(await screen.findByLabelText('Template'), 't1');
     expect(screen.getByText('Hi {{firstName}}')).toBeInTheDocument();
     expect(communicationsApi.templates).toHaveBeenCalledWith({ channel: 'whatsapp', active: true });
-    await userEvent.click(screen.getByRole('button', { name: 'Send WhatsApp' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(communicationsApi.send).toHaveBeenCalledWith('l1', { channel: 'whatsapp', templateId: 't1' }));
   });
 
@@ -340,7 +340,7 @@ describe('MessagePanel', () => {
     renderPanel();
     await screen.findByText('No messages yet');
     await userEvent.type(screen.getByLabelText('Message'), 'Hello');
-    await userEvent.click(screen.getByRole('button', { name: 'Send WhatsApp' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('WhatsApp is not connected');
   });
 
@@ -371,7 +371,7 @@ describe('InboxPage', () => {
     expect(communicationsApi.messages).toHaveBeenCalledWith({ leadId: 'l1', limit: 50 });
     await waitFor(() => expect(communicationsApi.markRead).toHaveBeenCalledWith('l1'));
     expect(await screen.findByRole('link', { name: 'Open full lead' })).toHaveAttribute('href', '/leads/l1');
-    expect(screen.getByRole('button', { name: 'Send WhatsApp' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument();
   });
 
   it('is read-only without communication:send, and shows empty and error states', async () => {

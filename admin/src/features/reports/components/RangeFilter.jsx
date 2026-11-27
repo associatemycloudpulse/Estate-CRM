@@ -1,4 +1,5 @@
 import Form from 'react-bootstrap/Form';
+import { DatePicker } from '@/components/forms/DatePicker';
 import { Button } from '@/components/ui';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -25,21 +26,23 @@ export function RangeFilter({ value, onChange }) {
       <div className="crm-cluster crm-cluster--bottom">
         <Form.Group controlId="range-from">
           <Form.Label className="crm-small crm-mb-1">From</Form.Label>
-          <Form.Control
-            type="date"
+          <DatePicker
+            id="range-from"
+            wrapperClassName="crm-datepicker--fixed"
             value={value.from}
             max={value.to && value.to < today ? value.to : today}
-            onChange={(e) => onChange({ ...value, from: e.target.value })}
+            onChange={(from) => onChange({ ...value, from })}
           />
         </Form.Group>
         <Form.Group controlId="range-to">
           <Form.Label className="crm-small crm-mb-1">To</Form.Label>
-          <Form.Control
-            type="date"
+          <DatePicker
+            id="range-to"
+            wrapperClassName="crm-datepicker--fixed"
             value={value.to}
             min={value.from || undefined}
             max={today}
-            onChange={(e) => onChange({ ...value, to: e.target.value })}
+            onChange={(to) => onChange({ ...value, to })}
           />
         </Form.Group>
         <div className="crm-cluster">

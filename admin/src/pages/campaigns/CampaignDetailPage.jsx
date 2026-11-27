@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ConfirmDialog, DataTable, ErrorState, LoadingSkeleton, PageHeader, Pagination, StatusBadge, Tabs } from '@/components/ui';
+import { Button, ConfirmDialog, DataTable, ErrorState, LoadingSkeleton, PageHeader, Pagination, StatTiles, StatusBadge, Tabs } from '@/components/ui';
 import { ROUTES, campaignEditPath, leadDetailPath } from '@/constants/routePaths';
+import { CampaignLoadError } from '@/features/campaigns/components/CampaignLoadError';
 import { CHANNEL_LABELS, SKIP_LABELS, percent, progressOf } from '@/features/campaigns/campaignFormat';
 import { useCampaign, useCampaignOutcomes, useCampaignReport, useChangeCampaign, useDeleteCampaign } from '@/features/campaigns/hooks/useCampaigns';
 import { useLookups } from '@/features/settings/hooks/useSettings';
@@ -13,13 +14,21 @@ import { formatMoney } from '@/lib/utils/money';
 import { useAuthStore } from '@/store/auth.store';
 import './CampaignsPage.css';
 
-const Stat = ({ label, value, note }) => (
-  <div className="crm-campaign-stat">
-    <span className="crm-small crm-muted">{label}</span>
-    <strong>{value}</strong>
-    {note ? <span className="crm-small crm-muted">{note}</span> : null}
-  </div>
-);
+/** Delivery figures that mean good or bad news get a colour once they are above zero. */
+const TILE_TONES = { Delivered: 'good', Read: 'good', 'Waiting / retrying': 'warn', Failed: 'bad', Bounced: 'bad' };
+
+/** A card with its heading and, optionally, a short fact on the right: every section of this page. */
+function Section({ title, aside, children }) {
+  return (
+    <Card body className="crm-stack crm-cd__section">
+      <div className="crm-cd__head">
+        <h2 className="crm-card-title crm-flush">{title}</h2>
+        {aside ? <span className="crm-cd__aside">{aside}</span> : null}
+      </div>
+      {children}
+    </Card>
+  );
+}
 
 /** Failed, bounced and skipped leads, with the reason for each. */
 function Outcomes({ id }) {
@@ -31,8 +40,9 @@ function Outcomes({ id }) {
       key: 'lead',
       header: 'Lead',
       render: (r) => (
-        <Link to={leadDetailPath(r.leadId)} className="crm-link">
-          {r.leadName} <span className="crm-muted">{r.leadCode}</span>
+        <Link to={leadDetailPath(r.leadId)} className="crm-link crm-cd__lead">
+          <span className="crm-strong">{r.leadName}</span>
+          <span className="crm-small crm-muted">{r.leadCode}</span>
         </Link>
       ),
     },
@@ -86,7 +96,7 @@ export function CampaignDetailPage() {
   const canManage = can(permissions, 'campaign:manage');
 
   if (campaign.isLoading) return <LoadingSkeleton count={4} label="Loading campaign" />;
-  if (campaign.isError) return <ErrorState title={campaign.error?.status === 404 ? 'Campaign not found' : undefined} onRetry={() => campaign.refetch()} />;
+  if (campaign.isError) return <CampaignLoadError error={campaign.error} onRetry={() => campaign.refetch()} />;
   const c = campaign.data.data;
   const r = report.data?.data;
   const p = progressOf(c);
@@ -168,52 +178,57 @@ export function CampaignDetailPage() {
         </div>
       ) : null}
 
-      <Card body className="crm-stack">
-        <h2 className="crm-card-title crm-flush">Progress</h2>
-        <div className="crm-campaign-stats">
-          <Stat label="Will be messaged" value={c.totals.eligible} note={`of ${c.totals.matched} matching leads`} />
-          <Stat label="Left out" value={c.totals.skipped} note="no address or opted out" />
-          <Stat label="Handled so far" value={p.handled} note={`${p.percent}%`} />
-          <Stat label="Still to send" value={p.pending} />
-        </div>
+      <Section title="Progress" aside={`${CHANNEL_LABELS[c.channel]} campaign`}>
+        <StatTiles
+          items={[
+            { label: 'Will be messaged', value: c.totals.eligible, hint: `of ${c.totals.matched} matching leads` },
+            { label: 'Left out', value: c.totals.skipped, hint: 'no address or opted out', tone: c.totals.skipped ? 'warn' : 'accent' },
+            { label: 'Handled so far', value: p.handled, hint: `${p.percent}%`, tone: 'good' },
+            { label: 'Still to send', value: p.pending },
+          ]}
+        />
         {c.totals.eligible ? (
           <div className="crm-campaign-progress">
             <div className="crm-campaign-progress__bar" role="progressbar" aria-label="Campaign progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p.percent}>
               <span style={{ width: `${p.percent}%` }} />
             </div>
-            <span className="crm-small">{p.percent}%</span>
+            <span className="crm-small crm-strong">{p.percent}%</span>
           </div>
         ) : null}
-        <p className="crm-small crm-muted crm-flush">
-          {c.startedAt ? `Started ${formatDate(c.startedAt)}. ` : ''}
-          {c.finishedAt ? `Finished ${formatDate(c.finishedAt)}. ` : ''}
-          Created by {c.createdByName ?? 'unknown'}.
-        </p>
-      </Card>
+        <ul className="crm-cd__facts">
+          {c.startedAt ? <li>Started {formatDate(c.startedAt)}</li> : null}
+          {c.finishedAt ? <li>Finished {formatDate(c.finishedAt)}</li> : null}
+          <li>Created by {c.createdByName ?? 'unknown'}</li>
+        </ul>
+      </Section>
 
-      <Card body className="crm-stack">
-        <h2 className="crm-card-title crm-flush">Delivery report</h2>
+      <Section title="Delivery report">
         {report.isLoading ? <LoadingSkeleton count={2} label="Loading report" /> : null}
         {report.isError ? <ErrorState compact onRetry={() => report.refetch()} /> : null}
         {r ? (
           <>
-            <div className="crm-campaign-stats">
-              <Stat label="Messages created" value={messaged} />
-              {tiles.map(([label, value, note]) => (
-                <Stat key={label} label={label} value={value} note={`${percent(value, messaged)}%${note ? ` · ${note}` : ''}`} />
-              ))}
-            </div>
-            <p className="crm-small crm-muted crm-flush">
+            <StatTiles
+              items={[
+                { label: 'Messages created', value: messaged },
+                ...tiles.map(([label, value, note]) => ({
+                  label,
+                  value,
+                  hint: `${percent(value, messaged)}%${note ? ` · ${note}` : ''}`,
+                  tone: TILE_TONES[label] && value ? TILE_TONES[label] : 'accent',
+                })),
+              ]}
+            />
+            <p className="crm-cd__note">
               “Delivered” and “Read” appear only when the provider reports them. Email sent through SMTP, and WhatsApp messages the customer has not opened, stay at “Accepted”.
             </p>
             {r.failures.length ? (
               <div>
-                <h3 className="crm-inbox__subhead">Most common failure reasons</h3>
-                <ul className="crm-inbox__activity">
+                <h3 className="crm-cd__subhead">Most common failure reasons</h3>
+                <ul className="crm-cd__list">
                   {r.failures.map((f) => (
-                    <li key={`${f.code}-${f.message}`}>
+                    <li key={`${f.code}-${f.message}`} className="crm-cd__row crm-cd__row--bad">
                       <span className="crm-cell-wrap">{f.message ?? f.code}</span>
-                      <span className="crm-small crm-muted">{f.count} message(s)</span>
+                      <span className="crm-cd__count">{f.count} message(s)</span>
                     </li>
                   ))}
                 </ul>
@@ -221,40 +236,45 @@ export function CampaignDetailPage() {
             ) : null}
           </>
         ) : null}
-      </Card>
+      </Section>
 
       {c.totals.matched ? (
-        <Card body className="crm-stack">
-          <h2 className="crm-card-title crm-flush">Failure report</h2>
+        <Section title="Failure report">
           <Outcomes id={c.id} />
-        </Card>
+        </Section>
       ) : null}
 
       {r && r.outcome.messaged > 0 ? (
-        <Card body className="crm-stack">
-          <h2 className="crm-card-title crm-flush">What the messaged leads did next</h2>
-          <p className="crm-small crm-muted crm-flush">Counted from the moment the campaign started, for the {r.outcome.messaged} lead(s) it messaged.</p>
-          <div className="crm-campaign-stats">
-            <Stat label="Replied" value={r.outcome.replied} note={`${percent(r.outcome.replied, r.outcome.messaged)}% of messaged`} />
-            <Stat label="Won" value={r.outcome.won} />
-            {r.outcome.siteVisits ? <Stat label="Site visits" value={r.outcome.siteVisits.leads} note={`${r.outcome.siteVisits.completed} completed`} /> : null}
-            {r.outcome.bookings ? <Stat label="Bookings" value={r.outcome.bookings.leads} note={`worth ${formatMoney(r.outcome.bookings.valueMinor, currency)}`} /> : null}
-            {r.outcome.bookings?.revenueMinor != null ? <Stat label="Revenue received" value={formatMoney(r.outcome.bookings.revenueMinor, currency)} note="payments minus refunds on those bookings" /> : null}
-          </div>
+        <Section title="What the messaged leads did next" aside={`${r.outcome.messaged} lead(s) messaged`}>
+          <p className="crm-cd__note">Counted from the moment the campaign started, for the {r.outcome.messaged} lead(s) it messaged.</p>
+          <StatTiles
+            items={[
+              { label: 'Replied', value: r.outcome.replied, hint: `${percent(r.outcome.replied, r.outcome.messaged)}% of messaged` },
+              { label: 'Won', value: r.outcome.won, tone: 'good' },
+              ...(r.outcome.siteVisits ? [{ label: 'Site visits', value: r.outcome.siteVisits.leads, hint: `${r.outcome.siteVisits.completed} completed` }] : []),
+              ...(r.outcome.bookings ? [{ label: 'Bookings', value: r.outcome.bookings.leads, hint: `worth ${formatMoney(r.outcome.bookings.valueMinor, currency)}`, tone: 'good' }] : []),
+              ...(r.outcome.bookings?.revenueMinor != null
+                ? [{ label: 'Revenue received', value: formatMoney(r.outcome.bookings.revenueMinor, currency), hint: 'payments minus refunds on those bookings', tone: 'good' }]
+                : []),
+            ]}
+          />
           {r.outcome.stages.length ? (
             <div>
-              <h3 className="crm-inbox__subhead">Where they are in the pipeline now</h3>
-              <ul className="crm-inbox__activity">
-                {r.outcome.stages.map((s) => (
-                  <li key={s.stageKey}>
-                    <span>{stageName(s.stageKey)}</span>
-                    <span className="crm-small crm-muted">{s.count} lead(s)</span>
+              <h3 className="crm-cd__subhead">Where they are in the pipeline now</h3>
+              <ul className="crm-cd__list">
+                {r.outcome.stages.map((stage) => (
+                  <li key={stage.stageKey} className="crm-cd__row">
+                    <span>{stageName(stage.stageKey)}</span>
+                    <span className="crm-cd__count">{stage.count} lead(s)</span>
+                    <span className="crm-cd__bar" aria-hidden="true">
+                      <span style={{ width: `${percent(stage.count, r.outcome.messaged)}%` }} />
+                    </span>
                   </li>
                 ))}
               </ul>
             </div>
           ) : null}
-        </Card>
+        </Section>
       ) : null}
 
       {dialog === 'cancel' ? (
@@ -271,6 +291,7 @@ export function CampaignDetailPage() {
       {dialog === 'delete' ? (
         <ConfirmDialog
           title="Delete this draft?"
+          description={`"${c.name}" and the message written in it will be removed permanently. This cannot be undone.`}
           confirmText="Delete"
           danger
           onConfirm={async () => {

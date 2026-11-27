@@ -149,7 +149,7 @@ describe('ReportCenterPage', () => {
     await userEvent.click(await screen.findByRole('tab', { name: 'Marketing' }));
     const sourceTable = (await screen.findByText('Source-wise leads')).closest('.rh-card');
     const website = within(sourceTable).getByText('Website').closest('tr');
-    expect(within(website).getByText(/6,000/)).toBeInTheDocument(); // ad spend 600 000 paise
+    expect(within(website).getByText('₹ 6 K')).toBeInTheDocument(); // ad spend 600 000 paise
     expect(within(website).getByText(/600/)).toBeInTheDocument(); // cost per lead 60 000 paise
     const referral = within(sourceTable).getByText('Referral').closest('tr');
     expect(within(referral).getByText('Not recorded')).toBeInTheDocument(); // never shown as 0

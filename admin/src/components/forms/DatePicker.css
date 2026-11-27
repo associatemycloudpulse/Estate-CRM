@@ -1,0 +1,177 @@
+/* Date box with its calendar button inside the right edge. */
+.crm-datepicker {
+  position: relative;
+}
+
+/* In a filter row, where nothing else gives the box its width. */
+.crm-datepicker--fixed {
+  width: 11rem;
+}
+
+.crm-datepicker > .form-control {
+  padding-right: 2.75rem;
+}
+
+/* The invalid mark would sit under the calendar button. */
+.crm-datepicker > .form-control.is-invalid {
+  background-image: none;
+}
+
+.crm-datepicker__toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.35rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--crm-radius-md);
+  background: transparent;
+  color: var(--crm-text-muted);
+  transform: translateY(-50%);
+}
+
+.crm-datepicker__toggle:hover,
+.crm-datepicker__toggle[aria-expanded='true'] {
+  background: var(--crm-accent-bg);
+  color: var(--crm-accent-text);
+}
+
+/* Above dialogs, since the calendar is added to the page body. */
+.popover.crm-datepicker__popover {
+  z-index: 1080;
+  max-width: calc(100vw - 1rem);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-lg);
+  background: var(--crm-surface);
+  color: var(--crm-text);
+  box-shadow: var(--crm-shadow-lg);
+}
+
+.crm-datepicker__popover > .popover-arrow {
+  display: none;
+}
+
+.crm-datepicker__panel {
+  display: grid;
+  gap: var(--crm-space-2);
+  width: 18.5rem;
+  max-width: 100%;
+  padding: var(--crm-space-3);
+}
+
+.crm-datepicker__head {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-1);
+}
+
+.crm-datepicker__nav {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--crm-border);
+  border-radius: 50%;
+  background: var(--crm-surface);
+  color: var(--crm-text);
+}
+
+.crm-datepicker__nav:hover:not(:disabled) {
+  border-color: var(--crm-accent-solid);
+  color: var(--crm-accent-text);
+}
+
+.crm-datepicker__select {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 2rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-surface);
+  color: var(--crm-text);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.crm-datepicker__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.15rem;
+}
+
+.crm-datepicker__dow {
+  padding: 0.25rem 0;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--crm-text-muted);
+}
+
+.crm-datepicker__day {
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--crm-radius-md);
+  background: transparent;
+  color: var(--crm-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.crm-datepicker__day:hover:not(:disabled) {
+  background: var(--crm-accent-bg);
+  color: var(--crm-accent-text);
+}
+
+.crm-datepicker__day.is-outside {
+  color: var(--crm-text-muted);
+}
+
+.crm-datepicker__day.is-today {
+  border-color: var(--crm-accent-solid);
+}
+
+.crm-datepicker__day.is-selected,
+.crm-datepicker__day.is-selected:hover {
+  background: var(--crm-accent-solid);
+  color: var(--crm-accent-on-solid);
+}
+
+.crm-datepicker__day:disabled,
+.crm-datepicker__nav:disabled,
+.crm-datepicker__today:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.crm-datepicker__day:focus-visible,
+.crm-datepicker__nav:focus-visible,
+.crm-datepicker__select:focus-visible,
+.crm-datepicker__today:focus-visible,
+.crm-datepicker__toggle:focus-visible {
+  outline: 2px solid var(--crm-accent-solid);
+  outline-offset: 1px;
+}
+
+.crm-datepicker__foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--crm-space-2);
+  border-top: 1px solid var(--crm-border);
+}
+
+.crm-datepicker__today {
+  padding: 0.25rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--crm-accent-bg);
+  color: var(--crm-accent-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}

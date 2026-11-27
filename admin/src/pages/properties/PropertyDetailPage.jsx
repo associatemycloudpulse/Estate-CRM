@@ -3,7 +3,7 @@ import Card from 'react-bootstrap/Card';
 import Table from 'react-bootstrap/Table';
 import { Link, useParams } from 'react-router-dom';
 import { Button, ErrorState, LoadingSkeleton, Modal, NoticeBanner, PageHeader, StackedWhen, StatusBadge } from '@/components/ui';
-import { ROUTES, bookingDetailPath, projectDetailPath } from '@/constants/routePaths';
+import { bookingDetailPath, projectDetailPath } from '@/constants/routePaths';
 import { BookingFormModal } from '@/features/bookings/components/BookingFormModal';
 import { useCreateBooking } from '@/features/bookings/hooks/useBookings';
 import { useProjectOptions } from '@/features/projects/hooks/useProjects';
@@ -67,11 +67,6 @@ export function PropertyDetailPage() {
         title={notFound ? 'Property not found' : undefined}
         description={notFound ? 'This property does not exist or belongs to another company.' : undefined}
         onRetry={notFound ? undefined : () => property.refetch()}
-        action={
-          <Button as={Link} to={ROUTES.properties}>
-            Back to inventory
-          </Button>
-        }
       />
     );
   }
@@ -107,9 +102,6 @@ export function PropertyDetailPage() {
         }
         actions={
           <>
-            <Button as={Link} to={ROUTES.properties}>
-              Back
-            </Button>
             {canBook && p.status === 'available' && !p.archivedAt ? (
               <Button variant="primary" onClick={() => setDialog('book')}>
                 Reserve for a lead
@@ -142,9 +134,10 @@ export function PropertyDetailPage() {
         </div>
       ) : null}
 
+      {/* The two short boxes share the first row; photos and the histories each take the page's full width. */}
       <div className="crm-grid crm-grid--lg">
-        <div className="crm-col-lg-8 crm-stack crm-stack--lg">
-          <Card body>
+        <div className="crm-col-lg-8">
+          <Card body className="h-100">
             <h2 className="crm-card-title crm-card-title--spaced">Details</h2>
             <PropertyInfoList property={p} currency={currency} variant="full" showTitle={false} />
             {p.projectId ? (
@@ -153,12 +146,33 @@ export function PropertyDetailPage() {
               </div>
             ) : null}
           </Card>
-
+        </div>
+        <div className="crm-col-lg-4">
+          <Card body className="h-100">
+            <h2 className="crm-card-title crm-card-title--spaced">Availability</h2>
+            <div className="crm-propinfo crm-propinfo--full">
+              <dl className="crm-propinfo__rows">
+                <div className="crm-propinfo__row">
+                  <dt>Status since</dt>
+                  <dd>
+                    <StackedWhen value={p.statusChangedAt} />
+                  </dd>
+                </div>
+                <div className="crm-propinfo__row">
+                  <dt>Website</dt>
+                  <dd>{p.isPublished ? 'Published' : 'Not published'}</dd>
+                </div>
+              </dl>
+            </div>
+          </Card>
+        </div>
+        <div className="crm-col-12">
           <Card body>
             <h2 className="crm-card-title crm-card-title--spaced">Photos</h2>
             <PhotoGallery kind="properties" ownerId={p.id} canManage={canManage} readOnly={Boolean(p.archivedAt)} />
           </Card>
-
+        </div>
+        <div className="crm-col-12">
           <Card body>
             <h2 className="crm-card-title crm-card-title--spaced">Price history</h2>
             {priceHistory.isLoading ? (
@@ -196,25 +210,7 @@ export function PropertyDetailPage() {
             )}
           </Card>
         </div>
-        <div className="crm-col-lg-4 crm-stack crm-stack--lg">
-          <Card body>
-            <h2 className="crm-card-title crm-card-title--spaced">Availability</h2>
-            <div className="crm-propinfo crm-propinfo--full">
-              <dl className="crm-propinfo__rows">
-                <div className="crm-propinfo__row">
-                  <dt>Status since</dt>
-                  <dd>
-                    <StackedWhen value={p.statusChangedAt} />
-                  </dd>
-                </div>
-                <div className="crm-propinfo__row">
-                  <dt>Website</dt>
-                  <dd>{p.isPublished ? 'Published' : 'Not published'}</dd>
-                </div>
-              </dl>
-            </div>
-          </Card>
-
+        <div className="crm-col-12">
           <Card body>
             <h2 className="crm-card-title crm-card-title--spaced">Availability history</h2>
             {statusHistory.isLoading ? (

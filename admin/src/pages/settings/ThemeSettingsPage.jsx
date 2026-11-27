@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
-import { Check2, CheckCircle, ExclamationTriangle, Moon, Sun } from 'react-bootstrap-icons';
-import { Button, FormField, PageHeader } from '@/components/ui';
+import { Check2, Moon, Sun } from 'react-bootstrap-icons';
+import { Button, ColourPicker, FormField, PageHeader } from '@/components/ui';
 import { useUiStore } from '@/store/ui.store';
 import {
   CUSTOM_PALETTE_ID,
@@ -12,7 +12,6 @@ import {
   modeOfThemeId,
   normalizeHex,
   paletteOfThemeId,
-  readability,
   resolveCustomColors,
 } from '@/theme/customTheme';
 import { PALETTES, themeIdFor, themes } from '@/theme/tokens';
@@ -66,14 +65,7 @@ function ColourField({ label, value, onChange, disabled = false }) {
     <FormField label={label} error={valid ? undefined : 'Enter a colour like #7c3aed'} className="crm-form-field--flush">
       {(aria) => (
         <div className="crm-colour-field">
-          <input
-            type="color"
-            aria-label={`${label} picker`}
-            className="crm-colour-field__swatch"
-            value={normalizeHex(value) ?? '#000000'}
-            disabled={disabled}
-            onChange={(e) => onChange(e.target.value)}
-          />
+          <ColourPicker label={`${label} picker`} value={value} disabled={disabled} onChange={onChange} />
           <Form.Control
             {...aria}
             value={text}
@@ -95,28 +87,6 @@ function ColourField({ label, value, onChange, disabled = false }) {
   );
 }
 
-function Readability({ title, theme }) {
-  const rows = readability(theme);
-  const allOk = rows.every((r) => r.ok);
-  return (
-    <div className="crm-readability" aria-label={`${title} readability`}>
-      <div className="crm-readability__head">
-        {allOk ? <CheckCircle aria-hidden className="crm-success" /> : <ExclamationTriangle aria-hidden className="crm-warning" />}
-        <strong>{title}</strong>
-        <span className="visually-hidden">{allOk ? 'Everything readable' : 'Some pairs are tight'}</span>
-      </div>
-      <ul className="crm-readability__list">
-        {rows.map((r) => (
-          <li key={r.label}>
-            <span>{r.label}</span>
-            <span className={r.ok ? 'crm-num' : 'crm-num crm-danger'}>{r.ratio}:1</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 /**
  * Settings > Theme. People pick a palette (or make their own from one or two colours) and light / dark, see a preview, and
  * nothing changes in the app until they press Apply. Custom colours get a full light and dark theme built automatically:
@@ -133,7 +103,6 @@ export function ThemeSettingsPage() {
   const savedColors = { accent: saved?.accent ?? DEFAULT_CUSTOM_COLORS.accent, secondary: saved?.secondary ?? null };
 
   const [draft, setDraft] = useState({ palette: appliedPalette, mode: appliedMode, ...savedColors });
-  const [justApplied, setJustApplied] = useState(false);
 
   const colours = { accent: draft.accent, secondary: draft.secondary };
   const resolved = resolveCustomColors(colours);
@@ -141,7 +110,6 @@ export function ThemeSettingsPage() {
   const changed = draft.palette !== appliedPalette || draft.mode !== appliedMode || customChanged;
   const pick = (next) => {
     setDraft((d) => ({ ...d, ...next }));
-    setJustApplied(false);
   };
 
   const previewOf = (paletteId, mode) => (paletteId === CUSTOM_PALETTE_ID ? buildCustomTheme(colours, mode) : themes[themeIdFor(paletteId, mode)]);
@@ -150,7 +118,6 @@ export function ThemeSettingsPage() {
   function apply() {
     if (draft.palette === CUSTOM_PALETTE_ID) setCustomColors(colours);
     setThemeId(themeIdFor(draft.palette, draft.mode));
-    setJustApplied(true);
   }
 
   function reset() {
@@ -217,19 +184,6 @@ export function ThemeSettingsPage() {
               <p className="crm-small crm-muted crm-flush">Used in charts and secondary highlights.</p>
             </div>
           </div>
-
-          <div className="crm-custom-preview">
-            {MODES.map(([mode, label]) => {
-              const built = buildCustomTheme(colours, mode);
-              return (
-                <div key={mode}>
-                  <div className="crm-small crm-muted crm-mb-2">{label} mode</div>
-                  <Preview theme={built} />
-                  <Readability title={`${label} mode`} theme={built} />
-                </div>
-              );
-            })}
-          </div>
         </Card>
       ) : null}
 
@@ -252,19 +206,14 @@ export function ThemeSettingsPage() {
       </Card>
 
       <div className="crm-form-actions crm-theme-actions">
-        {justApplied && !changed ? (
-          <span className="crm-small crm-muted" role="status">
-            Theme applied.
-          </span>
-        ) : null}
-        <Button size="lg" onClick={reset} disabled={!changed}>
-          Reset
+        <Button variant="primary" size="lg" onClick={apply} disabled={!changed} icon={<Check2 aria-hidden />}>
+          Apply
         </Button>
         <Button size="lg" onClick={reset} disabled={!changed}>
           Cancel
         </Button>
-        <Button variant="primary" size="lg" onClick={apply} disabled={!changed} icon={<Check2 aria-hidden />}>
-          Apply
+        <Button size="lg" onClick={reset} disabled={!changed}>
+          Reset
         </Button>
       </div>
     </div>

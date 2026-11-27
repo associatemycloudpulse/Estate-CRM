@@ -146,7 +146,8 @@ describe('follow-up list pages', () => {
   it('reschedules with a reason, refuses the same time, and shows server errors inside the dialog', async () => {
     followUpsApi.reschedule.mockRejectedValueOnce(new ApiError('Too busy that day', { status: 422 })).mockResolvedValue({ data: fu() });
     list('all');
-    await userEvent.click(await screen.findByRole('button', { name: 'Reschedule' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for Call Anita Rao' }));
+    await userEvent.click(await screen.findByText('Reschedule', { selector: '.dropdown-item' }));
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Reschedule' }));
     expect(await within(dialog).findByText('Choose a different date or time')).toBeInTheDocument();

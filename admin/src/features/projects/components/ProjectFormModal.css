@@ -1,0 +1,29 @@
+/* Add / edit project: the fields are grouped into titled boxes. */
+.crm-pform__section {
+  padding: var(--crm-space-4);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+}
+
+.crm-pform__section + .crm-pform__section {
+  margin-top: var(--crm-space-4);
+}
+
+.crm-pform__title {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-2);
+  margin: 0 0 var(--crm-space-3);
+  font-family: var(--crm-font-display);
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+.crm-pform__title svg {
+  flex: none;
+  color: var(--crm-accent-text);
+}
+
+.crm-pform__publish {
+  margin: 0;
+}

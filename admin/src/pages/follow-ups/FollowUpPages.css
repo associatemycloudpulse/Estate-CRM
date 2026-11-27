@@ -28,17 +28,14 @@
   color: var(--crm-accent-on-solid);
 }
 
-/* List page top row: tab pills on the left, New task on the right; pill-shaped filters below. */
-.crm-fu-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--crm-space-3); }
-.crm-fu-top .crm-fu-nav { flex: 1 1 auto; }
-.crm-fu-top__new { border-radius: 999px; padding-inline: 1.4rem; font-weight: 700; }
-.crm-fu-nav__link { padding: 0.5rem 1.05rem; font-weight: 600; box-shadow: 0 1px 2px rgb(16 24 40 / 0.04); }
 .crm-fu-nav__link.active .crm-fu-nav__count { background: rgb(255 255 255 / 0.25); color: inherit; }
 .crm-fu-nav__count.is-danger { background: #fee4e2; color: #d92d20; }
-.crm-fu-filters .form-control, .crm-fu-filters .form-select { border-radius: 999px; padding-inline: 1rem; }
+/* Filters share the row evenly and wrap on narrow screens. */
+.crm-fu-filters > .crm-fit { flex: 1 1 11rem; max-width: 18rem; }
+.crm-fu-filters > .crm-search { flex: 1 1 16rem; }
 /* Keep room on the right for the dropdown arrow so it never sits on top of the label. */
 .crm-fu-filters .form-select { padding-inline-end: 2.75rem; }
-.crm-fu-filters .form-control[type='search'] { min-width: 16rem; }
+@media (max-width: 575.98px) { .crm-fu-filters > .crm-fit { max-width: none; } }
 
 .crm-fu-nav__count {
   min-width: 1.4rem;

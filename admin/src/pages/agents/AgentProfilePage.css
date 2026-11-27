@@ -1,0 +1,67 @@
+/* Agent profile: a details list beside the number tiles, then the assignment history across the full width. */
+
+/* Details: label on the left, value beside it, one quiet divider between rows. */
+.crm-ap__details {
+  margin: 0;
+}
+
+.crm-ap__detail {
+  display: grid;
+  grid-template-columns: minmax(7rem, 38%) minmax(0, 1fr);
+  gap: var(--crm-space-3);
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-ap__detail:first-child {
+  padding-top: 0;
+}
+
+.crm-ap__detail:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.crm-ap__detail dt {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-text-muted);
+}
+
+.crm-ap__detail dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Side by side, both columns end on the same line: each one's last card takes up the difference. */
+.crm-ap__col > .card:last-child {
+  flex: 1 0 auto;
+}
+
+/* History: dates and short values stay on one line; the reason takes the room that is left. */
+@media (min-width: 576px) {
+  .crm-ap__history th {
+    white-space: nowrap;
+  }
+
+  .crm-ap__history th,
+  .crm-ap__history td {
+    padding: 0.7rem 0.9rem;
+  }
+
+  .crm-ap__history td:nth-child(1),
+  .crm-ap__history td:nth-child(4),
+  .crm-ap__history td:nth-child(5) {
+    white-space: nowrap;
+  }
+
+  .crm-ap__history th:last-child {
+    width: 28%;
+  }
+
+  .crm-ap__history td:last-child {
+    min-width: 12rem;
+    overflow-wrap: anywhere;
+  }
+}

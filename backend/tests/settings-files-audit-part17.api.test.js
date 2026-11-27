@@ -86,6 +86,24 @@ describe('Super Admin platform controls', () => {
     }
   });
 
+  it('the Admin can change the files and audit trail limits, and nothing else', async () => {
+    const set = { maxFileMb: 2, storageQuotaMb: 60, auditRetentionDays: 200, deletedFileRetentionDays: 14 };
+    const ok = await api('patch', '/platform/limits', tokenA).send(set);
+    expect(ok.status).toBe(200);
+    expect(ok.body.data).toEqual(set);
+    const cleared = await api('patch', '/platform/limits', tokenA).send({ auditRetentionDays: null });
+    expect(cleared.body.data).toEqual({ ...set, auditRetentionDays: null });
+    for (const bad of [{ maxFileMb: 99 }, { auditRetentionDays: 10 }, { storageQuotaMb: 1 }, { maxUsers: 5 }, {}]) {
+      expect((await api('patch', '/platform/limits', tokenA).send(bad)).status).toBe(422);
+    }
+    expect(await AuditLog.countDocuments({ companyId: a.company._id, action: 'settings.file_limits_update' })).toBe(2);
+    // another role is refused, even with settings:manage
+    const editor = await createLimitedUser(a.company, ['settings:view', 'settings:manage'], 'p17editor', { dataScope: 'company' });
+    expect((await api('patch', '/platform/limits', await loginAs(app, editor)).send({ maxFileMb: 3 })).status).toBe(403);
+    expect((await api('patch', '/platform/limits', tManager).send({ maxFileMb: 3 })).status).toBe(403);
+    expect((await api('patch', '/platform/limits', superToken).send({ maxFileMb: 1, storageQuotaMb: 50, auditRetentionDays: 120, deletedFileRetentionDays: 7 })).status).toBe(200);
+  });
+
   it('a file cap lowers the upload limit, and a full quota refuses uploads', async () => {
     const big = Buffer.concat([PNG(), Buffer.alloc(1.5 * 1024 * 1024, 2)]);
     const tooBig = await upload(tokenA, '/projects/' + projectId + '/photos', big, 'big.png');

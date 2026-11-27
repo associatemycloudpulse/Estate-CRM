@@ -12,13 +12,13 @@ import {
   PageHeader,
   Pagination,
   StackedWhen,
+  StatTiles,
   StatusBadge,
 } from '@/components/ui';
-import { ROUTES, leadDetailPath, teamDetailPath } from '@/constants/routePaths';
+import { leadDetailPath, teamDetailPath } from '@/constants/routePaths';
 import { KIND_LABELS, blockedLabel } from '@/features/agents/agentFormat';
 import { AvailabilityModal } from '@/features/agents/components/AvailabilityModal';
 import { DeactivateAgentModal } from '@/features/agents/components/DeactivateAgentModal';
-import '@/features/properties/components/PropertyInfoList.css';
 import { WorkloadBar } from '@/features/agents/components/WorkloadBar';
 import { useAgent, useAgentAssignments, useSetAvailability } from '@/features/agents/hooks/useAgents';
 import { useProjects } from '@/features/projects/hooks/useProjects';
@@ -29,12 +29,14 @@ import { useSetUserStatus, useUpdateUser } from '@/features/users/hooks/useUsers
 import { useNotice } from '@/hooks/useNotice';
 import { can, canAny } from '@/lib/permissions/can';
 import { useAuthStore } from '@/store/auth.store';
+import './AgentProfilePage.css';
 
-function Stat({ label, value, tone }) {
+/** One line of the profile details. */
+function Detail({ label, children }) {
   return (
-    <div className="crm-propinfo__row">
+    <div className="crm-ap__detail">
       <dt>{label}</dt>
-      <dd className={tone || undefined}>{value}</dd>
+      <dd>{children}</dd>
     </div>
   );
 }
@@ -71,11 +73,6 @@ export function AgentProfilePage() {
         title={notFound ? 'Agent not found' : undefined}
         description={notFound ? 'This agent does not exist or you do not have access to them.' : undefined}
         onRetry={notFound ? undefined : () => agent.refetch()}
-        action={
-          <Button as={Link} to={ROUTES.agents}>
-            Back to agents
-          </Button>
-        }
       />
     );
   }
@@ -109,9 +106,6 @@ export function AgentProfilePage() {
         }
         actions={
           <>
-            <Button as={Link} to={ROUTES.agents}>
-              Back
-            </Button>
             {canAvailability && active ? <Button onClick={() => setDialog('availability')}>Availability</Button> : null}
             {canManage ? <Button onClick={() => setDialog('edit')}>Edit</Button> : null}
             {canManage ? (
@@ -124,66 +118,38 @@ export function AgentProfilePage() {
       />
 
       <div className="crm-grid crm-grid--lg">
-        <div className="crm-col-lg-4 crm-stack crm-stack--lg">
+        <div className="crm-col-lg-4 crm-stack crm-stack--lg crm-ap__col">
           <Card body>
             <h2 className="crm-card-title crm-card-title--spaced">Profile</h2>
-            <div className="crm-propinfo crm-propinfo--full">
-            <dl className="crm-propinfo__rows">
-              <div className="crm-propinfo__row">
-                <dt>Mobile</dt>
-                <dd>{a.phone ?? '—'}</dd>
-              </div>
-              <div className="crm-propinfo__row">
-                <dt>Role</dt>
-                <dd>{a.roleName ?? '—'}</dd>
-              </div>
-              <div className="crm-propinfo__row">
-                <dt>Team</dt>
-                <dd>
-                  {a.teamId && can(permissions, 'team:view') ? <Link to={teamDetailPath(a.teamId)}>{a.teamName}</Link> : (a.teamName ?? '—')}
-                  {a.teamLeaderName ? <span className="crm-muted"> · Leader: {a.teamLeaderName}</span> : null}
-                </dd>
-              </div>
-              <div className="crm-propinfo__row">
-                <dt>Branch</dt>
-                <dd>{a.branch ?? '—'}</dd>
-              </div>
-              <div className="crm-propinfo__row">
-                <dt>Territory</dt>
-                <dd>{a.territories.length ? a.territories.join(', ') : 'Everywhere'}</dd>
-              </div>
-              <div className="crm-propinfo__row">
-                <dt>Assigned projects</dt>
-                <dd>{projectNames.length ? projectNames.join(', ') : a.projectIds.length ? `${a.projectIds.length} project(s)` : 'All projects'}</dd>
-              </div>
-              <div className="crm-propinfo__row">
-                <dt>Skills</dt>
-                <dd>{list(a.skills)}</dd>
-              </div>
-              <div className="crm-propinfo__row">
-                <dt>Languages</dt>
-                <dd>{list(a.languages)}</dd>
-              </div>
-              <div className="crm-propinfo__row">
-                <dt>Last sign-in</dt>
-                <dd>{a.lastLoginAt ? <StackedWhen value={a.lastLoginAt} /> : 'Never'}</dd>
-              </div>
+            <dl className="crm-ap__details">
+              <Detail label="Mobile">{a.phone ?? '—'}</Detail>
+              <Detail label="Role">{a.roleName ?? '—'}</Detail>
+              <Detail label="Team">
+                {a.teamId && can(permissions, 'team:view') ? <Link to={teamDetailPath(a.teamId)}>{a.teamName}</Link> : (a.teamName ?? '—')}
+                {a.teamLeaderName ? <div className="crm-small crm-muted">Leader: {a.teamLeaderName}</div> : null}
+              </Detail>
+              <Detail label="Branch">{a.branch ?? '—'}</Detail>
+              <Detail label="Territory">{a.territories.length ? a.territories.join(', ') : 'Everywhere'}</Detail>
+              <Detail label="Assigned projects">{projectNames.length ? projectNames.join(', ') : a.projectIds.length ? `${a.projectIds.length} project(s)` : 'All projects'}</Detail>
+              <Detail label="Skills">{list(a.skills)}</Detail>
+              <Detail label="Languages">{list(a.languages)}</Detail>
+              <Detail label="Last sign-in">{a.lastLoginAt ? <StackedWhen value={a.lastLoginAt} /> : 'Never'}</Detail>
             </dl>
-            </div>
           </Card>
         </div>
 
-        <div className="crm-col-lg-8 crm-stack crm-stack--lg">
+        <div className="crm-col-lg-8 crm-stack crm-stack--lg crm-ap__col">
           <Card body>
             <h2 className="crm-card-title crm-card-title--spaced">Workload</h2>
-            <div className="crm-propinfo crm-propinfo--full">
-            <dl className="crm-propinfo__rows" aria-label="Workload">
-              <Stat label="Open leads" value={w.openLeads} />
-              <Stat label="Capacity" value={w.capacity ?? 'No limit'} />
-              <Stat label="Hot leads" value={w.hotLeads} />
-              <Stat label="Overdue follow-ups" value={w.overdueFollowUps} tone={w.overdueFollowUps ? 'crm-danger' : ''} />
-            </dl>
-            </div>
+            <StatTiles
+              label="Workload"
+              items={[
+                { label: 'Open leads', value: w.openLeads },
+                { label: 'Capacity', value: w.capacity ?? 'No limit' },
+                { label: 'Hot leads', value: w.hotLeads },
+                { label: 'Overdue follow-ups', value: w.overdueFollowUps, tone: w.overdueFollowUps ? 'bad' : 'accent' },
+              ]}
+            />
             <div className="crm-mt-3">
               <WorkloadBar workload={w} />
             </div>
@@ -198,19 +164,22 @@ export function AgentProfilePage() {
                 <option value={90}>Last 90 days</option>
               </Form.Select>
             </div>
-            <div className="crm-propinfo crm-propinfo--full">
-            <dl className="crm-propinfo__rows" aria-label="Performance summary">
-              <Stat label="Leads received" value={p.assigned} />
-              <Stat label="Contacted" value={`${p.contacted} / ${p.leads}`} />
-              <Stat label="Won" value={p.won} />
-              <Stat label="Lost" value={p.lost} />
-              <Stat label="Conversion" value={`${p.conversionRate}%`} />
-              <Stat label="Avg first response" value={minutes(p.avgFirstResponseMinutes)} />
-              <Stat label="Follow-ups completed" value={p.followUpsCompleted} />
-            </dl>
-            </div>
+            <StatTiles
+              label="Performance summary"
+              items={[
+                { label: 'Leads received', value: p.assigned },
+                { label: 'Contacted', value: `${p.contacted} / ${p.leads}` },
+                { label: 'Won', value: p.won, tone: 'good' },
+                { label: 'Lost', value: p.lost, tone: p.lost ? 'bad' : 'accent' },
+                { label: 'Conversion', value: `${p.conversionRate}%` },
+                { label: 'Avg first response', value: minutes(p.avgFirstResponseMinutes) },
+                { label: 'Follow-ups completed', value: p.followUpsCompleted },
+              ]}
+            />
           </Card>
+        </div>
 
+        <div className="crm-col-12">
           <Card body>
             <h2 className="crm-card-title crm-card-title--spaced">Assignment history</h2>
             {history.isLoading ? (
@@ -222,7 +191,7 @@ export function AgentProfilePage() {
             ) : (
               <>
                 <div className="table-responsive">
-                  <Table size="sm" className="crm-table" aria-label="Assignment history">
+                  <Table size="sm" className="crm-table crm-ap__history" aria-label="Assignment history">
                     <thead>
                       <tr>
                         <th scope="col">When</th>

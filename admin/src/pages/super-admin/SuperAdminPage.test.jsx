@@ -32,6 +32,7 @@ const admin = (over = {}) => ({
   roleKey: 'company_admin',
   lastLoginAt: null,
   restrictions: none,
+  effective: { allowed: 60, total: 60, dataScope: 'company' },
   ...over,
 });
 const company = (over = {}) => ({
@@ -66,7 +67,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   superAdminApi.overview.mockResolvedValue({ data: overview() });
   superAdminApi.modules.mockResolvedValue({ data: modules });
-  superAdminApi.admins.mockResolvedValue({ data: [admin(), admin({ id: 'a2', name: 'Ravi Restricted', email: 'ravi@test.local', roleName: 'Sales Manager', restrictions: { ...none, active: true, readOnly: true, deniedPermissions: ['lead:delete'], reason: 'Under review' } })] });
+  superAdminApi.admins.mockResolvedValue({ data: [admin(), admin({ id: 'a2', name: 'Ravi Restricted', email: 'ravi@test.local', roleName: 'Sales Manager', roleKey: 'sales_manager', restrictions: { ...none, active: true, readOnly: true, deniedPermissions: ['lead:delete'], reason: 'Under review' } })] });
   superAdminApi.company.mockResolvedValue({ data: company() });
 });
 
@@ -114,12 +115,18 @@ describe('overview', () => {
 });
 
 async function openAdmins() {
-  await userEvent.click(await screen.findByRole('tab', { name: 'Admin accounts' }));
-  return screen.findByRole('table', { name: 'Admin accounts' });
+  await userEvent.click(await screen.findByRole('tab', { name: 'Accounts' }));
+  return screen.findByRole('table', { name: 'Accounts' });
 }
 
-describe('admin accounts', () => {
-  it('lists Admins with how limited each one is', async () => {
+/** Everything except restricting lives in the row's ⋯ menu: open it, then pick the item. */
+async function rowAction(row, name) {
+  await userEvent.click(within(row).getByRole('button', { name: /more actions for/i }));
+  await userEvent.click(await screen.findByRole('button', { name }));
+}
+
+describe('accounts', () => {
+  it('lists accounts with how limited each one is', async () => {
     renderPage();
     const table = await openAdmins();
     expect(within(table).getByText('Anil Admin')).toBeInTheDocument();
@@ -128,9 +135,36 @@ describe('admin accounts', () => {
     expect(within(table).getByText('Under review')).toBeInTheDocument();
     const rows = within(table).getAllByRole('row');
     expect(within(rows[1]).getByRole('button', { name: 'Restrict' })).toBeInTheDocument();
-    expect(within(rows[1]).queryByRole('button', { name: 'Lift restrictions' })).not.toBeInTheDocument();
     expect(within(rows[2]).getByRole('button', { name: 'Edit restrictions' })).toBeInTheDocument();
-    expect(within(rows[2]).getByRole('button', { name: 'Lift restrictions' })).toBeInTheDocument();
+    await userEvent.click(within(rows[1]).getByRole('button', { name: /more actions for/i }));
+    expect(await screen.findByRole('button', { name: 'Reset password' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Lift restrictions' })).not.toBeInTheDocument();
+  });
+
+  it('shows limited access for a role that allows less than everything', async () => {
+    const sam = admin({ id: 'a4', name: 'Sam Agent', roleName: 'Sales Agent', roleKey: 'sales_agent', effective: { allowed: 16, total: 60, dataScope: 'own' } });
+    superAdminApi.admins.mockResolvedValue({ data: [admin(), sam] });
+    renderPage();
+    const table = await openAdmins();
+    const row = within(table).getByText('Sam Agent').closest('tr');
+    expect(within(row).getByText('Limited access')).toBeInTheDocument();
+    expect(within(row).getByText('16 of 60 permissions')).toBeInTheDocument();
+    expect(within(row).getByText('Own records')).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Filter by access'), 'limited');
+    expect(screen.queryByText('Anil Admin')).not.toBeInTheDocument();
+  });
+
+  it('filters by search, role and access', async () => {
+    renderPage();
+    await openAdmins();
+    await userEvent.selectOptions(screen.getByLabelText('Filter by role'), 'sales_manager');
+    expect(screen.queryByText('Anil Admin')).not.toBeInTheDocument();
+    expect(screen.getByText('Ravi Restricted')).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Filter by access'), 'full');
+    expect(screen.getByText('No accounts match your filters')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await userEvent.type(screen.getByLabelText('Search accounts'), 'anil@');
+    expect(screen.getByText('Showing 1 of 2 accounts')).toBeInTheDocument();
   });
 
   it('restricts an Admin by unticking permissions, with a reason', async () => {
@@ -196,7 +230,7 @@ describe('admin accounts', () => {
     superAdminApi.lift.mockResolvedValue({ data: admin() });
     renderPage();
     const table = await openAdmins();
-    await userEvent.click(within(within(table).getAllByRole('row')[2]).getByRole('button', { name: 'Lift restrictions' }));
+    await rowAction(within(table).getAllByRole('row')[2], 'Lift restrictions');
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Lift restrictions' }));
     await waitFor(() => expect(superAdminApi.lift).toHaveBeenCalledWith('a2'));
@@ -212,30 +246,30 @@ describe('admin accounts', () => {
     const table = await openAdmins();
     const first = within(table).getAllByRole('row')[1];
 
-    await userEvent.click(within(first).getByRole('button', { name: 'Suspend' }));
+    await rowAction(first, 'Suspend');
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Suspend' }));
     await waitFor(() => expect(usersApi.setStatus).toHaveBeenCalledWith('a1', 'inactive'));
 
-    await userEvent.click(within(first).getByRole('button', { name: 'Sign out everywhere' }));
+    await rowAction(first, 'Sign out everywhere');
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(usersApi.revokeAllSessions).toHaveBeenCalledWith('a1'));
 
-    await userEvent.click(within(first).getByRole('button', { name: 'Reset password' }));
+    await rowAction(first, 'Reset password');
     const reset = await screen.findByRole('dialog');
     await userEvent.type(within(reset).getByLabelText(/password/i), 'NewPass123');
     await userEvent.click(within(reset).getByRole('button', { name: /reset/i }));
     await waitFor(() => expect(usersApi.resetPassword).toHaveBeenCalledWith('a1', 'NewPass123'));
 
-    await userEvent.click(within(within(table).getAllByRole('row')[2]).getByRole('button', { name: 'Activate' }));
+    await rowAction(within(table).getAllByRole('row')[2], 'Activate');
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Activate' }));
     await waitFor(() => expect(usersApi.setStatus).toHaveBeenCalledWith('a3', 'active'));
   });
 
-  it('shows an empty state when there are no Admin accounts', async () => {
+  it('shows an empty state when there are no accounts', async () => {
     superAdminApi.admins.mockResolvedValue({ data: [] });
     renderPage();
-    await userEvent.click(await screen.findByRole('tab', { name: 'Admin accounts' }));
-    expect(await screen.findByText('No Admin accounts')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Accounts' }));
+    expect(await screen.findByText('No accounts')).toBeInTheDocument();
   });
 });
 

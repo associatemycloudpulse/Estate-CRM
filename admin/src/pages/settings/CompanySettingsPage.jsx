@@ -138,7 +138,7 @@ export function CompanySettingsPage() {
   ];
 
   return (
-    <div className="crm-stack crm-stack--lg">
+    <div className="crm-stack crm-stack--lg crm-fixed-head">
       <PageHeader
         title="Company settings"
         subtitle={canManage ? 'Pipeline, lead sources, assignment and regional settings.' : 'View-only. Ask an administrator to change these.'}

@@ -80,3 +80,46 @@
     flex: 1 1 100%;
   }
 }
+
+/* One toolbar: period, filters and the live status share a row, and wrap only when the screen is too narrow. */
+.card.crm-dash-filters > .card-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-space-3);
+  padding: var(--crm-space-3) var(--crm-space-4);
+}
+
+.crm-dash-filters__row {
+  display: contents;
+}
+
+.crm-dash-filters__period {
+  order: 1;
+}
+
+.crm-dash-filters__selects {
+  order: 2;
+}
+
+.crm-dash-filters__live {
+  order: 3;
+  margin-left: auto;
+}
+
+/* The same height for the period tabs and the dropdowns. */
+.crm-dash-filters .crm-segmented,
+.crm-dash-filters .form-select,
+.crm-dash-filters .form-control {
+  min-height: 2.25rem;
+}
+
+@media (max-width: 575.98px) {
+  .crm-dash-filters__selects {
+    flex: 1 1 100%;
+  }
+
+  .crm-dash-filters__live {
+    margin-left: 0;
+  }
+}

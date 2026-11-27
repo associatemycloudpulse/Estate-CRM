@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
 import { FormField, Modal } from '@/components/ui';
-import { blockedLabel, workloadLabel } from '@/features/agents/agentFormat';
 import { useAgentWorkload } from '@/features/agents/hooks/useAgents';
+import { OwnerPicker } from '@/features/leads/components/OwnerPicker';
 import { fieldErrorsFromApi } from '@/lib/api/query';
 
 /** Pick an owner (and optional reason) for one lead, or for `count` selected leads. */
@@ -44,27 +44,19 @@ export function AssignModal({ title, description, owners, currentOwnerId, onClos
           {errors._form}
         </div>
       ) : null}
-      <FormField label="Assign to" required error={errors.ownerId}>
-        <Form.Select
-          value={ownerId}
-          onChange={(e) => {
-            setOwnerId(e.target.value);
-            setWarning(null);
-            setConfirmed(false);
-          }}
-        >
-          <option value="">Select a user…</option>
-          {owners
-            .filter((o) => o.id !== currentOwnerId)
-            .map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-                {o.roleName ? ` (${o.roleName})` : ''}
-                {byId.has(o.id) ? ` – ${workloadLabel(byId.get(o.id))}${byId.get(o.id).canTakeLeads ? '' : `, ${blockedLabel(byId.get(o.id).blockedReason)}`}` : ''}
-              </option>
-            ))}
-        </Form.Select>
-      </FormField>
+      <OwnerPicker
+        label="Assign to"
+        people={owners.filter((o) => o.id !== currentOwnerId)}
+        workload={byId}
+        value={ownerId}
+        error={errors.ownerId}
+        onChange={(id) => {
+          setOwnerId(id);
+          setErrors({});
+          setWarning(null);
+          setConfirmed(false);
+        }}
+      />
       {warning ? (
         <div className="alert alert-warning" role="alert">
           <div>{warning}.</div>

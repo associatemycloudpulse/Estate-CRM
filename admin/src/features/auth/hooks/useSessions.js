@@ -25,6 +25,11 @@ export function useRevokeSession(userId) {
   });
 }
 
+/** Signs the signed-in user out of every device, this one included. */
+export function useLogoutAll() {
+  return useMutation({ mutationFn: () => authApi.logoutAll() });
+}
+
 /** Signs every other device out (own), or every device (admin). */
 export function useRevokeAllSessions(userId) {
   const qc = useQueryClient();

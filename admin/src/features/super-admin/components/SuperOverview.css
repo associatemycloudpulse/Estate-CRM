@@ -1,0 +1,44 @@
+/* The two overview cards share one height, so neither leaves a ragged edge beside the other. */
+.crm-so__card {
+  height: 100%;
+}
+
+.crm-so__count {
+  flex: none;
+  min-width: 2.25rem;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--crm-border);
+  border-radius: 999px;
+  background: var(--crm-surface-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* An action's description is the point of the row: it wraps instead of being cut off. */
+.crm-so__actions .crm-feed__title {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.crm-so__actions .crm-feed__row {
+  align-items: flex-start;
+}
+
+.crm-so__when {
+  text-align: right;
+}
+
+/* Phones: the date moves under the description. */
+@media (max-width: 575.98px) {
+  .crm-so__actions .crm-feed__row {
+    flex-direction: column;
+    gap: var(--crm-space-1);
+  }
+
+  .crm-so__when {
+    text-align: left;
+  }
+}

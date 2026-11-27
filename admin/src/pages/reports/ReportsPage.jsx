@@ -1,16 +1,18 @@
 ﻿import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { GraphDownArrow, Lightning, PersonPlus, Trophy } from 'react-bootstrap-icons';
+import { Bullseye, GraphDownArrow, Lightning, PersonPlus, TelephoneOutbound, Trophy } from 'react-bootstrap-icons';
 import { ErrorState, LoadingSkeleton } from '@/components/ui';
 import { ROUTES } from '@/constants/routePaths';
 import { lastDays, rangeIsValid } from '@/features/reports/components/RangeFilter';
 import { useAgentPerformance, useReportCampaigns, useReportInsights, useReportSummary } from '@/features/reports/hooks/useReports';
 import { CampaignResults } from '@/features/reports/insights/CampaignResults';
+import { KpiCard } from '@/features/reports/insights/KpiCard';
+import { kpiDelta, previousRange } from '@/features/reports/insights/kpiDelta';
 import { can } from '@/lib/permissions/can';
 import { useAuthStore } from '@/store/auth.store';
 import { useLookups } from '@/features/settings/hooks/useSettings';
 import { ActivityHeatmap, LocationTiles, RevenueArea, TargetGauges } from '@/features/reports/insights/InsightsCharts';
-import { AgentTable, DailyBars, InsightsShell, InsightsToolbar, KpiCard, LossReasons, PipelineCard, SourceDonut } from '@/features/reports/insights/InsightsKit';
+import { AgentTable, DailyBars, InsightsShell, InsightsToolbar, LossReasons, PipelineCard, SourceDonut } from '@/features/reports/insights/InsightsKit';
 
 const minutes = (m) => {
   if (m == null) return '—';
@@ -20,6 +22,12 @@ const minutes = (m) => {
 };
 
 const pct = (part, whole) => (whole > 0 ? Math.round((part / whole) * 100) : null);
+
+/** The figures refresh by themselves this often while the page is open. */
+const REFRESH_MS = 60_000;
+
+/** Assigned leads and how many of them were reached, over all agents. */
+const contactTotals = (list) => list.reduce((sum, a) => ({ leads: sum.leads + a.leads, contacted: sum.contacted + a.contacted }), { leads: 0, contacted: 0 });
 
 /** A plain-language line built only from the numbers on this page. */
 function insightNote(r) {
@@ -52,8 +60,12 @@ export function ReportsPage() {
   const [range, setRange] = useState(() => lastDays(30));
   const valid = rangeIsValid(range);
   const params = { from: range.from, to: range.to };
-  const report = useReportSummary(params, { enabled: valid });
-  const agents = useAgentPerformance(params, { enabled: valid });
+  const report = useReportSummary(params, { enabled: valid, refetchInterval: REFRESH_MS });
+  const agents = useAgentPerformance(params, { enabled: valid, refetchInterval: REFRESH_MS });
+  // The same figures for the period just before, so each card can say whether things got better.
+  const earlier = previousRange(range);
+  const previous = useReportSummary(earlier ?? params, { enabled: Boolean(earlier) && report.isSuccess });
+  const previousAgents = useAgentPerformance(earlier ?? params, { enabled: Boolean(earlier) && agents.isSuccess });
   const insights = useReportInsights(params, { enabled: valid });
   const permissions = useAuthStore((s) => s.permissions);
   const campaigns = useReportCampaigns(params, { enabled: valid && can(permissions, 'campaign:view') });
@@ -77,19 +89,24 @@ export function ReportsPage() {
     const r = report.data.data;
     const t = r.totals;
     const agentList = agents.data?.data.agents ?? [];
-    const agentLeads = agentList.reduce((s, a) => s + a.leads, 0);
-    const agentContacted = agentList.reduce((s, a) => s + a.contacted, 0);
+    const { leads: agentLeads, contacted: agentContacted } = contactTotals(agentList);
     const contactRate = pct(agentContacted, agentLeads);
+    // Only figures that really belong to the earlier period are compared (not ones left over from the last range).
+    const before = earlier && previous.data && !previous.isPlaceholderData && !report.isPlaceholderData ? previous.data.data.totals : null;
+    const agentsBefore = earlier && previousAgents.data && !previousAgents.isPlaceholderData && !agents.isPlaceholderData ? contactTotals(previousAgents.data.data.agents) : null;
+    const contactBefore = agentsBefore ? pct(agentsBefore.contacted, agentsBefore.leads) : null;
     const stageTotal = r.byStage.reduce((s, i) => s + i.count, 0);
     const dropOff = pct(t.lost, t.created);
 
     body = (
       <>
-        <div className="ins-grid ins-grid--kpi">
-          <KpiCard label="Leads created" value={t.created} hint="In the selected period" icon={<PersonPlus />} delay={0.05} />
-          <KpiCard label="Won" value={t.won} hint={`${t.conversionRate}% of leads created`} icon={<Trophy />} tone="won" delay={0.1} />
-          <KpiCard label="Lost" value={t.lost} hint="Marked lost in the period" icon={<GraphDownArrow />} tone="lost" delay={0.15} />
-          <KpiCard label="Avg first response" value={minutes(t.avgFirstResponseMinutes)} hint="Created to first contact" icon={<Lightning />} tone="time" delay={0.2} />
+        <div className={`kpi-grid${report.isPlaceholderData ? ' is-refreshing' : ''}`}>
+          <KpiCard label="Leads created" value={t.created} hint="In the selected period" icon={<PersonPlus />} spark={r.daily.map((d) => d.count)} delta={before ? kpiDelta(t.created, before.created) : null} delay={0.04} />
+          <KpiCard label="Won" value={t.won} hint={`${t.conversionRate}% of leads created`} icon={<Trophy />} tone="won" meter={pct(t.won, t.created) ?? 0} delta={before ? kpiDelta(t.won, before.won) : null} delay={0.08} />
+          <KpiCard label="Lost" value={t.lost} hint="Marked lost in the period" icon={<GraphDownArrow />} tone="lost" meter={dropOff ?? 0} delta={before ? kpiDelta(t.lost, before.lost, { goodWhen: 'down' }) : null} delay={0.12} />
+          <KpiCard label="Conversion rate" value={t.conversionRate} suffix="%" hint={`${t.won} of ${t.created} leads won`} icon={<Bullseye />} tone="won" meter={t.conversionRate} delta={before ? kpiDelta(t.conversionRate, before.conversionRate, { kind: 'points' }) : null} delay={0.16} />
+          <KpiCard label="Contact rate" value={contactRate ?? '—'} suffix={contactRate == null ? '' : '%'} hint={agentLeads ? `${agentContacted} of ${agentLeads} assigned leads reached` : 'Assigned leads only'} icon={<TelephoneOutbound />} tone="info" meter={contactRate ?? 0} delta={kpiDelta(contactRate, contactBefore, { kind: 'points' })} delay={0.2} />
+          <KpiCard label="Avg first response" value={minutes(t.avgFirstResponseMinutes)} hint="Created to first contact" icon={<Lightning />} tone="info" delta={before ? kpiDelta(t.avgFirstResponseMinutes, before.avgFirstResponseMinutes, { kind: 'time', goodWhen: 'down' }) : null} delay={0.24} />
         </div>
 
         <DailyBars title="Leads created per day" days={r.daily} />
@@ -100,11 +117,6 @@ export function ReportsPage() {
             title="Where those leads are now"
             total={stageTotal}
             items={r.byStage}
-            orbs={[
-              { value: `${t.conversionRate}%`, label: 'Win rate', text: `${t.won} of ${t.created} won` },
-              { value: dropOff == null ? '—' : `${dropOff}%`, label: 'Drop-off', text: `${t.lost} marked lost` },
-              { value: contactRate == null ? '—' : `${contactRate}%`, label: 'Contact rate', text: agentLeads ? `${agentContacted} of ${agentLeads} reached` : 'Assigned leads only' },
-            ]}
           />
         </div>
 

@@ -6,7 +6,7 @@ import { LeadPicker } from '@/components/forms/LeadPicker';
 import { PropertyInfoList } from '@/features/properties/components/PropertyInfoList';
 import { useAvailableProperties, useProperty } from '@/features/properties/hooks/useProperties';
 import { fieldErrorsFromApi } from '@/lib/api/query';
-import { formatMoney, fromMinor, isPositiveAmount, toMinor } from '@/lib/utils/money';
+import { amountPreview, formatMoney, fromMinor, isPositiveAmount, toMinor } from '@/lib/utils/money';
 
 /**
  * The chosen unit as a heading and label / value rows. The picker's list only carries title, unit number, project and price,
@@ -108,12 +108,12 @@ export function BookingFormModal({ lead, property, currency = 'INR', onClose, on
       </FormField>
       <div className="crm-grid">
         <div className="crm-col-sm-6">
-          <FormField label={`Agreed price (${currency})`} optional help={list != null ? `List price ${formatMoney(list, currency)}` : undefined} error={errors.agreedPriceMinor} className="crm-form-field--flush">
+          <FormField label={`Agreed price (${currency})`} preview={amountPreview(values.agreed, currency)} optional help={list != null ? `List price ${formatMoney(list, currency)}` : undefined} error={errors.agreedPriceMinor} className="crm-form-field--flush">
             <Form.Control value={values.agreed} onChange={set('agreed')} inputMode="decimal" placeholder={list != null ? fromMinor(list) : ''} />
           </FormField>
         </div>
         <div className="crm-col-sm-6">
-          <FormField label={`Booking amount (${currency})`} optional error={errors.bookingAmountMinor} className="crm-form-field--flush">
+          <FormField label={`Booking amount (${currency})`} preview={amountPreview(values.bookingAmount, currency)} optional error={errors.bookingAmountMinor} className="crm-form-field--flush">
             <Form.Control value={values.bookingAmount} onChange={set('bookingAmount')} inputMode="decimal" />
           </FormField>
         </div>

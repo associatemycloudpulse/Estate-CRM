@@ -6,6 +6,7 @@ import { ReminderExecution } from './reminder-execution.model.js';
 import { FOLLOW_UP_OUTCOMES, confirmsContact } from './follow-up.constants.js';
 import { CustomerProfile } from '../bookings/customer-profile.model.js';
 import { Lead } from '../leads/lead.model.js';
+import { LeadActivity } from '../leads/lead-activity.model.js';
 import { AppError } from '../../utils/AppError.js';
 import { buildSearchFilter, buildSort, paginate } from '../../utils/pagination.js';
 import { dayBounds } from '../../utils/timezone.js';
@@ -133,7 +134,7 @@ async function leadForNewTask(req, leadId) {
 
 /** One entry in the task's own history. */
 async function recordEvent(req, f, type, { text, data } = {}) {
-  await FollowUpEvent.create({
+  return FollowUpEvent.create({
     companyId: req.companyId,
     followUpId: f._id,
     leadId: idOf(f.leadId) ?? undefined,
@@ -271,13 +272,15 @@ export async function followUpCalendar({ req, query }) {
 /** The task's history, newest first: changes, reschedules, outcomes and notes. */
 export async function followUpHistory({ req, id }) {
   const f = await loadFollowUp(req, id);
-  const rows = await FollowUpEvent.find({ companyId: req.companyId, followUpId: f._id }).sort({ createdAt: -1 }).limit(200).lean();
+  const rows = await FollowUpEvent.find({ companyId: req.companyId, followUpId: f._id, deletedAt: null }).sort({ createdAt: -1 }).limit(200).lean();
   return rows.map((e) => ({
     id: e._id.toString(),
     type: e.type,
     text: e.text ?? null,
     data: e.data ?? null,
     actorName: e.actorName ?? null,
+    isMine: e.actorId?.toString() === req.user._id.toString(),
+    editedAt: e.editedAt ?? null,
     at: e.createdAt,
   }));
 }
@@ -538,8 +541,46 @@ export async function cancelFollowUp({ req, id, body = {} }) {
 /** A note on the task, allowed in any status (a completed task can still gain a remark). */
 export async function addFollowUpNote({ req, id, body }) {
   const f = await loadFollowUp(req, id);
-  await recordEvent(req, f, 'note', { text: body.text });
-  const preview = body.text.length > 120 ? `${body.text.slice(0, 117)}...` : body.text;
-  await leadTimeline(req, f, `Note on follow-up "${f.title}": ${preview}`);
+  const event = await recordEvent(req, f, 'note', { text: body.text });
+  await leadTimeline(req, f, noteSummary(f, body.text), { noteEventId: event._id.toString() });
+  return followUpHistory({ req, id });
+}
+
+/** The copy of a task note shown on the lead's timeline. */
+const noteSummary = (f, text) => `Note on follow-up "${f.title}": ${text.length > 120 ? `${text.slice(0, 117)}...` : text}`;
+
+async function loadOwnNote(req, f, noteId) {
+  const note = await FollowUpEvent.findOne({ _id: noteId, companyId: req.companyId, followUpId: f._id, type: 'note', deletedAt: null });
+  if (!note) throw new AppError('Note not found', { status: 404, code: 'NOT_FOUND' });
+  if (note.actorId?.toString() !== req.user._id.toString()) {
+    throw new AppError('You can only change your own notes', { status: 403, code: 'FORBIDDEN' });
+  }
+  return note;
+}
+
+/** Keeps the lead timeline's copy in step. Notes written before the copy carried the note id are left as they were. */
+async function syncNoteOnTimeline(req, f, noteId, change) {
+  const leadId = idOf(f.leadId);
+  if (leadId) await LeadActivity.updateOne({ companyId: req.companyId, leadId, type: 'follow_up', 'data.noteEventId': noteId }, { $set: change });
+}
+
+export async function updateFollowUpNote({ req, id, noteId, body }) {
+  const f = await loadFollowUp(req, id);
+  const note = await loadOwnNote(req, f, noteId);
+  note.text = body.text;
+  note.editedAt = new Date();
+  await note.save();
+  await syncNoteOnTimeline(req, f, noteId, { summary: noteSummary(f, body.text) });
+  await writeAudit({ req, action: 'followup.note_updated', entityType: 'FollowUp', entityId: f._id, summary: 'Edited a follow-up note', meta: { noteId } });
+  return followUpHistory({ req, id });
+}
+
+export async function deleteFollowUpNote({ req, id, noteId }) {
+  const f = await loadFollowUp(req, id);
+  const note = await loadOwnNote(req, f, noteId);
+  note.deletedAt = new Date();
+  await note.save();
+  await syncNoteOnTimeline(req, f, noteId, { deletedAt: note.deletedAt });
+  await writeAudit({ req, action: 'followup.note_deleted', entityType: 'FollowUp', entityId: f._id, summary: 'Deleted a follow-up note', meta: { noteId } });
   return followUpHistory({ req, id });
 }

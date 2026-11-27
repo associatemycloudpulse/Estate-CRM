@@ -20,6 +20,7 @@ import {
   toMinor,
 } from '@/features/leads/leadFormat';
 import { fieldErrorsFromApi } from '@/lib/api/query';
+import { amountPreview } from '@/lib/utils/money';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phoneOk = (v) => v.replace(/\D/g, '').length >= 8 && /^[+\d][\d\s()-]*$/.test(v.trim());
@@ -383,12 +384,12 @@ export function LeadForm({ mode, lead, lookups, assignment, onSubmit, onCancel, 
           </FormField>
         </div>
         <div className="crm-span-6">
-          <FormField label={`Minimum budget (${lookups.currency})`} optional error={errors['requirement.budgetMinMinor']} className="crm-form-field--flush">
+          <FormField label={`Minimum budget (${lookups.currency})`} preview={amountPreview(values.budgetMin, lookups.currency)} optional error={errors['requirement.budgetMinMinor']} className="crm-form-field--flush">
             <Form.Control value={values.budgetMin} onChange={set('budgetMin')} inputMode="decimal" placeholder="e.g. 5000000" />
           </FormField>
         </div>
         <div className="crm-span-6">
-          <FormField label={`Maximum budget (${lookups.currency})`} optional error={errors['requirement.budgetMaxMinor']} className="crm-form-field--flush">
+          <FormField label={`Maximum budget (${lookups.currency})`} preview={amountPreview(values.budgetMax, lookups.currency)} optional error={errors['requirement.budgetMaxMinor']} className="crm-form-field--flush">
             <Form.Control value={values.budgetMax} onChange={set('budgetMax')} inputMode="decimal" placeholder="e.g. 8000000" />
           </FormField>
         </div>
@@ -553,14 +554,14 @@ export function LeadForm({ mode, lead, lookups, assignment, onSubmit, onCancel, 
       ) : null}
 
       <div className="crm-form-actions">
+        <Button type="submit" variant="primary" loading={saving}>
+          {submitText}
+        </Button>
         {onCancel ? (
           <Button onClick={onCancel} disabled={saving}>
             Cancel
           </Button>
         ) : null}
-        <Button type="submit" variant="primary" loading={saving}>
-          {submitText}
-        </Button>
       </div>
     </Form>
   );

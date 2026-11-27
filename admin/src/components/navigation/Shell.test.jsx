@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -42,35 +42,26 @@ describe('health status', () => {
     expect(deriveHealth({ status: 500, data: null }, dbOk)).toMatchObject({ status: 'offline' });
   });
 
-  it('shows the API as running with the database details when everything answers', async () => {
+  it('shows only "Online" when everything answers, with nothing to open', async () => {
     renderWithProviders(<Header />);
-    const pill = await screen.findByRole('button', { name: 'System status: All systems running' });
+    const pill = await screen.findByRole('status', { name: 'System status: All systems running' });
+    expect(pill).toHaveTextContent(/^Online$/);
     await userEvent.click(pill);
-    expect(await screen.findByText('Connected')).toBeInTheDocument();
-    expect(screen.getByText('12 ms')).toBeInTheDocument();
-    expect(screen.getByText('1h 1m')).toBeInTheDocument(); // 3700 seconds of uptime
-    expect(healthApi.liveness).toHaveBeenCalledTimes(1);
-    expect(healthApi.database).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Response time')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Check again' })).not.toBeInTheDocument();
   });
 
   it('warns when the database is down while the API answers', async () => {
     healthApi.database.mockResolvedValue(dbDown);
     renderWithProviders(<Header />);
-    expect(await screen.findByRole('button', { name: 'System status: Database unavailable' })).toBeInTheDocument();
+    expect(await screen.findByRole('status', { name: 'System status: Database unavailable' })).toBeInTheDocument();
   });
 
   it('reports the API unreachable on a network failure, and skips the database probe', async () => {
     healthApi.liveness.mockRejectedValue(new TypeError('Failed to fetch'));
     renderWithProviders(<Header />);
-    expect(await screen.findByRole('button', { name: 'System status: API unreachable' })).toBeInTheDocument();
+    expect(await screen.findByRole('status', { name: 'System status: API unreachable' })).toBeInTheDocument();
     expect(healthApi.database).not.toHaveBeenCalled();
-  });
-
-  it('checks again on request', async () => {
-    renderWithProviders(<Header />);
-    await userEvent.click(await screen.findByRole('button', { name: /System status/ }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Check again' }));
-    await waitFor(() => expect(healthApi.liveness).toHaveBeenCalledTimes(2));
   });
 });
 

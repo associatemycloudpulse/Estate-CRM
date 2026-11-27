@@ -10,8 +10,10 @@ const LABELS = {
   import: 'Import',
   pipeline: 'Pipeline',
   assignment: 'Lead Distribution',
+  campaigns: 'Campaigns',
   'follow-ups': 'Follow-ups',
   calendar: 'Calendar',
+  board: 'Board',
   communications: 'Communications',
   inbox: 'Inbox',
   templates: 'Templates',
@@ -50,7 +52,8 @@ export function AutoBreadcrumbs() {
   segments.forEach((segment, index) => {
     const path = `/${segments.slice(0, index + 1).join('/')}`;
     const last = index === segments.length - 1;
-    items.push(last || !PAGES.has(path) ? { label: labelFor(segment) } : { label: labelFor(segment), to: path });
+    const label = path === ROUTES.leadCampaigns ? 'Lead campaigns' : labelFor(segment);
+    items.push(last || !PAGES.has(path) ? { label } : { label, to: path });
   });
   return <Breadcrumbs items={items} className="crm-shell__crumbs" />;
 }

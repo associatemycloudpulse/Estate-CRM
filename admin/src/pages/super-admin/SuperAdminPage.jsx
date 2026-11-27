@@ -8,12 +8,12 @@ import '@/pages/roles/RolesPage.css';
 
 const TABS = [
   { key: 'overview', label: 'Overview', content: <SuperOverview /> },
-  { key: 'admins', label: 'Admin accounts', content: <AdminAccounts /> },
+  { key: 'admins', label: 'Accounts', content: <AdminAccounts /> },
   { key: 'company', label: 'Company controls', content: <CompanyControls /> },
 ];
 
 /**
- * The Super Admin console: the one place that can restrict Admins, switch modules off for the whole company, cap staff
+ * The Super Admin console: the one place that can restrict any staff account, switch modules off for the whole company, cap staff
  * accounts and edit the company profile. Only the Super Admin role reaches it; the API checks the role too.
  */
 export function SuperAdminPage() {
@@ -27,7 +27,7 @@ export function SuperAdminPage() {
         icon={<ShieldLock />}
         eyebrow="Super admin"
         title="Super admin console"
-        subtitle="Full control of your company. Only you can restrict Admins, switch modules off and set limits."
+        subtitle="Full control of your company. Only you can restrict accounts, switch modules off and set limits."
       />
       <Tabs
         ariaLabel="Super admin sections"

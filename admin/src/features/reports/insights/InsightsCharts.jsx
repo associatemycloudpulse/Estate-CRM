@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { bucketLabel } from '@/features/dashboard/components/DashboardCharts';
 import { compactMoney } from '@/lib/utils/money';
-import { useCountUp, useGrown } from './insightsHooks';
+import { useCountUp, useGrown, useReplay } from './insightsHooks';
 import './insights.css';
 
 // The Insights extras: revenue over time, follow-up activity, target achievement and leads by location.
@@ -263,14 +263,15 @@ function Gauge({ label, hint, percent, detail }) {
   const counted = useCountUp(percent == null ? NaN : Math.round(percent));
   const { word, tone } = band(percent);
   const filled = percent == null ? 0 : (percent / 100) * GAUGE_LENGTH;
+  const { progress, replaying, replay } = useReplay();
   return (
-    <li className={`ins-gauge ins-gauge--${tone}`}>
+    <li className={`ins-gauge ins-gauge--${tone}${replaying ? ' is-replaying' : ''}`} tabIndex={0} onMouseEnter={replay} onFocus={replay}>
       <div className="ins-gauge__dial" role="img" aria-label={`${label}: ${percent == null ? 'nothing was due' : `${Math.round(percent)} percent, ${word}`}`}>
         <svg viewBox="0 0 100 56" aria-hidden>
           <path d="M 10 50 A 40 40 0 0 1 90 50" className="ins-gauge__track" />
-          <path d="M 10 50 A 40 40 0 0 1 90 50" className="ins-gauge__fill" strokeDasharray={`${grown ? filled : 0} ${GAUGE_LENGTH}`} />
+          <path d="M 10 50 A 40 40 0 0 1 90 50" className="ins-gauge__fill" strokeDasharray={`${grown ? filled * progress : 0} ${GAUGE_LENGTH}`} />
         </svg>
-        <span className="ins-gauge__value ins-num">{percent == null ? '—' : `${counted}%`}</span>
+        <span className="ins-gauge__value ins-num">{percent == null ? '—' : `${replaying ? Math.round(percent * progress) : counted}%`}</span>
       </div>
       <p className="ins-gauge__label">{label}</p>
       <p className="ins-gauge__detail ins-num">{detail}</p>

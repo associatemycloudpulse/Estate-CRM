@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import Form from 'react-bootstrap/Form';
+import { Images } from 'react-bootstrap-icons';
 import { Button, EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from '@/components/ui';
 import { mediaApi } from '@/features/media/api/media.api';
 import { usePhotos, useRemovePhoto, useSetCover, useUploadPhoto } from '@/features/media/hooks/useMedia';
-import { formatFileSize } from '@/lib/utils/format';
+import { formatFileSize, matchesAccept } from '@/lib/utils/format';
 import './PhotoGallery.css';
 
 export const PHOTO_ACCEPT = '.png,.jpg,.jpeg,.webp';
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+export const MAX_PHOTOS = 20; // the server's limit for one project or property
 
 /**
  * One photo. The file route needs the access token, so the image is fetched with it and shown from a
@@ -51,6 +53,7 @@ export function PhotoGallery({ kind, ownerId, canManage, readOnly = false }) {
   const remove = useRemovePhoto();
   const input = useRef(null);
   const [error, setError] = useState('');
+  const [dragging, setDragging] = useState(false);
 
   async function run(action) {
     setError('');
@@ -61,19 +64,60 @@ export function PhotoGallery({ kind, ownerId, canManage, readOnly = false }) {
     }
   }
 
-  async function handleChange(event) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    if (file.size === 0) return setError(`"${file.name}" is empty.`);
-    if (file.size > MAX_PHOTO_BYTES) return setError(`"${file.name}" is larger than ${formatFileSize(MAX_PHOTO_BYTES)}.`);
-    return run(() => upload.mutateAsync({ kind, id: ownerId, file }));
+  /** Uploads the photos one after another. A file that cannot be taken is named; the others still go. */
+  async function addFiles(files) {
+    if (!files.length || upload.isPending) return;
+    setError('');
+    const refused = [];
+    let room = MAX_PHOTOS - (photos.data?.data.length ?? 0);
+    for (const file of files) {
+      if (!matchesAccept(file, PHOTO_ACCEPT.split(','))) refused.push(`"${file.name}" is not a PNG, JPG or WebP photo.`);
+      else if (file.size === 0) refused.push(`"${file.name}" is empty.`);
+      else if (file.size > MAX_PHOTO_BYTES) refused.push(`"${file.name}" is larger than ${formatFileSize(MAX_PHOTO_BYTES)}.`);
+      else if (room <= 0) refused.push(`"${file.name}" was not added: ${MAX_PHOTOS} photos at most.`);
+      else {
+        try {
+          await upload.mutateAsync({ kind, id: ownerId, file });
+          room -= 1;
+        } catch (err) {
+          refused.push(err.message);
+        }
+      }
+      setError(refused.join(' '));
+    }
   }
+
+  function handleChange(event) {
+    const files = [...(event.target.files ?? [])];
+    event.target.value = '';
+    return addFiles(files);
+  }
+
+  const canEdit = canManage && !readOnly;
+  const carriesFiles = (event) => [...(event.dataTransfer?.types ?? [])].includes('Files');
+  const dropHandlers = canEdit
+    ? {
+        onDragOver: (event) => {
+          if (!carriesFiles(event)) return;
+          event.preventDefault(); // otherwise the browser opens the file instead
+          setDragging(true);
+        },
+        onDragLeave: (event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false);
+        },
+        onDrop: (event) => {
+          if (!carriesFiles(event)) return;
+          event.preventDefault();
+          setDragging(false);
+          addFiles([...event.dataTransfer.files]);
+        },
+      }
+    : {};
 
   let body;
   if (photos.isLoading) body = <LoadingSkeleton count={2} label="Loading photos" />;
   else if (photos.isError) body = <ErrorState compact onRetry={() => photos.refetch()} />;
-  else if (!photos.data.data.length) body = <EmptyState compact title="No photos yet" description="The first photo you add becomes the cover." />;
+  else if (!photos.data.data.length) body = canEdit ? null : <EmptyState compact title="No photos yet" />;
   else {
     body = (
       <ul className="crm-gallery crm-list">
@@ -107,15 +151,22 @@ export function PhotoGallery({ kind, ownerId, canManage, readOnly = false }) {
     );
   }
 
+  const empty = photos.data?.data.length === 0;
+
   return (
-    <div className="crm-stack">
-      {canManage && !readOnly ? (
-        <div>
-          <Form.Control ref={input} type="file" accept={PHOTO_ACCEPT} className="crm-hidden" onChange={handleChange} aria-label="Choose a photo to upload" />
-          <Button onClick={() => input.current?.click()} loading={upload.isPending}>
+    <div className="crm-stack" {...dropHandlers}>
+      {canEdit ? (
+        <div className={`crm-dropzone${dragging ? ' is-dragging' : ''}`}>
+          <Form.Control ref={input} type="file" multiple accept={PHOTO_ACCEPT} className="crm-hidden" onChange={handleChange} aria-label="Choose a photo to upload" />
+          <Images className="crm-dropzone__icon" aria-hidden="true" />
+          <div className="crm-dropzone__text">
+            {empty ? <strong>No photos yet</strong> : null}
+            <span>{dragging ? 'Drop the photos to add them' : 'Drag and drop photos here, or'}</span>
+          </div>
+          <Button variant="primary" onClick={() => input.current?.click()} loading={upload.isPending}>
             Add photo
           </Button>
-          <div className="crm-hint">PNG, JPG or WebP. Up to 5 MB, 20 photos at most.</div>
+          <div className="crm-hint">PNG, JPG or WebP. Up to 5 MB each, {MAX_PHOTOS} photos at most. The first photo becomes the cover.</div>
         </div>
       ) : null}
       {error ? (

@@ -18,7 +18,6 @@ vi.mock('@/features/leads/api/leads.api', () => ({
     restore: vi.fn(),
     activities: vi.fn(),
     checkDuplicate: vi.fn(),
-    bulk: vi.fn(),
     bulkAssign: vi.fn(),
     assign: vi.fn(),
     remove: vi.fn(),
@@ -198,7 +197,7 @@ describe('LeadListPage', () => {
 
     await userEvent.click(within(table).getByRole('button', { name: 'Assign' }));
     const dialog = await screen.findByRole('dialog');
-    await userEvent.selectOptions(within(dialog).getByRole('combobox'), 'u1');
+    await userEvent.click(await within(dialog).findByRole('radio', { name: /Meera/ }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Assign' }));
     await waitFor(() => expect(leadsApi.assign).toHaveBeenCalledWith('l1', expect.objectContaining({ ownerId: 'u1' })));
   });
