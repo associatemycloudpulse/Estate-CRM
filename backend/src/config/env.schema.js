@@ -126,7 +126,7 @@ export const envSchema = z.object({
     .transform((v) => v.replace(/\/+$/, ''))
     .default('http://localhost:5173'),
   SEED_ADMIN_EMAIL: z.string().trim().email('SEED_ADMIN_EMAIL must be an email').default('admin@estate.local'),
-  SEED_ADMIN_PASSWORD: text('SEED_ADMIN_PASSWORD', 'Demo@123'),
+  SEED_ADMIN_PASSWORD: text('SEED_ADMIN_PASSWORD', 'Admin@12345'),
   SEED_ADMIN_NAME: text('SEED_ADMIN_NAME', 'Estate Admin'),
   SEED_COMPANY_NAME: text('SEED_COMPANY_NAME', 'Estate CRM Demo'),
   SEED_COMPANY_SLUG: z.string().trim().regex(/^[a-z0-9-]+$/, 'SEED_COMPANY_SLUG may use lowercase letters, digits and dashes').default('estate-demo'),

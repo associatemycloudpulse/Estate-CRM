@@ -77,7 +77,7 @@ async function main() {
   fs.writeFileSync(ENV_PATH, after);
 
   console.info(`Updated the password of ${env.seed.adminEmail} in the database and SEED_ADMIN_PASSWORD in .env.`);
-  console.info('Sign in again with the new password. The demo role logins (Demo@123) are unchanged.');
+  console.info('Sign in again with the new password. The demo role logins are unchanged.');
   process.exit(0);
 }
 

@@ -10,7 +10,7 @@ import { Role } from '../modules/roles/role.model.js';
 import { User } from '../modules/users/user.model.js';
 import { ensureSystemRoles } from '../modules/roles/roles.service.js';
 import { ensureCompanyDefaults } from '../modules/settings/company-settings.service.js';
-import { DEMO_PASSWORD, removeRetiredDemoUsers, upsertDemoUsers } from './demo-users.js';
+import { DEMO_USERS, removeRetiredDemoUsers, upsertDemoUsers } from './demo-users.js';
 
 async function seed() {
   await connectDb();
@@ -67,17 +67,13 @@ async function seed() {
     console.info(`Updated admin user ${email}`);
   }
 
-  // Every role gets a demo login too, with the same password, so each one can be tried straight away.
+  // Every role gets a demo login too, so each one can be tried straight away.
   for (const row of await upsertDemoUsers(company)) console.info(`${row.result}: ${row.email} (${row.role})`);
   for (const row of await removeRetiredDemoUsers(company)) console.info(`${row.result}: ${row.email}`);
 
-  console.info('Seed complete. Logins (all with the same password):');
-  console.info(`  Admin         ${email} / ${env.seed.adminPassword}`);
-  console.info(`  Super Admin   superadmin@estate.local / ${DEMO_PASSWORD}`);
-  console.info(`  Sales Manager manager@estate.local / ${DEMO_PASSWORD}`);
-  console.info(`  Property Mgr  property@estate.local / ${DEMO_PASSWORD}`);
-  console.info(`  Sales Agent   agent@estate.local / ${DEMO_PASSWORD}`);
-  console.info(`  Telecaller    telecaller@estate.local / ${DEMO_PASSWORD}`);
+  console.info('Seed complete. Logins:');
+  console.info(`  Admin: ${email} / ${env.seed.adminPassword}`);
+  for (const demo of DEMO_USERS) console.info(`  ${demo.name}: ${demo.email} / ${demo.password}`);
   process.exit(0);
 }
 
