@@ -60,4 +60,4 @@ npm run dev:memory   # no Mongo install needed
 ```
 
 Admin `.env`: `VITE_API_BASE_URL=http://localhost:5000/api/v1`  
-Seed login: `admin@estate.local` / `Demo@123`
+Seed login: `admin@estate.local` / `Admin@12345`

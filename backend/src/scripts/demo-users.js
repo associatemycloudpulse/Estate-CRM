@@ -1,5 +1,5 @@
 // The seed logins of the seed company, in one place (used by `npm run seed` and `npm run seed:demo-users`). They are named like
-// the Admin login (admin@estate.local): <role>@estate.local. Every login has the same password. They are for trying the roles on
+// the Admin login (admin@estate.local): <role>@estate.local. Each role has its own password. They are for trying the roles on
 // a development machine and must not exist in production.
 import bcrypt from 'bcryptjs';
 import { SYSTEM_ROLES } from '../constants/roles.js';
@@ -8,24 +8,21 @@ import { Role } from '../modules/roles/role.model.js';
 import { ensureSystemRoles } from '../modules/roles/roles.service.js';
 import { User } from '../modules/users/user.model.js';
 
-export const DEMO_PASSWORD = 'Demo@123';
-
 /** Every login the seed creates. `Estate Admin` (the company Admin) comes from SEED_ADMIN_* in the environment. */
 export const DEMO_USERS = [
-  { name: 'Super Admin', email: 'superadmin@estate.local', oldEmail: 'demo.superadmin@estate.local', roleKey: SYSTEM_ROLES.SUPER_ADMIN },
-  { name: 'Sales Manager', email: 'manager@estate.local', oldEmail: 'demo.manager@estate.local', roleKey: SYSTEM_ROLES.SALES_MANAGER },
-  { name: 'Property Manager', email: 'property@estate.local', oldEmail: 'demo.property@estate.local', roleKey: SYSTEM_ROLES.PROPERTY_MANAGER },
-  { name: 'Sales Agent', email: 'agent@estate.local', oldEmail: 'demo.agent@estate.local', roleKey: SYSTEM_ROLES.SALES_AGENT },
-  { name: 'Telecaller', email: 'telecaller@estate.local', oldEmail: 'demo.telecaller@estate.local', roleKey: SYSTEM_ROLES.TELECALLER },
+  { name: 'Super Admin', email: 'superadmin@estate.local', password: 'Super@12345', oldEmail: 'demo.superadmin@estate.local', roleKey: SYSTEM_ROLES.SUPER_ADMIN },
+  { name: 'Sales Manager', email: 'manager@estate.local', password: 'SManger@12345', oldEmail: 'demo.manager@estate.local', roleKey: SYSTEM_ROLES.SALES_MANAGER },
+  { name: 'Property Manager', email: 'property@estate.local', password: 'Property@12345', oldEmail: 'demo.property@estate.local', roleKey: SYSTEM_ROLES.PROPERTY_MANAGER },
+  { name: 'Sales Agent', email: 'agent@estate.local', password: 'SAgent@12345', oldEmail: 'demo.agent@estate.local', roleKey: SYSTEM_ROLES.SALES_AGENT },
+  { name: 'Telecaller', email: 'telecaller@estate.local', password: 'Tele@12345', oldEmail: 'demo.telecaller@estate.local', roleKey: SYSTEM_ROLES.TELECALLER },
 ];
 
 /** Logins that used to be seeded and are removed on the next seed (the old "Demo Company Admin": Estate Admin is the Admin now). */
 export const RETIRED_DEMO_EMAILS = ['demo.admin@estate.local'];
 
-/** Creates or refreshes every demo login in `company` with the shared password. Returns what was done, for printing. */
+/** Creates or refreshes every demo login in `company` with its own password. Returns what was done, for printing. */
 export async function upsertDemoUsers(company) {
   await ensureSystemRoles(company._id);
-  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
   const done = [];
   for (const demo of DEMO_USERS) {
     const role = await Role.findOne({ companyId: company._id, key: demo.roleKey });
@@ -35,6 +32,7 @@ export async function upsertDemoUsers(company) {
       done.push({ email: demo.email, role: role.name, result: 'skipped (belongs to another company)' });
       continue;
     }
+    const passwordHash = await bcrypt.hash(demo.password, 12);
     // A login seeded under its old demo.* address is renamed in place, so the leads and tasks it owns stay with the same person.
     const existing = (await User.findOne({ companyId: company._id, email: demo.email })) ?? (await User.findOne({ companyId: company._id, email: demo.oldEmail }));
     if (existing) {
