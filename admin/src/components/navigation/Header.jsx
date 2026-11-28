@@ -15,8 +15,6 @@ export function Header() {
   const setMobileNavOpen = useUiStore((s) => s.setMobileNavOpen);
   const setSidebarCollapsed = useUiStore((s) => s.setSidebarCollapsed);
   const mobileNavOpen = useUiStore((s) => s.mobileNavOpen);
-  const sidebarHidden = useUiStore((s) => s.sidebarHidden);
-  const toggleSidebarHidden = useUiStore((s) => s.toggleSidebarHidden);
 
   return (
     <header className="crm-header">
@@ -32,13 +30,6 @@ export function Header() {
             // Drawer always uses the full labeled menu — never the desktop icon rail.
             if (next) setSidebarCollapsed(false);
           }}
-        />
-        <IconButton
-          label={sidebarHidden ? 'Show sidebar' : 'Hide sidebar'}
-          icon={<List />}
-          className="crm-header__sidebar-toggle"
-          aria-pressed={sidebarHidden}
-          onClick={toggleSidebarHidden}
         />
       </div>
       {can(permissions, 'lead:view') ? <GlobalSearch /> : <span className="crm-header__spacer" />}
