@@ -59,7 +59,6 @@ function useInboxSidebar() {
 export function DashboardLayout() {
   const mobileNavOpen = useUiStore((s) => s.mobileNavOpen);
   const setMobileNavOpen = useUiStore((s) => s.setMobileNavOpen);
-  const sidebarHidden = useUiStore((s) => s.sidebarHidden);
   useAutoCollapsedSidebar();
   useInboxSidebar();
   useRealtime();
@@ -76,7 +75,7 @@ export function DashboardLayout() {
   useStickyPageHead(shell, stickyHead);
 
   return (
-    <div ref={shell} className={`crm-shell${sidebarHidden ? ' crm-shell--no-sidebar' : ''}${stickyHead ? ' crm-shell--sticky-head' : ''}`}>
+    <div ref={shell} className={`crm-shell${stickyHead ? ' crm-shell--sticky-head' : ''}`}>
       <Sidebar />
       {mobileNavOpen ? (
         <button type="button" className="crm-shell__backdrop" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />
