@@ -5,7 +5,7 @@ import { env } from '../config/env.js';
 import { connectDb } from '../db/index.js';
 import { ADMIN_PERMISSIONS } from '../constants/permissions.js';
 import { SYSTEM_ROLES } from '../constants/roles.js';
-import { Company } from '../modules/companies/company.model.js';
+import { findOrCreateSeedCompany } from '../modules/companies/seed-company.js';
 import { Role } from '../modules/roles/role.model.js';
 import { User } from '../modules/users/user.model.js';
 import { ensureSystemRoles } from '../modules/roles/roles.service.js';
@@ -15,18 +15,8 @@ import { DEMO_USERS, removeRetiredDemoUsers, upsertDemoUsers } from './demo-user
 async function seed() {
   await connectDb();
 
-  let company = await Company.findOne({ slug: env.seed.companySlug });
-  if (!company) {
-    company = await Company.create({
-      name: env.seed.companyName,
-      slug: env.seed.companySlug,
-      status: 'active',
-      contact: { email: env.seed.adminEmail },
-    });
-    console.info(`Created company ${company.slug}`);
-  } else {
-    console.info(`Company exists: ${company.slug}`);
-  }
+  const { company, created } = await findOrCreateSeedCompany({ slug: env.seed.companySlug, name: env.seed.companyName, email: env.seed.adminEmail });
+  console.info(created ? `Created company ${company.slug}` : `Company exists: ${company.slug}`);
 
   await ensureSystemRoles(company._id);
   await ensureCompanyDefaults(company._id);

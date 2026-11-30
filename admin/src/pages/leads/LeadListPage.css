@@ -136,3 +136,19 @@
   font-size: 0.8rem;
   line-height: 1.3;
 }
+
+/* Shown while leads are ticked: how many, and what can be done with all of them. */
+.crm-leads-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--crm-space-2);
+  padding: var(--crm-space-2) var(--crm-space-3);
+  border: 1px solid var(--crm-accent-text);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-accent-bg);
+}
+
+.crm-leads-bulk strong {
+  margin-right: auto;
+}

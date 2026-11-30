@@ -243,6 +243,34 @@ describe('assigning a new lead', () => {
   });
 });
 
+describe('assignment history of a new lead', () => {
+  const history = async (id) => (await api('get', `/leads/${id}/assignments`, tokenA)).body.data;
+
+  it('records the agent chosen on the form as the first entry', async () => {
+    const lead = (await create({ ownerId: rahul.user._id.toString() })).body.data;
+    const rows = await history(lead.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ from: null, to: rahul.user.name, by: a.user.name, kind: 'manual' });
+  });
+
+  it('keeps the first entry when the lead is reassigned later', async () => {
+    const lead = (await create({ ownerId: rahul.user._id.toString() })).body.data;
+    await api('post', `/leads/${lead.id}/assign`, tokenA).send({ ownerId: priya.user._id.toString() });
+    expect((await history(lead.id)).map((r) => [r.from, r.to])).toEqual([[rahul.user.name, priya.user.name], [null, rahul.user.name]]);
+  });
+
+  it('records an agent who keeps the lead they created', async () => {
+    const token = await loginAs(app, noTeam);
+    const lead = (await create({}, token)).body.data;
+    expect(await history(lead.id)).toMatchObject([{ to: noTeam.user.name, by: noTeam.user.name }]);
+  });
+
+  it('records nothing while the lead has no owner', async () => {
+    const lead = (await create({ teamId: pune._id.toString() })).body.data;
+    expect(await history(lead.id)).toEqual([]);
+  });
+});
+
 describe('automatic server-side values', () => {
   it('starts every lead in the first open stage and ignores a client-sent stage', async () => {
     const res = await create({ stageKey: 'negotiation' });

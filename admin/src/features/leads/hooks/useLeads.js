@@ -193,6 +193,12 @@ export function useRestoreLead() {
   return useMutation({ mutationFn: (id) => leadsApi.restore(id), onSuccess: invalidate });
 }
 
+/** Archive, restore, change stage or temperature for many leads. Resolves with { succeeded, failed }. */
+export function useBulkUpdateLeads() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: (body) => leadsApi.bulkUpdate(body), onSuccess: invalidate });
+}
+
 export function useDeleteLead() {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: (id) => leadsApi.remove(id), onSuccess: invalidate });

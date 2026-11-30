@@ -33,6 +33,8 @@ export const leadsApi = {
   assign: (id, body) => apiRequest(`/leads/${id}/assign`, { method: 'POST', body }),
   bulkAssign: (body) => apiRequest('/leads/assign', { method: 'POST', body }),
   assignments: (id) => apiRequest(`/leads/${id}/assignments`),
+  // One action over up to 100 leads: { action: 'archive'|'restore'|'stage'|'priority', leadIds, ... }. Each lead succeeds or fails on its own.
+  bulkUpdate: (body) => apiRequest('/leads/bulk', { method: 'POST', body }),
 
   attachments: (id) => apiRequest(`/leads/${id}/attachments`),
   uploadAttachment: (id, file) => {

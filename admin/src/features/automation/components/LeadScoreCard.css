@@ -113,7 +113,8 @@
 .crm-lead-score__bar {
   height: 0.35rem;
   border-radius: 999px;
-  background: var(--bs-tertiary-bg);
+  /* The empty track must show on the card's own surface, so a 0 score reads as "empty bar" and not as a missing one. */
+  background: var(--crm-border);
   overflow: hidden;
 }
 
