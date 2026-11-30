@@ -13,7 +13,7 @@ import { formatMoney, toMinor } from '@/lib/utils/money';
 import { useAuthStore } from '@/store/auth.store';
 
 const PAGE_SIZE = 10;
-const EMPTY = { search: '', projectId: '', status: '', type: '', configuration: '', facing: '', minPrice: '', maxPrice: '' };
+const EMPTY = { search: '', projectId: '', status: '', type: '', facing: '', minPrice: '', maxPrice: '' };
 const FILTER_KEYS = Object.keys(EMPTY);
 const STATUSES = ['available', 'reserved', 'booked', 'sold', 'unavailable'];
 
@@ -136,13 +136,6 @@ export function PropertyInventoryPage() {
         </Form.Select>
       </div>
       <div className="crm-cluster">
-        <Form.Control
-          aria-label="Filter by configuration"
-          placeholder="Configuration (e.g. 3 BHK)"
-          value={params.configuration}
-          onChange={set('configuration')}
-          className="crm-fit"
-        />
         <Form.Select aria-label="Filter by facing" value={params.facing} onChange={set('facing')} className="crm-fit">
           <option value="">Any facing</option>
           {FACINGS.map((f) => (

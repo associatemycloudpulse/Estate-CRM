@@ -51,6 +51,12 @@ describe('property description and filters', () => {
 
     const byConfig = await api('get', `/properties?projectId=${proj.id}&configuration=3 bhk`, tokenA);
     expect(byConfig.body.data.map((x) => x.id)).toEqual([u.id]);
+    // The search box finds a configuration with or without the space, and symbols are plain text.
+    for (const typed of ['3bhk', '3 BHK', '3bh']) {
+      const found = await api('get', `/properties?projectId=${proj.id}&search=${typed}`, tokenA);
+      expect(found.body.data.map((x) => x.id)).toEqual([u.id]);
+    }
+    expect((await api('get', `/properties?projectId=${proj.id}&search=.*`, tokenA)).body.data).toEqual([]);
     const byFacing = await api('get', `/properties?projectId=${proj.id}&facing=west`, tokenA);
     expect(byFacing.body.data.length).toBeGreaterThan(0);
     expect(byFacing.body.data.every((x) => x.facing === 'west')).toBe(true);

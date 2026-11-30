@@ -97,10 +97,18 @@ function duplicateUnit(error) {
   return error;
 }
 
+/** The inventory search box. Spaces do not matter for the configuration: "3bhk" finds "3 BHK". */
+function inventorySearch(term) {
+  const filter = buildSearchFilter(term, ['title', 'unitNumber', 'configuration', 'typeOther']);
+  const compact = String(term ?? '').replace(/\s+/g, '');
+  if (filter.$or && compact) filter.$or.push({ configuration: new RegExp([...compact].map(escapeRegex).join('\\s*'), 'i') });
+  return filter;
+}
+
 export async function listProperties({ req, query }) {
   const filter = {
     companyId: req.companyId,
-    ...buildSearchFilter(query.search, ['title', 'unitNumber', 'configuration', 'typeOther']),
+    ...inventorySearch(query.search),
   };
   for (const key of ['projectId', 'status', 'type', 'listingPurpose', 'bedrooms', 'facing']) {
     if (query[key] !== undefined) filter[key] = query[key];
