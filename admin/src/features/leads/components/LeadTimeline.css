@@ -230,4 +230,39 @@
   .crm-timeline-table__activity-text {
     white-space: nowrap;
   }
+
+  /* Visit, Due, To and every other fact read like the "By" line: name at the left edge, value at the right edge. */
+  .crm-timeline-table__details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+  }
+
+  .crm-timeline-table__details-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    color: var(--crm-text-muted);
+  }
+
+  /* `.crm-small` and `.crm-normal` sit on the label for the wide table; here it matches "By" exactly. */
+  .crm-timeline-table__details-row > dt {
+    flex: none;
+    font-size: inherit;
+    font-weight: 600 !important;
+  }
+
+  .crm-timeline-table__details-row > dt::after {
+    content: none;
+  }
+
+  .crm-timeline-table__details-row > dd {
+    text-align: right;
+  }
+
+  .crm-timeline-table__details .crm-stage-when {
+    text-align: right;
+  }
 }
