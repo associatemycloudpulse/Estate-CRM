@@ -445,6 +445,12 @@ p {
 .crm-table { margin-bottom: 0; }
 .crm-table > :not(caption) > * > * { vertical-align: middle; }
 
+/* More room in each cell, and between a value and the small line under it. Phones keep their own card layout. */
+@media (min-width: 576px) {
+  .crm-table.crm-table--roomy > :not(caption) > * > * { padding: 1.1rem 1.25rem; }
+}
+.crm-table--roomy > tbody > tr > td > div.crm-small { margin-top: 0.35rem; }
+
 /* DataTable with maxHeight: scrolls inside its box and keeps the header row visible. */
 .crm-table-scroll { overflow-y: auto; }
 .crm-table-scroll > .table > thead > tr > th {
