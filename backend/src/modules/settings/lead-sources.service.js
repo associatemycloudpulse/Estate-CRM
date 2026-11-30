@@ -4,6 +4,7 @@ import { Lead } from '../leads/lead.model.js';
 import { LeadSource } from './lead-source.model.js';
 import { AppError } from '../../utils/AppError.js';
 import { writeAudit } from '../audit-logs/audit.service.js';
+import { emitToCompany } from '../../realtime/index.js';
 import { ensureCompanyDefaults } from './company-settings.service.js';
 
 export function serializeSource(source, leadCount) {
@@ -17,6 +18,9 @@ export function serializeSource(source, leadCount) {
     ...(leadCount !== undefined ? { leadCount } : {}),
   };
 }
+
+/** Tells every open screen of the company to fetch the sources again. The signal carries no data. */
+const announce = (req) => emitToCompany(String(req.companyId), 'lead-sources:changed', {});
 
 const notFound = () => new AppError('Lead source not found', { status: 404, code: 'NOT_FOUND' });
 const duplicate = () => new AppError('A lead source with this name already exists', { status: 409, code: 'DUPLICATE' });
@@ -55,6 +59,7 @@ export async function createSource({ req, body }) {
     summary: `Created lead source ${source.name}`,
     after: serializeSource(source),
   });
+  announce(req);
   return serializeSource(source, 0);
 }
 
@@ -74,6 +79,7 @@ export async function updateSource({ req, id, body }) {
     if (error.code === 11000) throw duplicate();
     throw error;
   }
+  announce(req);
   await writeAudit({
     req,
     action: 'lead_source.update',
@@ -97,6 +103,7 @@ export async function deleteSource({ req, id }) {
     throw new AppError(`Source is used by ${used} lead(s). Deactivate it instead.`, { status: 409, code: 'SOURCE_IN_USE' });
   }
   await source.deleteOne();
+  announce(req);
   await writeAudit({
     req,
     action: 'lead_source.delete',

@@ -210,7 +210,7 @@ export function LeadDetailPage() {
   const createdWarnings = location.state?.warnings ?? [];
 
   if (lead.isLoading || lookups.isLoading) return <LoadingSkeleton count={6} label="Loading lead" />;
-  if (lead.isError || lookups.isError) {
+  if (lead.isError || (lookups.isError && !lookups.data)) {
     const error = lead.error ?? lookups.error;
     return (
       <ErrorState

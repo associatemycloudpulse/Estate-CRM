@@ -650,6 +650,21 @@ html {
   justify-content: flex-end;
 }
 
+/* A card footer with pagination on the left and an action on the right: the action stays right even when it is
+   alone (no records, so no pagination). */
+.crm-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+  margin-top: var(--crm-space-2);
+}
+
+.crm-card-foot > .btn:last-child {
+  margin-left: auto;
+}
+
 .crm-note-actions {
   justify-content: flex-end;
 }

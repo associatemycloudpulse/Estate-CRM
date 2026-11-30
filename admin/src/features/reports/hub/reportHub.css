@@ -193,15 +193,6 @@
   gap: 0.35rem;
 }
 
-.rh-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--crm-space-3);
-  margin-top: var(--crm-space-2);
-}
-
 /* ---- Look: the same lifted tiles as elsewhere in the app ---- */
 .rh-filters {
   padding: var(--crm-space-4);

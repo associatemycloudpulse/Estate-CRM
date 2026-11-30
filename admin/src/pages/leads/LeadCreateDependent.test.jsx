@@ -1,8 +1,9 @@
 // New-lead form: fields that depend on each other (property type -> configuration, source -> details and campaigns,
 // team <-> agent), tags, the default lead temperature, and double-submit protection.
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createQueryClient } from '@/lib/query/queryClient';
 import { lead, lookups } from '@/test/fixtures';
 import { renderWithProviders } from '@/test/render';
 import { LeadCreatePage } from './LeadCreatePage';
@@ -25,8 +26,8 @@ const ASSIGNMENT = {
 };
 
 const optionNames = (label) => within(screen.getByLabelText(label)).getAllByRole('option').map((o) => o.textContent);
-const openForm = async () => {
-  renderWithProviders(<LeadCreatePage />);
+const openForm = async (client) => {
+  renderWithProviders(<LeadCreatePage />, { client });
   await screen.findByRole('button', { name: /create lead/i });
 };
 async function fillRequired() {
@@ -68,11 +69,10 @@ describe('property configuration', () => {
 });
 
 describe('source details and campaigns', () => {
-  it('offers only WhatsApp and Email, each with its own detail field', async () => {
+  it('offers every active source, each with its own detail field', async () => {
     await openForm();
     await screen.findByRole('option', { name: 'WhatsApp' });
-    expect(optionNames('Lead source *')).toEqual(['Select a source…', 'WhatsApp', 'Email']);
-    for (const hidden of ['Website', 'Facebook', 'Meta Ads']) expect(screen.queryByRole('option', { name: hidden })).not.toBeInTheDocument();
+    expect(optionNames('Lead source *')).toEqual(expect.arrayContaining(['Website', 'Facebook', 'Meta Ads', 'WhatsApp', 'Email']));
     expect(screen.queryByLabelText(/^platform/i)).not.toBeInTheDocument();
 
     await userEvent.selectOptions(screen.getByLabelText('Lead source *'), 's5');
@@ -192,5 +192,29 @@ describe('tags, temperature and submitting', () => {
     await userEvent.dblClick(screen.getByRole('button', { name: /create lead/i }));
     expect(leadsApi.create).toHaveBeenCalledTimes(1);
     finish({ data: lead(), warnings: [] });
+  });
+});
+
+describe('sources changed while the form is open', () => {
+  it('keeps what was typed and asks for another source when the chosen one is switched off', async () => {
+    const client = createQueryClient();
+    await openForm(client);
+    await fillRequired();
+    settingsApi.lookups.mockResolvedValue({ data: { ...lookups, sources: lookups.sources.filter((s) => s.id !== 's5') } });
+    await act(() => client.invalidateQueries({ queryKey: ['settings', 'lookups'] })); // what the live signal does
+    await waitFor(() => expect(screen.queryByRole('option', { name: 'WhatsApp' })).not.toBeInTheDocument());
+    expect(screen.getByLabelText(/customer name/i)).toHaveValue('Anita Rao');
+    expect(screen.getByText('This source was switched off. Choose another.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /create lead/i }));
+    expect(leadsApi.create).not.toHaveBeenCalled();
+  });
+
+  it('keeps the form on screen when the background refresh fails', async () => {
+    const client = createQueryClient();
+    await openForm(client);
+    await fillRequired();
+    settingsApi.lookups.mockRejectedValue(new Error('offline'));
+    await act(() => client.invalidateQueries({ queryKey: ['settings', 'lookups'] }));
+    expect(screen.getByLabelText(/customer name/i)).toHaveValue('Anita Rao');
   });
 });

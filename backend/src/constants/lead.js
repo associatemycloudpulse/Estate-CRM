@@ -87,8 +87,8 @@ export const DEFAULT_SOURCES = [
 ];
 
 /**
- * The only sources a person can pick for a new lead, and the only ones an acquisition campaign can run on: WhatsApp and
- * Email. How a lead entered the CRM is `createdVia`, not a source.
+ * The only sources an acquisition campaign can run on: WhatsApp and Email. A new lead can be filed under any active
+ * source. How a lead entered the CRM is `createdVia`, not a source.
  */
 export const STANDARD_SOURCE_KEYS = ['whatsapp', 'email'];
 /** Source rows added to companies that predate them. The integrations still file leads under Meta Ads, Google Ads, Website and so on. */

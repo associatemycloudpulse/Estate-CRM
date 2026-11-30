@@ -15,7 +15,7 @@ export function LeadCreatePage() {
   const navigate = useNavigate();
   const permissions = useAuthStore((s) => s.permissions);
   const canAssign = can(permissions, 'lead:assign');
-  const lookups = useLookups();
+  const lookups = useLookups({ refetchOnMount: 'always' }); // a freshly opened form never starts from an old source list
   const assignment = useAssignmentOptions(canAssign);
   const createLead = useCreateLead();
   const [duplicate, setDuplicate] = useState(null);
@@ -40,7 +40,8 @@ export function LeadCreatePage() {
   }
 
   if (lookups.isLoading) return <LoadingSkeleton count={6} label="Loading form" />;
-  if (lookups.isError) return <ErrorState onRetry={() => lookups.refetch()} retrying={lookups.isFetching} />;
+  // Only when there is nothing to show: a failed background refresh must not remove a half-filled form.
+  if (lookups.isError && !lookups.data) return <ErrorState onRetry={() => lookups.refetch()} retrying={lookups.isFetching} />;
 
   const duplicateNotice = duplicate ? (
     <div className="alert alert-warning crm-alert-tight crm-small crm-mt-2 crm-flush" role="status">
