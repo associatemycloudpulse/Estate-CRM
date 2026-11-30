@@ -3,11 +3,11 @@ import * as users from './users.service.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 
 export const list = asyncHandler(async (req, res) => {
-  res.json(await users.listUsers({ companyId: req.companyId, query: req.validated.query }));
+  res.json(await users.listUsers({ companyId: req.companyId, query: req.validated.query, viewerRoleKey: req.roleKey }));
 });
 
 export const get = asyncHandler(async (req, res) => {
-  res.json({ data: await users.getUser({ companyId: req.companyId, id: req.params.id }) });
+  res.json({ data: await users.getUser({ companyId: req.companyId, id: req.params.id, viewerRoleKey: req.roleKey }) });
 });
 
 export const create = asyncHandler(async (req, res) => {

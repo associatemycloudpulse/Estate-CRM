@@ -7,6 +7,7 @@ import { FollowUp } from '../follow-ups/follow-up.model.js';
 import { Lead } from '../leads/lead.model.js';
 import { SiteVisit } from '../site-visits/site-visit.model.js';
 import { User } from '../users/user.model.js';
+import { withoutSuperAdmin } from '../users/hidden-users.js';
 import { bookingFilter, createdIn, describeContext, followUpFilter, leadFilter, leadLinkStages, measure, pageOf, pct, round1, visitFilter, windows } from './report-base.js';
 
 const NO_TEAM = 'No team';
@@ -112,7 +113,7 @@ export async function getTeamReport(ctx) {
   const byBook = toMap(bookRows);
   const ids = new Set([...leadRows, ...openRows, ...dueRows, ...overdueRows, ...visitRows, ...bookRows].map((r) => String(r._id)));
 
-  const users = await User.find({ _id: { $in: [...ids] }, companyId: ctx.req.companyId })
+  const users = await User.find({ _id: { $in: [...ids] }, companyId: ctx.req.companyId, ...(await withoutSuperAdmin(ctx.req.companyId)) })
     .select('name teamId assignment')
     .populate({ path: 'teamId', select: 'name' })
     .lean();

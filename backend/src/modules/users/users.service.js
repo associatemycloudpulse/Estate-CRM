@@ -3,6 +3,7 @@ import { SYSTEM_ROLES } from '../../constants/roles.js';
 import { Role } from '../roles/role.model.js';
 import { Team } from '../teams/team.model.js';
 import { User } from './user.model.js';
+import { hiddenFrom } from './hidden-users.js';
 import { AppError } from '../../utils/AppError.js';
 import { buildSearchFilter, buildSort, paginate } from '../../utils/pagination.js';
 import { writeAudit } from '../audit-logs/audit.service.js';
@@ -53,6 +54,13 @@ const notFound = () => new AppError('User not found', { status: 404, code: 'NOT_
 async function loadUser(companyId, id) {
   const user = await User.findOne({ _id: id, companyId }).populate(POPULATE);
   if (!user) throw notFound();
+  return user;
+}
+
+/** The account as a page may show it: a Super Admin does not exist for anyone else. */
+async function loadVisibleUser(companyId, id, viewerRoleKey) {
+  const user = await loadUser(companyId, id);
+  if (user.roleId?.key === SYSTEM_ROLES.SUPER_ADMIN && viewerRoleKey !== SYSTEM_ROLES.SUPER_ADMIN) throw notFound();
   return user;
 }
 
@@ -125,8 +133,12 @@ function applyProfile(user, body) {
   for (const key of PROFILE_LISTS) if (body[key] !== undefined) user.set(`profile.${key}`, unique(body[key]));
 }
 
-export async function listUsers({ companyId, query }) {
-  const filter = { companyId, ...buildSearchFilter(query.search, ['name', 'email', 'phone']) };
+export async function listUsers({ companyId, query, viewerRoleKey }) {
+  const filter = {
+    companyId,
+    ...buildSearchFilter(query.search, ['name', 'email', 'phone']),
+    $and: [await hiddenFrom(companyId, viewerRoleKey)],
+  };
   if (query.status) filter.status = query.status;
   if (query.roleId) filter.roleId = query.roleId;
   if (query.teamId) filter.teamId = query.teamId;
@@ -141,8 +153,8 @@ export async function listUsers({ companyId, query }) {
   return { data: result.data.map(serializeUser), meta: result.meta };
 }
 
-export async function getUser({ companyId, id }) {
-  return serializeUser(await loadUser(companyId, id));
+export async function getUser({ companyId, id, viewerRoleKey }) {
+  return serializeUser(await loadVisibleUser(companyId, id, viewerRoleKey));
 }
 
 export async function createUser({ req, body }) {
@@ -302,7 +314,7 @@ export async function listUserOptions({ companyId }) {
 
 /** Active sessions of a user in the caller's company. */
 export async function listUserSessions({ req, id }) {
-  const user = await loadUser(req.companyId, id);
+  const user = await loadVisibleUser(req.companyId, id, req.roleKey);
   return sessions.listSessions({ companyId: req.companyId, userId: user._id, currentFamilyId: req.sessionId });
 }
 
@@ -326,7 +338,7 @@ export async function revokeAllUserSessionsAdmin({ req, id }) {
 
 /** Sign-in attempts of a user in the caller's company. */
 export async function userLoginHistory({ req, id, limit }) {
-  const user = await loadUser(req.companyId, id);
+  const user = await loadVisibleUser(req.companyId, id, req.roleKey);
   return sessions.listLoginHistory({ companyId: req.companyId, userId: user._id, limit });
 }
 

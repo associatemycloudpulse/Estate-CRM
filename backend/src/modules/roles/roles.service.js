@@ -170,14 +170,14 @@ export async function listRoles(companyId, actorRoleKey) {
   ]);
   const byRole = new Map(counts.map((c) => [String(c._id), c.n]));
   return roles
-    .slice()
+    .filter((r) => r.key !== SYSTEM_ROLES.SUPER_ADMIN || actorRoleKey === SYSTEM_ROLES.SUPER_ADMIN)
     .sort(compareRoles)
     .map((r) => serializeRole(r, byRole.get(r._id.toString()) ?? 0, actorRoleKey));
 }
 
 export async function getRole(companyId, id, actorRoleKey) {
   const role = await Role.findOne({ _id: id, companyId });
-  if (!role) throw new AppError('Role not found', { status: 404, code: 'NOT_FOUND' });
+  if (!role || (role.key === SYSTEM_ROLES.SUPER_ADMIN && actorRoleKey !== SYSTEM_ROLES.SUPER_ADMIN)) throw new AppError('Role not found', { status: 404, code: 'NOT_FOUND' });
   const userCount = await User.countDocuments({ companyId, roleId: role._id });
   return serializeRole(role, userCount, actorRoleKey);
 }

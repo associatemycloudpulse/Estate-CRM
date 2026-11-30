@@ -7,6 +7,7 @@ import { LeadAssignment } from '../leads/lead-assignment.model.js';
 import { agentLoads, availabilityProblem } from '../leads/lead-assignment.service.js';
 import { Team } from '../teams/team.model.js';
 import { User } from '../users/user.model.js';
+import { hiddenFrom, withoutSuperAdmin } from '../users/hidden-users.js';
 import { serializeUser } from '../users/users.service.js';
 
 const SORTABLE = ['name', 'email', 'status', 'createdAt', 'lastLoginAt'];
@@ -29,7 +30,7 @@ export function agentScope(req) {
 }
 
 async function loadAgent(req, id) {
-  const user = await User.findOne({ $and: [agentScope(req), { _id: id }] }).populate(POPULATE);
+  const user = await User.findOne({ $and: [agentScope(req), { _id: id }, await hiddenFrom(req.companyId, req.roleKey)] }).populate(POPULATE);
   if (!user) throw notFound();
   return user;
 }
@@ -84,7 +85,7 @@ function withWorkload(user, load) {
 }
 
 export async function listAgents({ req, query }) {
-  const filter = { $and: [agentScope(req), buildSearchFilter(query.search, ['name', 'email', 'phone'])] };
+  const filter = { $and: [agentScope(req), buildSearchFilter(query.search, ['name', 'email', 'phone']), await withoutSuperAdmin(req.companyId)] };
   for (const key of ['status', 'teamId', 'roleId']) if (query[key]) filter.$and.push({ [key]: query[key] });
   if (query.available === true) filter.$and.push({ 'assignment.available': { $ne: false } });
   if (query.available === false) filter.$and.push({ 'assignment.available': false });
@@ -102,7 +103,7 @@ export async function listAgents({ req, query }) {
 
 /** Every active agent (no paging) with workload: feeds the workload view and the assignment pickers. */
 export async function workloadOverview({ req }) {
-  const users = await User.find({ $and: [agentScope(req), { status: 'active' }] }).populate(POPULATE).sort({ name: 1 }).limit(500);
+  const users = await User.find({ $and: [agentScope(req), { status: 'active' }, await withoutSuperAdmin(req.companyId)] }).populate(POPULATE).sort({ name: 1 }).limit(500);
   const loads = await workloadFor(req.companyId, users.map((u) => u._id));
   const agents = users.map((u) => withWorkload(u, loads.get(u._id.toString())));
   return {
@@ -232,7 +233,7 @@ export async function teamInsights({ req, id, days }) {
   if (!team || (req.dataScope !== 'company' && mine !== team._id.toString())) {
     throw new AppError('Team not found', { status: 404, code: 'NOT_FOUND' });
   }
-  const users = await User.find({ companyId: req.companyId, teamId: team._id }).populate(POPULATE).sort({ name: 1 });
+  const users = await User.find({ companyId: req.companyId, teamId: team._id, ...(await withoutSuperAdmin(req.companyId)) }).populate(POPULATE).sort({ name: 1 });
   const ids = users.map((u) => u._id);
   const loads = await workloadFor(req.companyId, ids);
   const members = users.map((u) => withWorkload(u, loads.get(u._id.toString())));

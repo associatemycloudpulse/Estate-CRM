@@ -2,6 +2,7 @@ import { FollowUp } from '../follow-ups/follow-up.model.js';
 import { Lead } from '../leads/lead.model.js';
 import { LeadSource } from '../settings/lead-source.model.js';
 import { User } from '../users/user.model.js';
+import { withoutSuperAdmin } from '../users/hidden-users.js';
 import { toCsv } from '../../utils/csv.js';
 import { DEFAULT_ROLES } from '../../constants/roles.js';
 import { getSettingsDocument } from '../settings/company-settings.service.js';
@@ -118,7 +119,7 @@ export async function getAgentPerformance({ req, query }) {
   ]);
 
   const ids = new Set([...leadRows, ...doneRows, ...overdueRows].map((r) => String(r._id)));
-  const users = await User.find({ _id: { $in: [...ids] }, companyId: req.companyId })
+  const users = await User.find({ _id: { $in: [...ids] }, companyId: req.companyId, ...(await withoutSuperAdmin(req.companyId)) })
     .select('name')
     .populate({ path: 'teamId', select: 'name' })
     .populate({ path: 'roleId', select: 'key name' });

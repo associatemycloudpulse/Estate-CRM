@@ -11,6 +11,7 @@ import { POPULATE, ctxOf, serializeLead } from '../leads/lead.shared.js';
 import { Property } from '../properties/property.model.js';
 import { getSettingsDocument } from '../settings/company-settings.service.js';
 import { User } from '../users/user.model.js';
+import { superAdminUserIds } from '../users/hidden-users.js';
 import { resolvePeriod } from './dashboard-period.js';
 import { leadBase, oid, withPeople } from './dashboard-stats.service.js';
 
@@ -117,6 +118,8 @@ async function agentPerformance({ req, f, from, to, now }) {
         },
       },
     },
+    // Dropped before the limit, so the table still fills up with real agents.
+    { $match: { _id: { $nin: await superAdminUserIds(req.companyId) } } },
     { $sort: { won: -1, leads: -1 } },
     { $limit: AGENTS },
   ]);

@@ -2,6 +2,7 @@ import { Team } from './team.model.js';
 import { Branch } from '../settings/branch.model.js';
 import { Project } from '../projects/project.model.js';
 import { User } from '../users/user.model.js';
+import { hiddenFrom } from '../users/hidden-users.js';
 import { AppError } from '../../utils/AppError.js';
 import { buildSearchFilter, buildSort, paginate } from '../../utils/pagination.js';
 import { writeAudit } from '../audit-logs/audit.service.js';
@@ -46,9 +47,10 @@ async function assertManager(companyId, managerId) {
   }
 }
 
-async function memberCounts(companyId, teamIds) {
+async function memberCounts(companyId, teamIds, viewerRoleKey) {
+  const hidden = await hiddenFrom(companyId, viewerRoleKey);
   const rows = await User.aggregate([
-    { $match: { companyId, teamId: { $in: teamIds } } },
+    { $match: { companyId, teamId: { $in: teamIds }, ...hidden } },
     { $group: { _id: '$teamId', n: { $sum: 1 } } },
   ]);
   return new Map(rows.map((r) => [String(r._id), r.n]));
@@ -60,7 +62,7 @@ async function loadTeam(companyId, id) {
   return team;
 }
 
-export async function listTeams({ companyId, query }) {
+export async function listTeams({ companyId, query, viewerRoleKey }) {
   const filter = { companyId, ...buildSearchFilter(query.search, ['name', 'description']) };
   if (query.status) filter.status = query.status;
 
@@ -71,16 +73,16 @@ export async function listTeams({ companyId, query }) {
     populate: { path: 'managerId', select: 'name' },
     lean: false,
   });
-  const counts = await memberCounts(companyId, result.data.map((t) => t._id));
+  const counts = await memberCounts(companyId, result.data.map((t) => t._id), viewerRoleKey);
   return {
     data: result.data.map((t) => serializeTeam(t, { memberCount: counts.get(t._id.toString()) ?? 0 })),
     meta: result.meta,
   };
 }
 
-export async function getTeam({ companyId, id }) {
+export async function getTeam({ companyId, id, viewerRoleKey }) {
   const team = await loadTeam(companyId, id);
-  const members = await User.find({ companyId, teamId: team._id })
+  const members = await User.find({ companyId, teamId: team._id, ...(await hiddenFrom(companyId, viewerRoleKey)) })
     .select('name email status roleId')
     .populate({ path: 'roleId', select: 'name' })
     .sort({ name: 1 });
@@ -120,7 +122,7 @@ export async function createTeam({ req, body }) {
     summary: `Created team ${team.name}`,
     after: serializeTeam(team),
   });
-  return getTeam({ companyId: req.companyId, id: team._id });
+  return getTeam({ companyId: req.companyId, viewerRoleKey: req.roleKey, id: team._id });
 }
 
 export async function updateTeam({ req, id, body }) {
@@ -151,7 +153,7 @@ export async function updateTeam({ req, id, body }) {
     before,
     after: serializeTeam(team),
   });
-  return getTeam({ companyId: req.companyId, id });
+  return getTeam({ companyId: req.companyId, viewerRoleKey: req.roleKey, id });
 }
 
 /** Adds users to a team. A user belongs to one team, so this moves them from any previous team. */
@@ -170,7 +172,7 @@ export async function addMembers({ req, id, userIds }) {
     summary: `Added ${users.length} member(s) to ${team.name}`,
     meta: { userIds },
   });
-  return getTeam({ companyId: req.companyId, id });
+  return getTeam({ companyId: req.companyId, viewerRoleKey: req.roleKey, id });
 }
 
 export async function removeMember({ req, id, userId }) {
@@ -185,7 +187,7 @@ export async function removeMember({ req, id, userId }) {
     summary: `Removed a member from ${team.name}`,
     meta: { userId },
   });
-  return getTeam({ companyId: req.companyId, id });
+  return getTeam({ companyId: req.companyId, viewerRoleKey: req.roleKey, id });
 }
 
 export async function deleteTeam({ req, id }) {

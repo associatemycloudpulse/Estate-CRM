@@ -3,11 +3,11 @@ import * as teams from './teams.service.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 
 export const list = asyncHandler(async (req, res) => {
-  res.json(await teams.listTeams({ companyId: req.companyId, query: req.validated.query }));
+  res.json(await teams.listTeams({ companyId: req.companyId, query: req.validated.query, viewerRoleKey: req.roleKey }));
 });
 
 export const get = asyncHandler(async (req, res) => {
-  res.json({ data: await teams.getTeam({ companyId: req.companyId, id: req.params.id }) });
+  res.json({ data: await teams.getTeam({ companyId: req.companyId, id: req.params.id, viewerRoleKey: req.roleKey }) });
 });
 
 export const create = asyncHandler(async (req, res) => {
