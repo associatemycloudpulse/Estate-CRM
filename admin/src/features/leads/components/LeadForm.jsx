@@ -22,6 +22,7 @@ import {
 import { fieldErrorsFromApi } from '@/lib/api/query';
 import { amountPreview } from '@/lib/utils/money';
 
+const SOURCE_OFF = 'This source was switched off. Choose another.';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phoneOk = (v) => v.replace(/\D/g, '').length >= 8 && /^[+\d][\d\s()-]*$/.test(v.trim());
 // Lead temperature choices, hottest first. Labels come from STATUS_PRESETS so a company's own wording is used.
@@ -200,6 +201,8 @@ export function LeadForm({ mode, lead, lookups, assignment, onSubmit, onCancel, 
   // Every source switched on in company settings can be chosen (the lookups carry only the active ones).
   const sources = useMemo(() => lookups.sources ?? [], [lookups.sources]);
   const source = sources.find((s) => s.id === values.sourceId);
+  // The list updates live: the chosen source can be switched off while the form is being filled.
+  const sourceOff = Boolean(values.sourceId) && !source && values.sourceId !== lead?.sourceId;
   const platforms = source?.platforms?.length ? PLATFORMS.filter(([key]) => source.platforms.includes(key)) : [];
   const detail = source ? (source.detail ?? (source.standard === false ? { label: 'Source details', placeholder: '' } : null)) : null;
   const campaignList = campaigns.data?.data ?? [];
@@ -241,6 +244,7 @@ export function LeadForm({ mode, lead, lookups, assignment, onSubmit, onCancel, 
     event.preventDefault();
     if (submitting.current) return;
     const found = validateLeadValues(values);
+    if (sourceOff) found.sourceId = SOURCE_OFF;
     setErrors(found);
     if (Object.keys(found).length) return;
     submitting.current = true;
@@ -410,8 +414,8 @@ export function LeadForm({ mode, lead, lookups, assignment, onSubmit, onCancel, 
       <fieldset disabled={saving} className="crm-form-grid">
         <legend className="crm-legend">Lead source &amp; tracking</legend>
         <div className="crm-span-6">
-          <FormField label="Lead source" required error={errors.sourceId} className="crm-form-field--flush">
-            <Form.Select value={values.sourceId} onChange={changeSource}>
+          <FormField label="Lead source" required error={sourceOff ? SOURCE_OFF : errors.sourceId} className="crm-form-field--flush">
+            <Form.Select value={sourceOff ? '' : values.sourceId} onChange={changeSource}>
               <option value="">Select a source…</option>
               {sources.map((s) => (
                 <option key={s.id} value={s.id}>

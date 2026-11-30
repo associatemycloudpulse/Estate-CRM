@@ -3,6 +3,7 @@ import { apiRequest } from '@/lib/api/http';
 import { getAccessToken } from '@/lib/auth/accessToken';
 import { refreshAccess } from '@/lib/auth/session';
 import { isOwnMove, isOwnPriority } from '@/features/leads/pipelineBoard';
+import { settingsKeys } from '@/features/settings/hooks/useSettings';
 import { queryClient } from '@/lib/query/queryClient';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
@@ -49,12 +50,18 @@ export function bindRealtime(socket, client = queryClient) {
   });
   // A message arrived, was sent, or its delivery ticks changed: refresh the inbox and any open conversation at once.
   socket.on('communication:changed', () => client.invalidateQueries({ queryKey: ['communications'] }));
+  // A lead source was added, switched on or off, or removed: refresh the source lists. Anything typed in a form stays.
+  socket.on('lead-sources:changed', () => {
+    client.invalidateQueries({ queryKey: settingsKeys.lookups });
+    client.invalidateQueries({ queryKey: settingsKeys.sources });
+  });
   return () => {
     clearTimeout(dashboardTimer);
     socket.off('dashboard:changed');
     socket.off('notification');
     socket.off('lead:changed');
     socket.off('communication:changed');
+    socket.off('lead-sources:changed');
   };
 }
 

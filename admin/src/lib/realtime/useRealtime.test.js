@@ -69,6 +69,16 @@ describe('bindRealtime', () => {
     expect(invalidated).toEqual(['notifications', 'communications']);
   });
 
+  it('refreshes the source lists when a lead source changes', () => {
+    const socket = fakeSocket();
+    bindRealtime(socket, client);
+    socket.receive('lead-sources:changed', {});
+    expect(client.invalidateQueries.mock.calls.map(([filters]) => filters.queryKey)).toEqual([
+      ['settings', 'lookups'],
+      ['settings', 'sources'],
+    ]);
+  });
+
   it('stops listening, and cancels a pending refresh, when unbound', () => {
     const socket = fakeSocket();
     const unbind = bindRealtime(socket, client);
@@ -76,7 +86,7 @@ describe('bindRealtime', () => {
     unbind();
     vi.advanceTimersByTime(DASHBOARD_REFRESH_DELAY_MS * 2);
     expect(invalidated).toEqual([]);
-    for (const event of ['dashboard:changed', 'lead:changed', 'notification', 'communication:changed']) expect(socket.has(event)).toBe(false);
+    for (const event of ['dashboard:changed', 'lead:changed', 'notification', 'communication:changed', 'lead-sources:changed']) expect(socket.has(event)).toBe(false);
   });
 });
 
