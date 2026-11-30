@@ -5,6 +5,7 @@ import { refreshAccess } from '@/lib/auth/session';
 import { isOwnMove, isOwnPriority } from '@/features/leads/pipelineBoard';
 import { settingsKeys } from '@/features/settings/hooks/useSettings';
 import { queryClient } from '@/lib/query/queryClient';
+import { useToastStore } from '@/store/toast.store';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
@@ -20,6 +21,9 @@ export function socketOrigin(base = API_BASE, fallback = window.location.origin)
 /** Several signals can arrive together (a lead is created and assigned); the dashboard refetches once for the burst. */
 export const DASHBOARD_REFRESH_DELAY_MS = 400;
 
+/** The screens that hold the work a notification is about, for work that does not also announce a lead change. */
+const NOTIFIED_SCREENS = { followup_assigned: 'follow-ups', visit_assigned: 'site-visits', visit_changed: 'site-visits', booking_event: 'bookings' };
+
 /** Wires a server event to query invalidation so open screens refresh without a reload. */
 export function bindRealtime(socket, client = queryClient) {
   let dashboardTimer = null;
@@ -30,6 +34,10 @@ export function bindRealtime(socket, client = queryClient) {
   });
   socket.on('notification', (notification) => {
     client.invalidateQueries({ queryKey: ['notifications'] });
+    const screen = NOTIFIED_SCREENS[notification?.type];
+    if (screen) client.invalidateQueries({ queryKey: [screen] });
+    // A popup, so the person sees it on whichever page they are.
+    if (notification?.title) useToastStore.getState().push(notification.title, 'info');
     // The Super Admin restricted or restored this person: refresh permissions and the notice banner right away.
     if (notification?.type === 'access_changed') refreshAccess();
   });

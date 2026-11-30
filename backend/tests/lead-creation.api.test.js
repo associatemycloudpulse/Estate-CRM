@@ -7,6 +7,7 @@ import { Lead } from '../src/modules/leads/lead.model.js';
 import { LeadActivity } from '../src/modules/leads/lead-activity.model.js';
 import { Team } from '../src/modules/teams/team.model.js';
 import { User } from '../src/modules/users/user.model.js';
+import { Notification } from '../src/modules/notifications/notification.model.js';
 import { bearer, createCompanyAdmin, createLimitedUser, loginAs } from './helpers/factories.js';
 
 const app = createApp();
@@ -63,6 +64,23 @@ describe('lead temperature', () => {
     expect((await api('patch', `/leads/${lead.id}`, tokenA).send({ priority: 'not_assessed' })).body.data.priority).toBe('not_assessed');
     const list = await api('get', '/leads?priority=not_assessed&limit=100', tokenA);
     expect(list.body.data.some((l) => l.id === lead.id)).toBe(true);
+  });
+});
+
+describe('telling the chosen agent', () => {
+  const told = (leadId) => Notification.find({ 'link.id': leadId, type: 'lead_assigned' }).lean();
+
+  it('notifies the agent picked on the form, once', async () => {
+    const lead = (await create({ ownerId: rahul.user._id.toString() })).body.data;
+    const notices = await told(lead.id);
+    expect(notices).toHaveLength(1);
+    expect(String(notices[0].userId)).toBe(String(rahul.user._id));
+    expect(notices[0].title).toBe('New lead assigned: New Customer');
+  });
+
+  it('does not notify people about a lead they keep themselves', async () => {
+    const lead = (await create({ ownerId: a.user._id.toString() })).body.data;
+    expect(await told(lead.id)).toHaveLength(0);
   });
 });
 
