@@ -346,7 +346,8 @@ describe('automatic assignment (Part 7)', () => {
   it('does not auto-assign when the creator already picked an owner or is an agent', async () => {
     const explicit = await mk(tokenC, { ownerId: c.user._id.toString() });
     expect(explicit.body.data.ownerName).toBe('Test Admin');
-    expect(await LeadAssignment.countDocuments({ leadId: explicit.body.data.id })).toBe(0);
+    // The only history row is the creator's own choice: nothing was assigned automatically or by fallback.
+    expect(await LeadAssignment.find({ leadId: explicit.body.data.id }).distinct('kind')).toEqual(['manual']);
   });
 
   it('lets admins set availability and capacity on a user', async () => {

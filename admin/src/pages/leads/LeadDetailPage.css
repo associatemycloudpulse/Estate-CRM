@@ -93,3 +93,70 @@
   gap: 0.25rem;
   min-width: 0;
 }
+
+/* Requirement card: three tiles a row where there is room, two on a narrow card. */
+.crm-req {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 45%), 1fr));
+  gap: var(--crm-space-3);
+  margin: 0;
+}
+
+@container (min-width: 34rem) {
+  .crm-req {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.crm-req-card > .card-body {
+  container-type: inline-size;
+}
+
+.crm-req__item {
+  min-width: 0;
+  padding: var(--crm-space-3);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md, 0.5rem);
+  background: var(--crm-surface-muted);
+}
+
+.crm-req__item--wide {
+  grid-column: 1 / -1;
+}
+
+.crm-req__item > dt {
+  margin-bottom: 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--crm-text-muted);
+}
+
+.crm-req__item > dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.crm-req__item--wide > dd {
+  font-weight: 500;
+}
+
+/* Each preferred area is its own chip, so a long list wraps between places and never inside a name. */
+.crm-req__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: normal;
+}
+
+.crm-req__chips > li {
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--crm-border-strong);
+  border-radius: 999px;
+  background: var(--crm-surface);
+  font-size: 0.8125rem;
+}

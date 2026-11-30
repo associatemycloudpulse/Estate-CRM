@@ -9,11 +9,11 @@ export const CARD_FIELDS = [
   { key: 'source', label: 'Source', on: true },
   { key: 'followUp', label: 'Next follow-up', on: true },
   { key: 'owner', label: 'Assigned agent', on: true },
-  { key: 'code', label: 'Lead code', on: false },
-  { key: 'email', label: 'Email', on: false },
-  { key: 'location', label: 'Location', on: false },
-  { key: 'stageSince', label: 'In stage since', on: false },
-  { key: 'tags', label: 'Tags', on: false },
+  { key: 'code', label: 'Lead code', on: true },
+  { key: 'email', label: 'Email', on: true },
+  { key: 'location', label: 'Location', on: true },
+  { key: 'stageSince', label: 'Stage since', on: true },
+  { key: 'tags', label: 'Tags', on: true },
 ];
 
 const FIELDS_KEY = 'crm.pipeline.cardFields';

@@ -115,6 +115,16 @@ function Field({ label, children }) {
   );
 }
 
+/** One requirement: the label above its value. `wide` takes the whole row. */
+function ReqItem({ label, wide = false, children }) {
+  return (
+    <div className={`crm-req__item${wide ? ' crm-req__item--wide' : ''}`}>
+      <dt>{label}</dt>
+      <dd>{children || '—'}</dd>
+    </div>
+  );
+}
+
 function MetaRow({ label, children, actions }) {
   return (
     <div className="crm-field-row">
@@ -339,26 +349,32 @@ export function LeadDetailPage() {
                 ) : null}
               </dl>
             </Card>
-            <Card body>
+            <Card body className="crm-req-card">
               <h2 className="crm-card-title crm-card-title--spaced">Requirement</h2>
-              <dl className="crm-fields crm-flush">
-                <Field label="Purpose">{l.requirement.purpose ? labelOf(PURPOSES, l.requirement.purpose) : null}</Field>
-                <Field label="Budget">{formatBudget(l.requirement.budgetMinMinor, l.requirement.budgetMaxMinor, lk.currency)}</Field>
-                <Field label="Property type">{(l.requirement.propertyTypes ?? []).map((t) => labelOf(PROPERTY_TYPES, t)).join(', ')}</Field>
-                <Field label="Preferred location">{(l.location.preferredLocations ?? []).join(', ')}</Field>
-                <Field label="Configuration">{l.requirement.configuration ?? (l.requirement.bedrooms != null ? `${l.requirement.bedrooms} BHK` : null)}</Field>
-                <Field label="Preferred area">
+              {/* Short facts in even tiles; the list and the free text, which can be long, get full-width blocks. */}
+              <dl className="crm-req">
+                <ReqItem label="Purpose">{l.requirement.purpose ? labelOf(PURPOSES, l.requirement.purpose) : null}</ReqItem>
+                <ReqItem label="Property type">{(l.requirement.propertyTypes ?? []).map((t) => labelOf(PROPERTY_TYPES, t)).join(', ')}</ReqItem>
+                <ReqItem label="Configuration">{l.requirement.configuration ?? (l.requirement.bedrooms != null ? `${l.requirement.bedrooms} BHK` : null)}</ReqItem>
+                <ReqItem label="Budget">{formatBudget(l.requirement.budgetMinMinor, l.requirement.budgetMaxMinor, lk.currency)}</ReqItem>
+                <ReqItem label="Preferred area">
                   {l.requirement.minAreaSqFt != null || l.requirement.maxAreaSqFt != null
                     ? formatArea(l.requirement.minAreaSqFt, l.requirement.maxAreaSqFt)
                     : null}
-                </Field>
-                <Field label="Timeline">{l.requirement.timeline ? labelOf(TIMELINES, l.requirement.timeline) : null}</Field>
-                <div className="crm-col-12">
-                  <dt className="crm-small crm-muted crm-normal">Additional requirements</dt>
-                  <dd className="crm-flush crm-prewrap">
-                    {l.requirement.notes || '—'}
-                  </dd>
-                </div>
+                </ReqItem>
+                <ReqItem label="Timeline">{l.requirement.timeline ? labelOf(TIMELINES, l.requirement.timeline) : null}</ReqItem>
+                <ReqItem label="Preferred location" wide>
+                  {l.location.preferredLocations?.length ? (
+                    <ul className="crm-req__chips">
+                      {l.location.preferredLocations.map((place) => (
+                        <li key={place}>{place}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </ReqItem>
+                <ReqItem label="Additional requirements" wide>
+                  {l.requirement.notes}
+                </ReqItem>
               </dl>
             </Card>
             {can(permissions, 'followup:view') ? (

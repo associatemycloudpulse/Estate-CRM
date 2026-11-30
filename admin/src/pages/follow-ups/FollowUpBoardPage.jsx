@@ -50,7 +50,7 @@ function BoardCard({ task: f, column, movable, onDragStart, onDragEnd, onAction 
       <div className="crm-board-card__foot">
         <span className="crm-board-card__owner">
           <span aria-hidden="true">
-            <UserAvatar user={{ name: f.ownerName ?? 'Unassigned' }} size="1.5rem" />
+            <UserAvatar user={{ name: f.ownerName ?? 'Unassigned' }} size="1.875rem" />
           </span>
           <span>{f.ownerName ?? 'Unassigned'}</span>
         </span>

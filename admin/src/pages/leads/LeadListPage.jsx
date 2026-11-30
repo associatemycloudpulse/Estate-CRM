@@ -19,6 +19,7 @@ import {
 import { ROUTES, leadDetailPath } from '@/constants/routePaths';
 import { AssignModal } from '@/features/leads/components/AssignModal';
 import { ChangeStageModal } from '@/features/leads/components/ChangeStageModal';
+import { LeadBulkActions } from '@/features/leads/components/LeadBulkActions';
 import { LEAD_COLUMNS, loadVisibleColumns, saveVisibleColumns } from '@/features/leads/leadColumns';
 import { stageShortName } from '@/features/leads/leadFormat';
 import {
@@ -92,6 +93,7 @@ export function LeadListPage() {
   }));
   const [visible, setVisible] = useState(loadVisibleColumns);
   const [dialog, setDialog] = useState(null); // { type, lead? }
+  const [selected, setSelected] = useState([]); // ids ticked on the page being shown
 
   // Follow URL deep-links (?search=, ?stageKey=) when they change while this page is already open.
   const urlSearch = searchParams.get('search') ?? '';
@@ -101,6 +103,14 @@ export function LeadListPage() {
   if (seenUrlKey !== urlKey) {
     setSeenUrlKey(urlKey);
     setParams((p) => ({ ...p, search: urlSearch, stageKey: urlStageKey, page: 1 }));
+  }
+
+  // Another page or filter shows other leads, so a selection never carries over to rows nobody can see.
+  const paramsKey = JSON.stringify(params);
+  const [seenParamsKey, setSeenParamsKey] = useState(paramsKey);
+  if (seenParamsKey !== paramsKey) {
+    setSeenParamsKey(paramsKey);
+    setSelected([]);
   }
 
   const apiParams = useMemo(() => toApiParams(params), [params]);
@@ -122,6 +132,10 @@ export function LeadListPage() {
   const stageFilterLabel = params.stageKey ? stageShortName(stages, params.stageKey) : '';
   const columns = LEAD_COLUMNS.filter((c) => visible.includes(c.key));
   const rows = leads.data?.data ?? [];
+  const selectable = canUpdate || canArchive;
+  const selectedLeads = rows.filter((r) => selected.includes(r.id));
+  const allSelected = rows.length > 0 && selectedLeads.length === rows.length;
+  const toggleSelected = (id) => setSelected((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
 
   function toggleColumn(key) {
     setVisible((current) => {
@@ -194,6 +208,20 @@ export function LeadListPage() {
           <Table hover className="crm-table crm-table--scroll crm-leads-table">
             <thead>
               <tr>
+                {selectable ? (
+                  <th scope="col" className="crm-leads-col--select">
+                    <Form.Check
+                      type="checkbox"
+                      id="select-all-leads"
+                      aria-label="Select all leads on this page"
+                      checked={allSelected}
+                      ref={(input) => {
+                        if (input) input.indeterminate = selectedLeads.length > 0 && !allSelected;
+                      }}
+                      onChange={() => setSelected(allSelected ? [] : rows.map((r) => r.id))}
+                    />
+                  </th>
+                ) : null}
                 {columns.map((col) => (
                   <th
                     key={col.key}
@@ -226,7 +254,18 @@ export function LeadListPage() {
               {rows.map((lead) => {
                 const archived = Boolean(lead.archivedAt);
                 return (
-                  <tr key={lead.id}>
+                  <tr key={lead.id} className={selected.includes(lead.id) ? 'table-active' : undefined}>
+                    {selectable ? (
+                      <td className="crm-leads-col--select">
+                        <Form.Check
+                          type="checkbox"
+                          id={`select-lead-${lead.id}`}
+                          aria-label={`Select ${lead.name}`}
+                          checked={selected.includes(lead.id)}
+                          onChange={() => toggleSelected(lead.id)}
+                        />
+                      </td>
+                    ) : null}
                     {columns.map((col) => (
                       <td key={col.key} className={`crm-leads-col--${col.key}`}>
                         <span className="crm-leads-cell">
@@ -438,6 +477,17 @@ export function LeadListPage() {
           ) : null}
         </div>
       </div>
+
+      {selectable ? (
+        <LeadBulkActions
+          key={paramsKey}
+          leads={selectedLeads}
+          lookups={lookups.data?.data}
+          canUpdate={canUpdate}
+          canArchive={canArchive}
+          onSelectionChange={setSelected}
+        />
+      ) : null}
 
       {body}
 

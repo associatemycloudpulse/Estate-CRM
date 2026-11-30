@@ -58,6 +58,17 @@ export async function updateScoringConfig({ req, body }) {
 const TIMELINE_FRACTION = { immediate: 1, '1_3_months': 0.8, '3_6_months': 0.5, '6_plus_months': 0.2 };
 const TIMELINE_TEXT = { immediate: 'Wants to buy immediately', '1_3_months': 'Plans to buy in 1-3 months', '3_6_months': 'Plans to buy in 3-6 months', '6_plus_months': 'Plans to buy in 6+ months' };
 
+/** The places a lead asked for, as typed, each once: "Sector 54, Gurugram". */
+function wantedPlaces(lead) {
+  const { locality, city, preferredLocations = [] } = lead.location ?? {};
+  const seen = new Map();
+  for (const place of [locality, city, ...preferredLocations]) {
+    const text = String(place ?? '').trim();
+    if (text && !seen.has(text.toLowerCase())) seen.set(text.toLowerCase(), text);
+  }
+  return [...seen.values()].join(', ');
+}
+
 /** Budget, location and type use the best unit currently available, with the same logic the property matcher uses. */
 async function inventoryFactors(companyId, lead) {
   const { properties, projects } = await loadCandidates(companyId, lead);
@@ -78,9 +89,13 @@ async function inventoryFactors(companyId, lead) {
     if (!properties.length) return { fraction: 0, detail: 'No available inventory to compare with' };
     return { fraction: best[key]?.score ?? 0, detail: best[key]?.note ?? 'Nothing available fits' };
   };
+  const location = read('location', 'No preferred location recorded');
+  // When nothing fits, the "best" note is only about whichever unit came first and names a city the lead never asked
+  // for. Say instead where nothing was found, in the lead's own places.
+  if (asked.location && properties.length && !location.fraction) location.detail = `No available unit in ${wantedPlaces(lead)}`;
   return {
     budget_fit: read('budget', 'No budget recorded'),
-    location_match: read('location', 'No preferred location recorded'),
+    location_match: location,
     property_type: read('type', 'No property type recorded'),
   };
 }

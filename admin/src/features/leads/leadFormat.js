@@ -64,6 +64,39 @@ export function joinPhone(code, number) {
   return compact.startsWith('+') ? compact : `${code}${compact.replace(/^0+/, '')}`;
 }
 
+/** "+919000000101" reads as "+91 9000000101". Masked numbers and unknown prefixes are shown as stored. */
+export function displayPhone(value) {
+  const text = value ?? '';
+  if (!/^\+\d+$/.test(text)) return text;
+  const code = COUNTRY_CODES.map(([c]) => c).sort((a, b) => b.length - a.length).find((c) => text.startsWith(c));
+  return code ? [code, text.slice(code.length)].join(' ') : text;
+}
+
+/** "family-buyer" reads as "Family Buyer". */
+export const tagLabel = (tag) => String(tag).split(/[-_\s]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+
+/** What a source's extra detail is called on a card (a Meta Ads detail is the form the person filled in). */
+const SOURCE_DETAIL_LABELS = {
+  meta_ads: 'Enquiry Form',
+  website: 'Landing page',
+  qr_form: 'QR location',
+  google_ads: 'Ad campaign',
+  portal: 'Portal',
+  referral: 'Referred by',
+  whatsapp: 'Entry',
+  email: 'Mailer',
+  walk_in: 'Office',
+};
+export const sourceDetailLabel = (lead) => SOURCE_DETAIL_LABELS[lead.sourceKey] ?? 'Source detail';
+
+/** The detail as a card shows it. A Meta Ads form name "Sector 54 3BHK Form" reads as "Sector 54 · 3BHK". */
+export function sourceDetailText(lead) {
+  const detail = extraSourceDetail(lead);
+  if (lead.sourceKey !== 'meta_ads') return detail;
+  const name = detail.replace(/\s+form$/i, '');
+  return name.replace(/\s+(?:[-·|]\s*)?(\d+(?:\.\d+)?\s*BHK)\b/i, ' · $1');
+}
+
 /** "1,200 – 1,800 sq ft" style label for the preferred size range. */
 export function formatArea(min, max) {
   if (min == null && max == null) return '—';

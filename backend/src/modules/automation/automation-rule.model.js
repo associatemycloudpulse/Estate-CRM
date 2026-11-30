@@ -61,6 +61,8 @@ const automationRuleSchema = new mongoose.Schema(
 );
 
 automationRuleSchema.index({ companyId: 1, enabled: 1, 'trigger.event': 1 });
-automationRuleSchema.index({ companyId: 1, name: 1 }, { unique: true, partialFilterExpression: { archivedAt: { $exists: false } } });
+// A name is unique among live rules. `archivedAt` is part of the key: every live rule has none (so two of them collide),
+// while an archived rule has its own time and frees its name. (MongoDB refuses a partial index on "field is missing".)
+automationRuleSchema.index({ companyId: 1, name: 1, archivedAt: 1 }, { unique: true });
 
 export const AutomationRule = mongoose.model('AutomationRule', automationRuleSchema);

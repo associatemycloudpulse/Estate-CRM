@@ -7,7 +7,7 @@ Node API: Express 5, MongoDB (Mongoose), Socket.IO, background schedulers. Every
 ```bash
 npm install
 cp .env.sample .env
-npm run seed        # creates the first company and admin from the SEED_* variables
+npm run seed        # creates the company and admin from the SEED_* variables; refuses a second company
 npm run dev         # node --watch
 npm start           # production entry point (src/server.js)
 ```
@@ -15,7 +15,7 @@ npm start           # production entry point (src/server.js)
 | Script | Purpose |
 |---|---|
 | `npm run dev:memory` | API on an in-memory MongoDB (nothing to install; data lost on exit) |
-| `npm run seed` | First company, roles and admin |
+| `npm run seed` | The company (only one per database), roles and admin |
 | `npm run seed:demo-users`, `seed:demo-conversations` | Demo data for development only |
 | `npm run roles:reset-defaults` | Reset the system roles to their defaults |
 | `npm run pipeline:align` | Re-align lead pipeline stages |

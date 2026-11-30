@@ -1,5 +1,6 @@
 import { hasPermission } from '../../helpers/permissions.helper.js';
 import { Lead } from './lead.model.js';
+import { LeadAssignment } from './lead-assignment.model.js';
 import { LeadActivity } from './lead-activity.model.js';
 import { LeadSource } from '../settings/lead-source.model.js';
 import { nextSequence } from '../../db/counter.model.js';
@@ -277,7 +278,11 @@ export async function createLead({ req, body, createdVia = 'manual' }) {
   await logActivity(req, lead._id, 'created', `Lead created from ${source.name}`);
   await recordStageChange({ companyId: req.companyId, leadId: lead._id, to: stage, actor: req.user, via: 'created', now });
   if (body.notes) await LeadActivity.create({ companyId: req.companyId, leadId: lead._id, type: 'note', summary: body.notes, visibility: 'team', actorId: req.user._id, actorName: req.user.name });
-  if (owner) await logActivity(req, lead._id, 'assigned', `Assigned to ${owner.name}`, { ownerId: owner._id.toString() });
+  if (owner) {
+    // The first owner belongs to the assignment history too (automatic assignment records its own row).
+    await LeadAssignment.create({ companyId: req.companyId, leadId: lead._id, toUserId: owner._id, assignedById: req.user._id, kind: 'manual' });
+    await logActivity(req, lead._id, 'assigned', `Assigned to ${owner.name}`, { ownerId: owner._id.toString() });
+  }
   // A lead given to a team waits in that team's queue, unless automatic assignment is on with the "match team" rule, which
   // picks an agent inside that team. With no team either, automatic mode distributes it right away and manual mode leaves
   // it in the general unassigned queue.

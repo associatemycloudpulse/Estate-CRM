@@ -427,6 +427,15 @@ describe('advisory lead score', () => {
     expect(after.score.value).toBe(score.value);
   });
 
+  it('names the places the lead asked for when no unit is there, not some other unit\'s city', async () => {
+    const elsewhere = await api('post', '/properties', tokenA).send({ title: 'Elsewhere', type: 'apartment', priceMinor: 9_000_000_00, area: { carpetSqFt: 900 }, address: { city: 'Pune' } });
+    expect(elsewhere.status).toBe(201);
+    const lead = await makeLead({ location: { city: 'Nagpur', locality: 'Sitabuldi', preferredLocations: ['nagpur', 'Dharampeth'] } });
+    const res = await api('get', `/scoring/leads/${lead.id}`, tokenA);
+    const location = res.body.data.factors.find((f) => f.key === 'location_match');
+    expect(location).toMatchObject({ points: 0, detail: 'No available unit in Sitabuldi, Nagpur, Dharampeth' });
+  });
+
   it('follows the configured weights and thresholds, and rejects nonsense', async () => {
     const lead = await makeLead({ requirement: { timeline: 'immediate' } });
     const put = (body) => api('put', '/scoring/config', tokenA).send(body);
