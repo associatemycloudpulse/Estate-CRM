@@ -142,7 +142,7 @@ export function AdSpendPanel({ params, sources, currency, canManage }) {
         rows={rows}
         empty="No ad spend recorded yet. Add what you paid to see cost per lead."
         foot={
-          <div className="rh-foot">
+          <div className="crm-card-foot">
             {list.data ? <Pagination meta={list.data.meta} onPageChange={setPage} /> : null}
             {canManage ? (
               <Button variant="primary" size="sm" onClick={() => setEditing('new')} disabled={!sources.length}>
