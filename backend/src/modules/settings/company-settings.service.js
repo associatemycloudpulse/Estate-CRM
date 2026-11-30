@@ -143,7 +143,7 @@ export async function getLookups(companyId) {
         requiredFields: s.requiredFields ?? [],
       })),
     lostReasons: settings.lostReasons.filter((r) => r.active).map((r) => ({ key: r.key, label: r.label })),
-    // `standard` sources (WhatsApp, Email) are the only ones offered for a new lead; the other rows stay for integrations and historical leads.
+    // Every active source is offered for a lead; `standard` ones (WhatsApp, Email) are those a campaign can run on.
     sources: sources.map((s) => ({ id: s._id.toString(), key: s.key, name: s.name, channel: s.channel, standard: STANDARD_SOURCE_KEYS.includes(s.key), ...sourceDetailConfig(s.key) })),
     teams: teams.map((t) => ({ id: t._id.toString(), name: t.name })),
     priorities: LEAD_PRIORITIES,

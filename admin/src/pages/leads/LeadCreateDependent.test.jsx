@@ -68,11 +68,10 @@ describe('property configuration', () => {
 });
 
 describe('source details and campaigns', () => {
-  it('offers only WhatsApp and Email, each with its own detail field', async () => {
+  it('offers every active source, each with its own detail field', async () => {
     await openForm();
     await screen.findByRole('option', { name: 'WhatsApp' });
-    expect(optionNames('Lead source *')).toEqual(['Select a source…', 'WhatsApp', 'Email']);
-    for (const hidden of ['Website', 'Facebook', 'Meta Ads']) expect(screen.queryByRole('option', { name: hidden })).not.toBeInTheDocument();
+    expect(optionNames('Lead source *')).toEqual(expect.arrayContaining(['Website', 'Facebook', 'Meta Ads', 'WhatsApp', 'Email']));
     expect(screen.queryByLabelText(/^platform/i)).not.toBeInTheDocument();
 
     await userEvent.selectOptions(screen.getByLabelText('Lead source *'), 's5');

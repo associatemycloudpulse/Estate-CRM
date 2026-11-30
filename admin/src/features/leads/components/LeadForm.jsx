@@ -197,11 +197,8 @@ export function LeadForm({ mode, lead, lookups, assignment, onSubmit, onCancel, 
   const tagSuggestions = useTagSuggestions(create);
   const campaigns = useLeadCampaigns(values.sourceId);
 
-  // New leads choose from the standard sources; an older lead may still sit on a legacy one, which stays selectable for it.
-  const sources = useMemo(
-    () => (lookups.sources ?? []).filter((s) => s.standard !== false || s.id === lead?.sourceId),
-    [lookups.sources, lead?.sourceId],
-  );
+  // Every source switched on in company settings can be chosen (the lookups carry only the active ones).
+  const sources = useMemo(() => lookups.sources ?? [], [lookups.sources]);
   const source = sources.find((s) => s.id === values.sourceId);
   const platforms = source?.platforms?.length ? PLATFORMS.filter(([key]) => source.platforms.includes(key)) : [];
   const detail = source ? (source.detail ?? (source.standard === false ? { label: 'Source details', placeholder: '' } : null)) : null;
