@@ -325,7 +325,7 @@ describe('create and edit task page', () => {
     expect(body).toMatchObject({ type: 'task', title: 'Prepare the brochure', priority: 'urgent', reminderMinutesBefore: 60, description: 'Add the new tower' });
     expect(body.leadId).toBeUndefined();
     expect(body.dueAt).toMatch(/Z$/);
-    expect(await screen.findByText('Elsewhere')).toBeInTheDocument(); // moved on to the task's own page
+    expect(await screen.findByText('Elsewhere')).toBeInTheDocument(); // moved on to the follow-ups list
   });
 
   it('edits a pending task: pre-filled, sends the changes, and refuses a completed one', async () => {

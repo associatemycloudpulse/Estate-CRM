@@ -3,6 +3,7 @@ import { FormField, Modal } from '@/components/ui';
 import { FollowUpFields } from '@/features/follow-ups/components/FollowUpFields';
 import { buildBody, initialValues, validate } from '@/features/follow-ups/followUpForm';
 import { LeadPicker } from '@/components/forms/LeadPicker';
+import { FollowUpErrorAlert } from '@/features/follow-ups/components/FollowUpErrorAlert';
 import { fieldErrorsFromApi } from '@/lib/api/query';
 import './FollowUpForms.css';
 
@@ -35,11 +36,7 @@ export function FollowUpFormModal({ mode = 'create', followUp, lead, onClose, on
       onSubmit={handleSubmit}
       submitText={mode === 'create' ? 'Schedule' : 'Save changes'}
     >
-      {errors._form ? (
-        <div className="alert alert-danger" role="alert">
-          {errors._form}
-        </div>
-      ) : null}
+      <FollowUpErrorAlert errors={errors} onOpen={onClose} />
       {mode === 'create' ? (
         <FormField label="Lead" required={values.type !== 'task'} optional={values.type === 'task'} group error={!picked ? errors.leadId : undefined}>
           {() => <LeadPicker value={picked} onChange={setPicked} />}

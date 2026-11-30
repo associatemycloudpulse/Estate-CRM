@@ -245,7 +245,7 @@ export async function setUserStatus({ req, id, status, leads = 'keep', reassignT
     released = await releaseLeadsOfUser({ req, user, mode: leads, reassignToId });
   }
 
-  const movedFollowUps = heir ? await handOverFollowUps({ req, user, target: heir }) : 0;
+  const { moved: movedFollowUps, clashes: followUpClashes } = heir ? await handOverFollowUps({ req, user, target: heir }) : { moved: 0, clashes: 0 };
 
   await writeAudit({
     req,
@@ -255,9 +255,9 @@ export async function setUserStatus({ req, id, status, leads = 'keep', reassignT
     summary: `${status === 'active' ? 'Activated' : 'Deactivated'} user ${user.email}`,
     before,
     after: { status },
-    meta: released || heir ? { ...(released ? { leads, ...released } : {}), ...(heir ? { movedFollowUps, followUpAssigneeId: heir._id.toString() } : {}) } : undefined,
+    meta: released || heir ? { ...(released ? { leads, ...released } : {}), ...(heir ? { movedFollowUps, followUpClashes, followUpAssigneeId: heir._id.toString() } : {}) } : undefined,
   });
-  return { ...serializeUser(user), openLeads: await countOpenLeads(req.companyId, user._id), released, movedFollowUps };
+  return { ...serializeUser(user), openLeads: await countOpenLeads(req.companyId, user._id), released, movedFollowUps, followUpClashes };
 }
 
 export async function resetUserPassword({ req, id, password }) {

@@ -290,7 +290,9 @@ export function AgentsPage() {
             const res = await setStatus.mutateAsync({ id: agent.id, status: 'inactive', ...options });
             setDialog(null);
             const released = res.data?.released;
-            show(released ? `Agent deactivated. ${released.moved} lead(s) moved.` : 'Agent deactivated and signed out everywhere.');
+            const clashes = res.data?.followUpClashes;
+            if (clashes) show(`Agent deactivated. ${clashes} moved follow-up(s) duplicate another open task, please review.`, 'warning');
+            else show(released ? `Agent deactivated. ${released.moved} lead(s) moved.` : 'Agent deactivated and signed out everywhere.');
           }}
         />
       ) : null}

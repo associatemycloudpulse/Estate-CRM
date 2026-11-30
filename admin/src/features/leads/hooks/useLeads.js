@@ -80,7 +80,7 @@ export function useLeadCampaigns(sourceId) {
   });
 }
 
-/** Every acquisition campaign, for the Lead campaigns screen. `params`: { status, sourceId, q }. */
+/** Every acquisition campaign, for the Ad Sources screen. `params`: { status, sourceId, q }. */
 export function useLeadCampaignList(params) {
   return useQuery({ queryKey: ['leads', 'campaigns', 'manage', params], queryFn: () => leadsApi.campaigns(params), placeholderData: keepPreviousData });
 }

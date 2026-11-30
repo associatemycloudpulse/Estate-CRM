@@ -204,7 +204,7 @@ describe('lifecycle', () => {
     expect(missing.body.details.map((d) => d.path)).toEqual(expect.arrayContaining(['outcome.feedback', 'outcome.interestLevel', 'outcome.nextStep']));
     expect((await api('post', `/site-visits/${visit.id}/complete`, tokenA).send({ outcome: { feedback: 'Liked it', interestLevel: 'maybe', nextStep: 'x y' } })).status).toBe(422);
 
-    const dueAt = inFuture(30);
+    const dueAt = new Date(Math.floor(Date.parse(inFuture(30)) / 60_000) * 60_000).toISOString() /* stored to the minute */;
     const res = await api('post', `/site-visits/${visit.id}/complete`, tokenA).send({
       outcome: { attendees: 3, feedback: 'Liked the layout', objections: 'Price', interestLevel: 'high', nextStep: 'Send payment plan' },
       followUp: { dueAt, type: 'call' },

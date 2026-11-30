@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import BootstrapModal from 'react-bootstrap/Modal';
 import { Button } from './Button';
 import './Modal.css';
@@ -28,15 +28,18 @@ export function Modal({
   const titleId = useId();
   const [submitting, setSubmitting] = useState(false);
   const locked = submitting;
+  const inFlight = useRef(false); // blocks a second submit before the button has re-rendered as disabled
   const showDefaultFooter = footer === undefined && typeof onSubmit === 'function';
   const question = confirm ?? (showDefaultFooter && children == null);
 
   async function handleSubmit() {
-    if (!onSubmit || submitDisabled || locked) return;
+    if (!onSubmit || submitDisabled || inFlight.current) return;
+    inFlight.current = true;
     setSubmitting(true);
     try {
       await onSubmit();
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   }

@@ -33,6 +33,10 @@
   gap: 0.25rem 0.75rem;
 }
 
+.crm-visit-history__item > .crm-by {
+  flex-basis: auto;
+}
+
 .crm-visit-history__detail {
   overflow-wrap: anywhere;
 }

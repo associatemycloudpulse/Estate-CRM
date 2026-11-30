@@ -127,7 +127,7 @@ describe('CampaignEditorPage', () => {
     expect(screen.getByText(/Subject: Festival offer for Riya/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Start sending now' }));
     await waitFor(() => expect(campaignsApi.start).toHaveBeenCalledWith('c1'));
-    expect(await screen.findByTestId('where')).toHaveTextContent('/communications/campaigns/c1');
+    expect(await screen.findByTestId('where')).toHaveTextContent(/\/communications\/campaigns$/);
   });
 
   it('sends a test copy and shows the provider’s answer, schedules for later, and shows a refusal from the server', async () => {

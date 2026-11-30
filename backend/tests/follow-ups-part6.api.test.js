@@ -56,7 +56,7 @@ describe('task types, priority and linked records', () => {
       expect(res.status, type).toBe(201);
       expect(res.body.data).toMatchObject({ type, priority: 'high', description: `Do the ${type}`, status: 'pending', inProgress: false, rescheduleCount: 0 });
     }
-    const plain = await create(tokenA, { leadId: lead.id });
+    const plain = await create(tokenA, { leadId: lead.id, dueAt: inFuture(5 * HOUR) }); // the same call at the same time would be a duplicate
     expect(plain.body.data.priority).toBe('normal');
     expect(plain.body.data.title).toMatch(/^Call /);
   });
@@ -141,7 +141,7 @@ describe('start, reschedule, cancel, notes and history', () => {
   it('reschedules with a reason, counts it, records history and a timeline entry, and needs a different time', async () => {
     const lead = await makeLead(tokenA, sourceA);
     const fu = (await create(tokenA, { leadId: lead.id })).body.data;
-    const newDue = inFuture(48 * HOUR);
+    const newDue = new Date(Math.floor(Date.parse(inFuture(48 * HOUR)) / 60_000) * 60_000).toISOString() /* stored to the minute */;
     const res = await api('post', `/follow-ups/${fu.id}/reschedule`, tokenA).send({ dueAt: newDue, reason: 'Customer is travelling' });
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ dueAt: newDue, rescheduleCount: 1 });

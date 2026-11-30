@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { allowNextNavigation, useUnsavedChanges } from '@/store/unsaved.store';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, FormField, LoadingSkeleton, PageHeader } from '@/components/ui';
 import { ROUTES, followUpDetailPath } from '@/constants/routePaths';
+import { FollowUpErrorAlert } from '@/features/follow-ups/components/FollowUpErrorAlert';
 import { FollowUpFields } from '@/features/follow-ups/components/FollowUpFields';
 import { buildBody, initialValues, validate } from '@/features/follow-ups/followUpForm';
 import { useCreateFollowUp, useFollowUp, useUpdateFollowUp } from '@/features/follow-ups/hooks/useFollowUps';
 import { LeadPicker } from '@/components/forms/LeadPicker';
+import { useNotice } from '@/hooks/useNotice';
 import { fieldErrorsFromApi } from '@/lib/api/query';
 
 /** The form itself. `followUp` is set when editing; `key` it by id so a different task starts from its own values. */
@@ -16,6 +18,7 @@ function TaskForm({ mode, followUp }) {
   const navigate = useNavigate();
   const create = useCreateFollowUp();
   const update = useUpdateFollowUp();
+  const { show } = useNotice();
   const [lead, setLead] = useState(null);
   const [values, setValues] = useState(() => initialValues(followUp));
   const [errors, setErrors] = useState({});
@@ -23,29 +26,33 @@ function TaskForm({ mode, followUp }) {
   useUnsavedChanges(JSON.stringify(values) !== initialJson);
   const set = (key) => (event) => setValues((v) => ({ ...v, [key]: event.target.value }));
 
+  const submitting = useRef(false); // blocks a second submit before the button has re-rendered as disabled
+
   async function handleSubmit(event) {
     event.preventDefault();
+    if (submitting.current) return;
     const found = validate(values, { mode, followUp, lead });
     setErrors(found);
     if (Object.keys(found).length) return;
+    submitting.current = true;
     try {
       const body = buildBody(values, { mode, followUp, lead });
       const res = mode === 'create' ? await create.mutateAsync(body) : await update.mutateAsync({ id: followUp.id, body });
       allowNextNavigation();
-      navigate(followUpDetailPath(res.data.id), { replace: true });
+      // A new task returns to the main list; an edit returns to the task. replace: Back never reopens the saved form.
+      if (mode === 'create') show('Task created.');
+      navigate(mode === 'create' ? ROUTES.followUps : followUpDetailPath(res.data.id), { replace: true });
     } catch (error) {
       setErrors(fieldErrorsFromApi(error));
+    } finally {
+      submitting.current = false;
     }
   }
 
   return (
     <Card body>
       <Form onSubmit={handleSubmit} noValidate className="crm-stack">
-        {errors._form ? (
-          <div className="alert alert-danger crm-flush" role="alert">
-            {errors._form}
-          </div>
-        ) : null}
+        <FollowUpErrorAlert errors={errors} className="crm-flush" />
         {mode === 'create' ? (
           <FormField label="Lead" required={values.type !== 'task'} optional={values.type === 'task'} group error={!lead ? errors.leadId : undefined} help="A general follow-up does not need a lead.">
             {() => <LeadPicker value={lead} onChange={setLead} />}

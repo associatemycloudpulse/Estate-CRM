@@ -1,5 +1,5 @@
 import Card from 'react-bootstrap/Card';
-import { ErrorState, LoadingSkeleton, StackedWhen, StatusBadge } from '@/components/ui';
+import { ByLine, ErrorState, LoadingSkeleton, StackedWhen, StatusBadge } from '@/components/ui';
 import { useConsentHistory } from '@/features/settings/hooks/useSettings';
 
 const SOURCE = {
@@ -39,10 +39,10 @@ export function ConsentHistoryCard({ leadId }) {
               </div>
               <span className="crm-small crm-cell-wrap">
                 {SOURCE[r.source] ?? r.source}
-                {r.recordedByName ? ` · recorded by ${r.recordedByName}` : ''}
                 {r.note ? ` · ${r.note}` : ''}
               </span>
               <StackedWhen value={r.at} className="crm-small crm-muted" />
+              {r.recordedByName ? <ByLine label="Recorded by" name={r.recordedByName} /> : null}
             </li>
           ))}
         </ul>

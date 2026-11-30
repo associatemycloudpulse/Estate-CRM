@@ -1,5 +1,5 @@
 import Card from 'react-bootstrap/Card';
-import { StackedWhen } from '@/components/ui';
+import { ByLine, StackedWhen } from '@/components/ui';
 import { useLeadMerges } from '@/features/leads/hooks/useLeads';
 
 /** Which leads were merged into this one, and by whom. Renders nothing for a lead that was never merged into. */
@@ -15,10 +15,11 @@ export function MergeHistoryCard({ leadId }) {
           <li key={m.id} className="crm-stack crm-stack--xs">
             <span className="crm-strong crm-cell-wrap">{[m.sourceName, m.sourceLeadCode].filter(Boolean).join(' · ')}</span>
             <span className="crm-small crm-cell-wrap">
-              Merged into this lead{m.mergedByName ? ` by ${m.mergedByName}` : ''}
+              Merged into this lead
               {m.reason ? ` · ${m.reason}` : ''}
             </span>
             <StackedWhen value={m.mergedAt} className="crm-small crm-muted" />
+            {m.mergedByName ? <ByLine name={m.mergedByName} /> : null}
           </li>
         ))}
       </ul>

@@ -18,6 +18,7 @@ import { approvalBlock, leadVars, renderText } from '../communications/templates
 import { remainingToday } from '../communications/usage.service.js';
 import { renderHtml, sanitizeEmailHtml } from '../campaigns/email-html.js';
 import { eligibleUser } from '../follow-ups/follow-up-assignees.service.js';
+import { dedupeKeyFor, findDuplicate, isDedupeConflict, toDueMinute } from '../follow-ups/follow-up.dedupe.js';
 import { FollowUp } from '../follow-ups/follow-up.model.js';
 import { FollowUpEvent } from '../follow-ups/follow-up-event.model.js';
 import { syncNextFollowUp } from '../follow-ups/follow-ups.service.js';
@@ -58,29 +59,40 @@ async function assignAgent(ctx) {
   return done(`Assigned to ${toUser.name}`, { kind: 'user', id: toUser._id.toString() });
 }
 
-/** Creates a task for `owner`, once: the key is unique, so a retry returns the task that already exists. */
+/**
+ * Creates a task for `owner`, once: `automationKey` is unique, so a retry returns the task that already exists. A task
+ * that another rule or a person already made (the same duplicate rules as manual tasks) is skipped.
+ */
 async function createTask(ctx, { owner, type, title, notes, priority, dueAt }) {
   const automationKey = `${ctx.exec._id}:${ctx.index}`;
+  const alreadyMade = (task) => done('The task already exists', { kind: 'follow_up', id: task._id.toString() });
+  const own = await FollowUp.findOne({ automationKey }); // a retry: this action made it before, whatever its status now
+  if (own) return alreadyMade(own);
+
+  const identity = { leadId: ctx.lead._id, ownerId: owner._id, type, title: clip(title, 120).trim(), dueAt: toDueMinute(dueAt) };
+  const matching = () => skipped('A matching open follow-up already exists, so a second one was not created');
+  if (await findDuplicate(ctx.companyId, identity)) return matching();
+
   let task;
   try {
     task = await FollowUp.create({
+      ...identity,
       companyId: ctx.companyId,
-      leadId: ctx.lead._id,
-      ownerId: owner._id,
       teamId: owner.teamId ?? undefined,
-      type,
-      title: clip(title, 120),
       notes: notes ? clip(notes, 1000) : undefined,
       priority,
-      dueAt,
       reminderMinutesBefore: ctx.settings.followUp.defaultReminderMinutesBefore,
       automationKey,
+      dedupeKey: dedupeKeyFor(identity),
     });
   } catch (error) {
     if (error?.code !== 11000) throw error;
-    task = await FollowUp.findOne({ automationKey });
-    return done('The task already exists', { kind: 'follow_up', id: task._id.toString() });
+    const twin = await FollowUp.findOne({ automationKey });
+    if (twin) return alreadyMade(twin);
+    if (!isDedupeConflict(error)) throw error;
+    return matching();
   }
+  dueAt = identity.dueAt;
   await syncNextFollowUp(ctx.companyId, ctx.lead._id);
   await FollowUpEvent.create({ companyId: ctx.companyId, followUpId: task._id, leadId: ctx.lead._id, type: 'created', actorName: AUTOMATION.name, text: `Created by automation "${ctx.rule.name}"`, data: { dueAt } });
   await timeline(ctx, 'follow_up', `Follow-up scheduled by automation: ${task.title} on ${fmt(dueAt)}`, { followUpId: task._id.toString() });

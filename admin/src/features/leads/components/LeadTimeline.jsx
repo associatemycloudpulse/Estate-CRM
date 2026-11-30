@@ -257,14 +257,16 @@ function NoteList({ items, canAddNotes, canDeleteNotes, readOnly, onEdit, onDele
                 <td>
                   <ActivityDetails activity={a} />
                   {canEdit ? (
-                    <Button size="sm" variant="link" onClick={() => setEditing(a)}>
-                      Edit
-                    </Button>
-                  ) : null}
-                  {canDelete ? (
-                    <Button size="sm" variant="link" className="crm-timeline__delete" onClick={() => onDelete(a.id)}>
-                      Delete
-                    </Button>
+                    <div className="crm-timeline__note-actions">
+                      <Button size="sm" variant="link" onClick={() => setEditing(a)}>
+                        Edit
+                      </Button>
+                      {canDelete ? (
+                        <Button size="sm" variant="link" onClick={() => onDelete(a.id)}>
+                          Delete
+                        </Button>
+                      ) : null}
+                    </div>
                   ) : null}
                 </td>
                 <td>{a.actorName ?? 'System'}</td>

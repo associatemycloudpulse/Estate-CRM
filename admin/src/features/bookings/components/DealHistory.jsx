@@ -1,5 +1,5 @@
 import { ArrowCounterclockwise, CashCoin, CheckCircle, ClockHistory, ListCheck, XCircle } from 'react-bootstrap-icons';
-import { ErrorState, LoadingSkeleton, StackedWhen } from '@/components/ui';
+import { ByLine, ErrorState, LoadingSkeleton, StackedWhen } from '@/components/ui';
 import { useBookingHistory } from '@/features/bookings/hooks/useBookings';
 import './BookingPanels.css';
 
@@ -30,11 +30,11 @@ export function DealHistory({ id }) {
             </span>
             <div className="crm-timeline__text">
               <span className="crm-timeline__summary">{e.summary}</span>
-              <span className="crm-timeline__by">By {e.actorName ?? '—'}</span>
             </div>
             <div className="crm-timeline__when">
               <StackedWhen value={e.at} />
             </div>
+            <ByLine name={e.actorName ?? '—'} className="crm-timeline__by" />
           </li>
         );
       })}

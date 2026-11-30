@@ -54,7 +54,7 @@ export function LeadCampaignsPage() {
   return (
     <div className="crm-stack crm-stack--lg">
       <PageHeader
-        title="Lead campaigns"
+        title="Ad Sources"
         actions={
           <Button variant="primary" icon={<PlusLg aria-hidden />} onClick={() => setEditing('new')} disabled={!sources.length}>
             Add campaign
@@ -75,13 +75,13 @@ export function LeadCampaignsPage() {
           </Form.Select>
         </div>
         <DataTable
-          caption="Lead campaigns"
+          caption="Ad Sources"
           columns={columns}
           rows={campaigns.data?.data ?? []}
           loading={campaigns.isLoading}
           error={campaigns.isError ? campaigns.error : null}
           onRetry={() => campaigns.refetch()}
-          emptyTitle={status ? 'No campaigns with this status' : 'No lead campaigns yet'}
+          emptyTitle={status ? 'No campaigns with this status' : 'No ad sources yet'}
           emptyDescription={status ? 'Choose another status to see more.' : 'Add a campaign to link new leads to it.'}
         />
       </Card>

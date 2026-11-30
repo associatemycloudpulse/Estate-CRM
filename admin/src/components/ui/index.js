@@ -1,5 +1,6 @@
 export { Button, IconButton } from './Button';
 export { Breadcrumbs } from './Breadcrumbs';
+export { ByLine } from './ByLine';
 export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export { FilterPanel } from '../forms/FilterPanel';
