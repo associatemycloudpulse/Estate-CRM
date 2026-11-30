@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useToastStore } from '@/store/toast.store';
 import { DASHBOARD_REFRESH_DELAY_MS, RECONNECT_MIN_DELAY_MS, bindRealtime, bindReconnect } from './useRealtime';
 
 /** A minimal socket: handlers by event name, and a way to "receive" an event. */
@@ -77,6 +78,15 @@ describe('bindRealtime', () => {
       ['settings', 'lookups'],
       ['settings', 'sources'],
     ]);
+  });
+
+  it('shows a new notification as a popup and refreshes the screen it is about', () => {
+    useToastStore.getState().clear();
+    const socket = fakeSocket();
+    bindRealtime(socket, client);
+    socket.receive('notification', { type: 'followup_assigned', title: 'New follow-up: Call Rahul' });
+    expect(useToastStore.getState().toasts.map((t) => t.message)).toEqual(['New follow-up: Call Rahul']);
+    expect(invalidated).toEqual(['notifications', 'follow-ups']);
   });
 
   it('stops listening, and cancels a pending refresh, when unbound', () => {

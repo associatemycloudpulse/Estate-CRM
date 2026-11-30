@@ -68,9 +68,6 @@ export function NotificationBell() {
               {count} unread
             </span>
           </div>
-          <Button size="sm" variant="link" className="crm-btn-bare" disabled={!count} onClick={() => markAll.mutate()}>
-            Mark all read
-          </Button>
         </div>
         {latest.isLoading ? (
           <p className="crm-pad crm-muted crm-flush">Loading…</p>
@@ -110,7 +107,11 @@ export function NotificationBell() {
           </ul>
         )}
         <div className="crm-bell__foot">
+          <Button size="sm" variant="link" className="crm-btn-bare crm-bell__mark" disabled={!count} onClick={() => markAll.mutate()}>
+            Mark all read
+          </Button>
           <Button
+            size="sm"
             variant="link"
             className="crm-bell__all"
             onClick={() => {

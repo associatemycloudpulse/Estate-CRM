@@ -160,7 +160,9 @@ export function UserDetailPage() {
             const res = await setStatus.mutateAsync({ id: u.id, status: 'inactive', ...options });
             setDialog(null);
             const moved = res?.data?.movedFollowUps;
-            show(moved ? `User deactivated. ${moved} follow-up(s) moved.` : 'User deactivated and signed out everywhere.');
+            const clashes = res?.data?.followUpClashes;
+            if (clashes) show(`User deactivated. ${moved} follow-up(s) moved. ${clashes} of them duplicate another open task, please review.`, 'warning');
+            else show(moved ? `User deactivated. ${moved} follow-up(s) moved.` : 'User deactivated and signed out everywhere.');
           }}
         />
       ) : null}

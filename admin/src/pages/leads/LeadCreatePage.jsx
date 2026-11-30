@@ -6,6 +6,7 @@ import { LeadForm, leadPayload } from '@/features/leads/components/LeadForm';
 import { leadsApi } from '@/features/leads/api/leads.api';
 import { useAssignmentOptions, useCreateLead } from '@/features/leads/hooks/useLeads';
 import { useLookups } from '@/features/settings/hooks/useSettings';
+import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
 import { useAuthStore } from '@/store/auth.store';
 import { allowNextNavigation } from '@/store/unsaved.store';
@@ -18,6 +19,7 @@ export function LeadCreatePage() {
   const lookups = useLookups({ refetchOnMount: 'always' }); // a freshly opened form never starts from an old source list
   const assignment = useAssignmentOptions(canAssign);
   const createLead = useCreateLead();
+  const { show } = useNotice();
   const [duplicate, setDuplicate] = useState(null);
   const lastChecked = useRef('');
 
@@ -36,7 +38,11 @@ export function LeadCreatePage() {
   async function handleSubmit(values) {
     const res = await createLead.mutateAsync(leadPayload(values, 'create'));
     allowNextNavigation(); // saved: leaving this page now needs no "unsaved changes" question
-    navigate(leadDetailPath(res.data.id), { state: { created: true, warnings: res.warnings } });
+    const sameNumber = (res.warnings ?? []).map((w) => w.leadCode).join(', ');
+    if (sameNumber) show(`Lead created. Another lead has the same phone number (${sameNumber}).`, 'warning');
+    else show('Lead created.');
+    // Back to the main list; replace takes the finished form out of the history, so Back never opens it again.
+    navigate(ROUTES.leads, { replace: true });
   }
 
   if (lookups.isLoading) return <LoadingSkeleton count={6} label="Loading form" />;

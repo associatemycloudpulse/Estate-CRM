@@ -204,7 +204,7 @@ describe('update, reschedule, complete, cancel', () => {
     const lead = await makeLead(tokenA, sourceA);
     const created = (await schedule(tokenA, lead.id)).body.data;
 
-    const newDue = inFuture(30 * HOUR);
+    const newDue = new Date(Math.floor(Date.parse(inFuture(30 * HOUR)) / 60_000) * 60_000).toISOString() /* stored to the minute */;
     const res = await api('patch', `/follow-ups/${created.id}`, tokenA).send({ dueAt: newDue, notes: 'moved' });
     expect(res.status).toBe(200);
     expect(res.body.data.dueAt).toBe(newDue);
@@ -219,7 +219,7 @@ describe('update, reschedule, complete, cancel', () => {
   it('completes a call with a confirmed outcome: records it, marks contact, and can schedule the next step', async () => {
     const lead = await makeLead(tokenA, sourceA);
     const fu = (await schedule(tokenA, lead.id)).body.data;
-    const nextDue = inFuture(72 * HOUR);
+    const nextDue = new Date(Math.floor(Date.parse(inFuture(72 * HOUR)) / 60_000) * 60_000).toISOString() /* stored to the minute */;
     const res = await api('post', `/follow-ups/${fu.id}/complete`, tokenA).send({
       outcomeCode: 'interested',
       outcome: 'Interested, wants a visit',

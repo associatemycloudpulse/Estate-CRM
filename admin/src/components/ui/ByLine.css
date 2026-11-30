@@ -1,0 +1,22 @@
+.crm-by {
+  display: flex;
+  flex-basis: 100%; /* takes its own full row inside a wrapping list */
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-width: 0;
+  font-size: 0.8125rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-by__label {
+  flex: none;
+  font-weight: 600;
+}
+
+.crm-by__name {
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}

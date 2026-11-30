@@ -14,6 +14,7 @@ import { AuditLog } from '../audit-logs/audit-log.model.js';
 import { getSettingsDocument } from '../settings/company-settings.service.js';
 import { assertRequiredCustomFields, cleanCustomFieldValues } from '../settings/crm-options.service.js';
 import { emitAutomationEvent } from '../automation/automation.events.js';
+import { notify } from '../notifications/notifications.service.js';
 import { autoAssignNewLead } from './lead-assignment.service.js';
 import { resolveNewLeadAssignees } from './lead-assignees.service.js';
 import { assertSourceDetails } from './lead-source-details.js';
@@ -283,6 +284,19 @@ export async function createLead({ req, body, createdVia = 'manual' }) {
   else if (team && !(settings.assignment.mode === 'automatic' && settings.assignment.rules?.matchTeam)) {
     await logActivity(req, lead._id, 'assigned', `Added to the ${team.name} team queue`, { teamId: team._id.toString() });
   } else await autoAssignNewLead({ req, lead, settings });
+
+  // Whoever was chosen on the form is told at once. Automatic assignment sends its own notice, nobody is told about their
+  // own action, and a file import stays quiet so one upload cannot flood a person with messages.
+  if (owner && createdVia === 'manual' && !owner._id.equals(req.user._id)) {
+    await notify({
+      companyId: req.companyId,
+      userId: owner._id,
+      type: 'lead_assigned',
+      title: `New lead assigned: ${lead.name}`,
+      body: lead.leadCode,
+      link: { kind: 'lead', id: lead._id.toString() },
+    });
+  }
 
   const saved = await Lead.findById(lead._id).populate(POPULATE);
   const serialized = serializeLead(saved, ctxOf(req));

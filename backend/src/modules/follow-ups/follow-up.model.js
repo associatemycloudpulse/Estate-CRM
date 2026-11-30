@@ -39,6 +39,8 @@ const followUpSchema = new mongoose.Schema(
     lastRescheduledAt: Date,
     // Set only on tasks an automation created: `<executionId>:<action index>`. Unique, so a retried action cannot create the task twice.
     automationKey: { type: String },
+    // What makes two open tasks "the same one" (see follow-up.dedupe.js). Tasks saved before it existed have none.
+    dedupeKey: { type: String },
   },
   { timestamps: true },
 );
@@ -51,5 +53,7 @@ followUpSchema.index({ companyId: 1, teamId: 1, status: 1, dueAt: 1 });
 followUpSchema.index({ companyId: 1, ownerId: 1, status: 1, priority: 1 });
 
 followUpSchema.index({ automationKey: 1 }, { unique: true, partialFilterExpression: { automationKey: { $type: 'string' } } });
+// No two OPEN tasks with the same key. Completed, cancelled and older tasks without a key are outside the index.
+followUpSchema.index({ companyId: 1, dedupeKey: 1 }, { unique: true, partialFilterExpression: { dedupeKey: { $type: 'string' }, status: 'pending' } });
 
 export const FollowUp =mongoose.model('FollowUp', followUpSchema);

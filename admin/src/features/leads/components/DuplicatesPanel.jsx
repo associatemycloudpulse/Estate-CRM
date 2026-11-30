@@ -25,8 +25,10 @@ export function DuplicatesPanel({ lead, stages, canUpdate, canMerge, onMessage }
 
   async function handleMerge() {
     try {
-      await merge.mutateAsync({ id: lead.id, sourceId: confirm.id });
-      onMessage?.(`Merged ${confirm.leadCode} into this lead.`);
+      const res = await merge.mutateAsync({ id: lead.id, sourceId: confirm.id });
+      const clashes = res?.data?.followUpClashes;
+      if (clashes) onMessage?.(`Merged ${confirm.leadCode} into this lead. ${clashes} moved follow-up(s) duplicate another open task, please review.`, 'warning');
+      else onMessage?.(`Merged ${confirm.leadCode} into this lead.`);
     } catch (error) {
       onMessage?.(error.message, 'danger');
     }

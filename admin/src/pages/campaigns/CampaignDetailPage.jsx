@@ -198,7 +198,10 @@ export function CampaignDetailPage() {
         <ul className="crm-cd__facts">
           {c.startedAt ? <li>Started {formatDate(c.startedAt)}</li> : null}
           {c.finishedAt ? <li>Finished {formatDate(c.finishedAt)}</li> : null}
-          <li>Created by {c.createdByName ?? 'unknown'}</li>
+          <li className="crm-by">
+            <span className="crm-by__label">Created by</span>
+            <span className="crm-by__name">{c.createdByName ?? 'unknown'}</span>
+          </li>
         </ul>
       </Section>
 

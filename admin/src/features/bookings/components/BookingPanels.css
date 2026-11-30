@@ -210,9 +210,10 @@
   font-weight: 600;
 }
 
+/* A full row under the summary and the date, so the person lines up under the date. */
 .crm-timeline__by {
-  font-size: 0.8125rem;
-  color: var(--crm-text-muted);
+  grid-column: 2 / -1;
+  margin-top: calc(-1 * var(--crm-space-2));
 }
 
 .crm-timeline__when {

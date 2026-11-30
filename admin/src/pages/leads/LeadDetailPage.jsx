@@ -1,7 +1,7 @@
 ﻿import { useCallback, useRef, useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
-import { useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { Button, ErrorState, FormField, LoadingSkeleton, Modal, NoticeBanner, PageHeader, StackedWhen, StatusBadge } from '@/components/ui';
 import { LazyMount } from '@/components/ui/LazyMount';
 import { ConsentHistoryCard } from '@/features/leads/components/ConsentHistoryCard';
@@ -183,7 +183,6 @@ function useTallSidebarPin() {
 export function LeadDetailPage() {
   const { leadId } = useParams();
   const pinSidebar = useTallSidebarPin();
-  const location = useLocation();
   const permissions = useAuthStore((s) => s.permissions);
   const canUpdate = can(permissions, 'lead:update');
   const canDeleteRecords = can(permissions, 'lead:delete'); // removing notes and files
@@ -207,7 +206,6 @@ export function LeadDetailPage() {
   const [dialog, setDialog] = useState(null); // 'stage' | 'archive' | 'assign'
   const [consentChange, setConsentChange] = useState(null); // { channel, status } while the consent dialog is open
   const { notice, show, clear } = useNotice();
-  const createdWarnings = location.state?.warnings ?? [];
 
   if (lead.isLoading || lookups.isLoading) return <LoadingSkeleton count={6} label="Loading lead" />;
   if (lead.isError || (lookups.isError && !lookups.data)) {
@@ -313,12 +311,6 @@ export function LeadDetailPage() {
         }
       />
       <NoticeBanner notice={notice} onClose={clear} />
-      {location.state?.created ? (
-        <div className="alert alert-success crm-flush" role="status">
-          Lead created.
-          {createdWarnings.length ? ` Another lead has the same phone number (${createdWarnings.map((w) => w.leadCode).join(', ')}).` : ''}
-        </div>
-      ) : null}
 
       {mode === 'edit' ? (
         <Card body>

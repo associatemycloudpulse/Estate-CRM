@@ -47,7 +47,7 @@ export function LeadCampaignModal({ campaign, sources, onClose, onSaved }) {
   }
 
   return (
-    <Modal open title={campaign ? `Edit ${campaign.name}` : 'Add lead campaign'} onClose={onClose} onSubmit={submit} submitText={campaign ? 'Save campaign' : 'Add campaign'}>
+    <Modal open title={campaign ? `Edit ${campaign.name}` : 'Add ad campaign'} onClose={onClose} onSubmit={submit} submitText={campaign ? 'Save campaign' : 'Add campaign'}>
       <div className="crm-grid">
         {errors._form ? (
           <div className="crm-col-12 alert alert-danger crm-flush" role="alert">

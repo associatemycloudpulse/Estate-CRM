@@ -3,6 +3,7 @@ import Form from 'react-bootstrap/Form';
 import { DatePicker } from '@/components/forms/DatePicker';
 import { FormField, Modal } from '@/components/ui';
 import { isBefore, joinDateTime, splitDateTime, todayInput } from '@/features/follow-ups/followUpFormat';
+import { FollowUpErrorAlert } from '@/features/follow-ups/components/FollowUpErrorAlert';
 import { fieldErrorsFromApi } from '@/lib/api/query';
 import { formatDate } from '@/lib/utils/format';
 import './FollowUpForms.css';
@@ -38,11 +39,7 @@ export function RescheduleModal({ followUp, onClose, onSubmit }) {
       onSubmit={handleSubmit}
       submitText="Reschedule"
     >
-      {errors._form ? (
-        <div className="alert alert-danger" role="alert">
-          {errors._form}
-        </div>
-      ) : null}
+      <FollowUpErrorAlert errors={errors} onOpen={onClose} />
       <div className="crm-form-grid">
         <div className="crm-span-6">
           <FormField label="New date" required error={errors.dueAt} className="crm-form-field--flush">

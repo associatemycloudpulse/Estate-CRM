@@ -2,7 +2,7 @@ import Card from 'react-bootstrap/Card';
 import { ProjectDocuments } from '@/features/media/components/ProjectDocuments';
 import { Link, useParams } from 'react-router-dom';
 import { Buildings, CalendarEvent, GeoAlt, Person } from 'react-bootstrap-icons';
-import { Button, ErrorState, LoadingSkeleton, NoticeBanner, PageHeader, StatusBadge } from '@/components/ui';
+import { ByLine, Button, ErrorState, LoadingSkeleton, NoticeBanner, PageHeader, StatusBadge } from '@/components/ui';
 import { leadDetailPath, projectDetailPath, propertyDetailPath } from '@/constants/routePaths';
 import { useUserOptions } from '@/features/leads/hooks/useLeads';
 import { useVisitDialogs } from '@/features/site-visits/components/useVisitDialogs';
@@ -49,7 +49,7 @@ function History({ id }) {
             <span className="crm-small crm-muted">{formatDate(e.at)}</span>
           </div>
           {e.detail ? <div className="crm-visit-history__detail">{e.detail}</div> : null}
-          {e.byName ? <div className="crm-small crm-muted">by {e.byName}</div> : null}
+          {e.byName ? <ByLine name={e.byName} /> : null}
         </li>
       ))}
     </ol>

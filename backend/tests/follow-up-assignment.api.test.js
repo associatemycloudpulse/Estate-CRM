@@ -37,7 +37,8 @@ const makeLead = async (ownerId, over = {}) => {
   await Lead.updateOne({ _id: res.body.data.id }, ownerId === null ? { $unset: { ownerId: 1 }, ...over } : { ownerId, ...over });
   return res.body.data.id;
 };
-const schedule = (token, body = {}) => api('post', '/follow-ups', token).send({ type: 'task', dueAt: inHours(2), ...body });
+let tasks = 0; // each scheduled task gets its own title: two alike would be refused as duplicates
+const schedule = (token, body = {}) => api('post', '/follow-ups', token).send({ type: 'task', title: `Task ${(tasks += 1)}`, dueAt: inHours(2), ...body });
 const assignees = (token, leadId) => api('get', `/follow-ups/assignees${leadId ? `?leadId=${leadId}` : ''}`, token);
 const fieldError = (res) => res.body.details?.[0];
 

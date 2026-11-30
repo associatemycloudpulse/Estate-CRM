@@ -20,5 +20,6 @@ export function fieldErrorsFromApi(error) {
     if (d?.path && !out[d.path]) out[d.path] = d.message;
   }
   if (!Object.keys(out).length) out._form = error?.message || 'Something went wrong';
+  if (error?.details?.existingFollowUpId) out._existingFollowUpId = error.details.existingFollowUpId;
   return out;
 }

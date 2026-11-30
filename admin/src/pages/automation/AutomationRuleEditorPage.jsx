@@ -5,7 +5,8 @@ import { PlusLg, Trash } from 'react-bootstrap-icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { LeadPicker } from '@/components/forms/LeadPicker';
 import { Button, ErrorState, FormField, Input, LoadingSkeleton, PageHeader, Select, StatusBadge } from '@/components/ui';
-import { EMPTY_RULE, FIELD_LABELS, FOLLOW_UP_TYPES, OPERATORS, formToPayload, isEventField, ruleToForm } from '@/features/automation/automationFormat';
+import { ROUTES } from '@/constants/routePaths';
+import { EMPTY_RULE,FIELD_LABELS, FOLLOW_UP_TYPES, OPERATORS, formToPayload, isEventField, ruleToForm } from '@/features/automation/automationFormat';
 import { AutomationNav } from '@/features/automation/components/AutomationNav';
 import { useAutomationCatalog, useAutomationRule, useCreateRule, usePreviewRule, useSetRuleEnabled, useTestRule, useUpdateRule } from '@/features/automation/hooks/useAutomation';
 import { useTemplates } from '@/features/communications/hooks/useCommunications';
@@ -118,10 +119,10 @@ function RuleEditor({ ruleId, initial }) {
         show('Rule saved as a new version. It is switched off until you test it and switch it on again.');
         setTestResult(null);
       } else {
-        const res = await create.mutateAsync(formToPayload(form));
-        show('Rule created. Test it, then switch it on.');
+        await create.mutateAsync(formToPayload(form));
+        show('Rule created. Open it to test it, then switch it on.');
         allowNextNavigation();
-        navigate(`/automation/${res.data.id}/edit`, { replace: true });
+        navigate(ROUTES.automation, { replace: true });
       }
     } catch (err) {
       setError(err.details?.map((d) => `${d.path}: ${d.message}`).join('. ') || err.message);

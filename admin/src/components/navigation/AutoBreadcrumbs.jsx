@@ -52,7 +52,7 @@ export function AutoBreadcrumbs() {
   segments.forEach((segment, index) => {
     const path = `/${segments.slice(0, index + 1).join('/')}`;
     const last = index === segments.length - 1;
-    const label = path === ROUTES.leadCampaigns ? 'Lead campaigns' : labelFor(segment);
+    const label = path === ROUTES.leadCampaigns ? 'Ad Sources' : labelFor(segment);
     items.push(last || !PAGES.has(path) ? { label } : { label, to: path });
   });
   return <Breadcrumbs items={items} className="crm-shell__crumbs" />;

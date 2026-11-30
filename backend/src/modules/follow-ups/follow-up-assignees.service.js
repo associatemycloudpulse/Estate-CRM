@@ -14,6 +14,7 @@ import { invalid } from '../leads/lead.shared.js';
 import { notify } from '../notifications/notifications.service.js';
 import { FollowUpEvent } from './follow-up-event.model.js';
 import { FollowUp } from './follow-up.model.js';
+import { countClashes, keyedTaskIds, rekeyTasks } from './follow-up.dedupe.js';
 
 const MAX_PEOPLE = 500;
 const WITH_ACCESS = [
@@ -132,11 +133,15 @@ export async function resolveHandOverTarget({ req, user, assigneeId }) {
 export async function handOverFollowUps({ req, user, target }) {
   const filter = { companyId: req.companyId, ownerId: user._id, status: 'pending' };
   const tasks = await FollowUp.find(filter).select('leadId');
-  if (!tasks.length) return 0;
+  if (!tasks.length) return { moved: 0, clashes: 0 };
   const change = target.teamId
     ? { $set: { ownerId: target._id, teamId: target.teamId._id } }
     : { $set: { ownerId: target._id }, $unset: { teamId: 1 } };
-  await FollowUp.updateMany({ ...filter, _id: { $in: tasks.map((t) => t._id) } }, change);
+  const ids = tasks.map((t) => t._id);
+  const keyed = await keyedTaskIds(req.companyId, ids);
+  await FollowUp.updateMany({ ...filter, _id: { $in: ids } }, change);
+  await rekeyTasks(req.companyId, keyed); // a task without a lead is matched by its owner
+  const clashes = await countClashes(req.companyId, ids);
   await FollowUpEvent.insertMany(
     tasks.map((t) => ({
       companyId: req.companyId,
@@ -158,5 +163,5 @@ export async function handOverFollowUps({ req, user, target }) {
       body: `Previously assigned to ${user.name}`,
     });
   }
-  return tasks.length;
+  return { moved: tasks.length, clashes };
 }

@@ -129,7 +129,7 @@ export function CampaignEditorPage() {
       else await schedule.mutateAsync({ id, scheduledAt: new Date(when).toISOString() });
       show(kind === 'start' ? 'Campaign started. It is sent in small batches.' : 'Campaign scheduled.');
       allowNextNavigation();
-      navigate(campaignDetailPath(id));
+      navigate(ROUTES.campaigns, { replace: true }); // Back never reopens the sent form
     } catch (e) {
       setError(e.message);
     } finally {

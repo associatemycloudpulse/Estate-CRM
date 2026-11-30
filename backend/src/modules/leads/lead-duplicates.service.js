@@ -4,6 +4,7 @@ import { LeadStageHistory } from './lead-stage-history.model.js';
 import { LeadMerge } from './lead-merge.model.js';
 import { LeadAssignment } from './lead-assignment.model.js';
 import { Attachment } from './attachment.model.js';
+import { countClashes, keyedTaskIds, rekeyTasks } from '../follow-ups/follow-up.dedupe.js';
 import { FollowUp } from '../follow-ups/follow-up.model.js';
 import { FollowUpEvent } from '../follow-ups/follow-up-event.model.js';
 import { syncNextFollowUp } from '../follow-ups/follow-ups.service.js';
@@ -81,11 +82,20 @@ const LEAD_LINKED = [
 /** Moves every linked record from source to target and remembers exactly which ones, so a failure can undo it. */
 async function moveLinkedRecords(companyId, sourceId, targetId, undo) {
   const moved = {};
+  let followUpClashes = 0;
   for (const [name, Model] of LEAD_LINKED) {
     const ids = await Model.find({ companyId, leadId: sourceId }).distinct('_id');
     if (!ids.length) continue;
+    // A follow-up's duplicate key names its lead, so it is rebuilt after the move, and again if the move is undone
+    // (undo steps run in reverse order, which is why that step is registered first).
+    const keyed = Model === FollowUp ? await keyedTaskIds(companyId, ids) : null;
+    if (keyed) undo.push(() => rekeyTasks(companyId, keyed));
     undo.push(() => Model.updateMany({ _id: { $in: ids } }, { $set: { leadId: sourceId } }));
     await Model.updateMany({ _id: { $in: ids } }, { $set: { leadId: targetId } });
+    if (keyed) {
+      await rekeyTasks(companyId, keyed);
+      followUpClashes = await countClashes(companyId, ids);
+    }
     moved[name] = ids.length;
   }
 
@@ -108,7 +118,7 @@ async function moveLinkedRecords(companyId, sourceId, targetId, undo) {
     await Lead.updateMany({ _id: { $in: flaggedIds } }, { $set: { duplicateOf: targetId } });
     moved.duplicateFlags = flaggedIds.length;
   }
-  return moved;
+  return { moved, followUpClashes };
 }
 
 /**
@@ -210,7 +220,7 @@ export async function mergeLeads({ req, targetId, sourceId, reason }) {
     ];
     if (target.duplicateOf?.toString() === source._id.toString()) target.duplicateOf = undefined;
 
-    const moved = await moveLinkedRecords(req.companyId, source._id, target._id, undo);
+    const { moved, followUpClashes } = await moveLinkedRecords(req.companyId, source._id, target._id, undo);
     mergeRecord = await LeadMerge.create({
       companyId: req.companyId,
       targetId: target._id,
@@ -236,6 +246,7 @@ export async function mergeLeads({ req, targetId, sourceId, reason }) {
       sourceLeadCode: source.leadCode,
       mergeId: mergeRecord._id.toString(),
       moved,
+      followUpClashes,
       fieldsFilled: filled,
     });
     const after = await loadLead(req, targetId);
@@ -247,9 +258,9 @@ export async function mergeLeads({ req, targetId, sourceId, reason }) {
       summary: `Merged ${source.leadCode} into ${target.leadCode}${counts ? ` (moved ${counts})` : ''}`,
       before,
       after: serializeLead(after),
-      meta: { sourceLeadId: source._id.toString(), sourceLeadCode: source.leadCode, mergeId: mergeRecord._id.toString(), moved },
+      meta: { sourceLeadId: source._id.toString(), sourceLeadCode: source.leadCode, mergeId: mergeRecord._id.toString(), moved, followUpClashes },
     });
-    return serializeLead(after, ctxOf(req));
+    return { ...serializeLead(after, ctxOf(req)), followUpClashes };
   } catch (error) {
     // Undo in reverse order, then release the source. Each step is best-effort so one failure cannot block the rest.
     for (const step of undo.reverse()) await Promise.resolve(step()).catch(() => {});

@@ -13,6 +13,7 @@ import {
   joinDateTime,
   todayInput,
 } from '@/features/follow-ups/followUpFormat';
+import { FollowUpErrorAlert } from '@/features/follow-ups/components/FollowUpErrorAlert';
 import { fieldErrorsFromApi } from '@/lib/api/query';
 import './FollowUpForms.css';
 
@@ -74,11 +75,7 @@ export function CompleteFollowUpModal({ followUp, onClose, onSubmit }) {
 
   return (
     <Modal open title={`Complete: ${followUp.title}`} onClose={onClose} onSubmit={handleSubmit} submitText="Mark complete">
-      {errors._form ? (
-        <div className="alert alert-danger" role="alert">
-          {errors._form}
-        </div>
-      ) : null}
+      <FollowUpErrorAlert errors={errors} onOpen={onClose} />
       <OutcomeSelect type={followUp.type} value={outcomeCode} onChange={setOutcomeCode} hasLead={Boolean(followUp.leadId)} error={errors.outcomeCode} />
       <FormField label="Comment" optional error={errors.outcome}>
         <Form.Control

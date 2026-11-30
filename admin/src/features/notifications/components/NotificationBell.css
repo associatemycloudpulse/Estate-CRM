@@ -96,12 +96,6 @@
   color: #c2410c;
 }
 
-.crm-bell__head .btn-link {
-  flex: none;
-  font-weight: 700;
-  color: var(--crm-accent-text);
-}
-
 .crm-bell__error {
   margin: 0;
   padding: 1rem;
@@ -225,21 +219,34 @@
   height: 0.85rem;
 }
 
-/* ---- Footer: one prominent action ---- */
+/* ---- Footer: "Mark all read" on the left, a small "View all notifications" button on the right ---- */
 .crm-bell__foot {
-  padding: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem 0.6rem 1.25rem;
   border-top: 1px solid var(--crm-border);
   background: var(--crm-surface, #fff);
 }
 
+.crm-bell__foot .btn.crm-bell__mark {
+  font-weight: 700;
+  color: var(--crm-accent-text);
+}
+
+.crm-bell__foot .btn.crm-bell__mark:disabled {
+  color: var(--crm-text-disabled);
+}
+
 .crm-bell__foot .btn.crm-bell__all {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 0.35rem;
-  width: 100%;
-  padding: 0.65rem 1rem;
-  border-radius: 0.6rem;
+  margin-left: auto; /* stays on the right even if the row wraps on a very narrow screen */
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
   background: var(--crm-accent-bg, var(--crm-surface-muted));
   color: var(--crm-accent-text);
   font-weight: 700;

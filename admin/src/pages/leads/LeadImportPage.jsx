@@ -140,7 +140,7 @@ export function LeadImportPage() {
           </div>
         ) : null}
 
-        <div className="crm-cluster">
+        <div className="crm-form-actions">
           <Button variant="primary" onClick={() => run(true)} disabled={!file || done} loading={importLeads.isPending && !report}>
             Check file
           </Button>

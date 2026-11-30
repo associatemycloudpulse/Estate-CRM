@@ -81,7 +81,7 @@ export function useFollowUpDialogs({ lead, onMessage }) {
           onSubmit={async (body) => {
             const res = await complete.mutateAsync({ id: dialog.followUp.id, body });
             close();
-            const warning = res.data.next?.assignmentWarning;
+            const warning = res.data.nextWarning ?? res.data.next?.assignmentWarning;
             if (warning) onMessage?.(`Follow-up completed. ${warning}`, 'warning');
             else onMessage?.(res.data.next ? 'Follow-up completed and the next one is scheduled.' : 'Follow-up completed.');
           }}

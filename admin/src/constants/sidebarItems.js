@@ -9,7 +9,7 @@ export const SIDEBAR_GROUPS = [
     items: [
       { label: 'Dashboard', icon: Speedometer2, to: ROUTES.dashboard, end: true, permission: 'dashboard:view' },
       { label: 'Inbox', icon: Inbox, to: ROUTES.inbox, permission: 'communication:view' },
-      // Leads stays active on detail/import/new, but not on Pipeline, Assignment or Lead campaigns (own nav items).
+      // Leads stays active on detail/import/new, but not on Pipeline, Assignment or Ad Sources (own nav items).
       {
         label: 'Leads',
         icon: People,
@@ -22,7 +22,7 @@ export const SIDEBAR_GROUPS = [
       { label: 'Calendar', icon: Calendar3, to: ROUTES.followUpCalendar, permission: 'followup:view' },
       { label: 'Notifications', icon: Bell, to: ROUTES.notifications, permission: 'notification:view' },
       { label: 'Lead Distribution', icon: PersonCheck, to: ROUTES.leadAssignment, permission: 'lead:assign' },
-      { label: 'Lead campaigns', icon: Bullseye, to: ROUTES.leadCampaigns, permission: 'campaign:manage' },
+      { label: 'Ad Sources', icon: Bullseye, to: ROUTES.leadCampaigns, permission: 'campaign:manage' },
       { label: 'Campaigns', icon: Megaphone, to: ROUTES.campaigns, permission: 'campaign:view' },
       { label: 'Automation', icon: Lightning, to: ROUTES.automation, permission: 'automation:view' },
     ],

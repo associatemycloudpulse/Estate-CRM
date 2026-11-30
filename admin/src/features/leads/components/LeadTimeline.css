@@ -2,9 +2,18 @@
   margin-bottom: var(--crm-space-4);
 }
 
-.crm-timeline__delete {
-  padding: 0;
+/* Edit and Delete under a note: one line, same baseline, flush with the note text. */
+.crm-timeline__note-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-3);
   margin-top: 0.25rem;
+}
+
+.crm-timeline__note-actions > .btn {
+  min-height: 0;
+  padding: 0;
+  border: 0;
 }
 
 .crm-timeline-wrap {
@@ -90,24 +99,28 @@
   white-space: nowrap;
 }
 
-/* Details: a small list of labelled facts: the label in a fixed column, its value beside it. */
+/* Details: a small list of labelled facts. The label column is only as wide as the longest label in the cell, so
+   values sit close to their labels and still line up under each other. */
 .crm-timeline-table__details {
   display: grid;
-  gap: 0.4rem;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.4rem 0.5rem;
   margin: 0;
   min-width: 0;
   line-height: 1.4;
 }
 
 .crm-timeline-table__details-row {
-  display: grid;
-  grid-template-columns: 4.25rem minmax(0, 1fr);
-  align-items: baseline;
-  gap: 0.5rem;
+  display: contents;
 }
 
 .crm-timeline-table__details-row dt {
   margin: 0;
+}
+
+.crm-timeline-table__details-row dt::after {
+  content: ':';
 }
 
 .crm-timeline-table__details-row dd {
@@ -117,6 +130,7 @@
 }
 
 .crm-timeline-table__details-text {
+  grid-column: 1 / -1;
   min-width: 0;
   overflow-wrap: break-word;
 }
@@ -141,7 +155,7 @@
  * becomes a small stacked card instead of squeezing every column until words break letter by letter.
  *   [ icon + activity name ............ date & time ]
  *   [ labelled details (With / Outcome / Due ...) ]
- *   [ By: who did it ]
+ *   [ By .................................. who did it ]
  */
 @container (max-width: 40rem) {
   .crm-timeline-table,
@@ -194,15 +208,22 @@
     grid-row: 2;
   }
 
+  /* "By" at the left edge, the person at the right edge, under the date. */
   .crm-timeline-table > tbody > tr > td:nth-child(3) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
     grid-column: 1 / -1;
     grid-row: 3;
     color: var(--crm-text-muted);
     font-size: 0.8125rem;
+    text-align: right; /* a long name that wraps stays on the right */
   }
 
   .crm-timeline-table > tbody > tr > td:nth-child(3)::before {
-    content: 'By ';
+    content: 'By';
+    flex: none;
     font-weight: 600;
   }
 

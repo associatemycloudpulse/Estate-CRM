@@ -1,5 +1,6 @@
 import { emitDashboardChange } from '../../realtime/dashboard-events.js';
 import { listAssignees, resolveAssignee } from './follow-up-assignees.service.js';
+import { dedupeKeyFor, findDuplicate, identityOf, isDedupeConflict, toDueMinute } from './follow-up.dedupe.js';
 import { FollowUp } from './follow-up.model.js';
 import { FollowUpEvent } from './follow-up-event.model.js';
 import { ReminderExecution } from './reminder-execution.model.js';
@@ -8,6 +9,7 @@ import { CustomerProfile } from '../bookings/customer-profile.model.js';
 import { Lead } from '../leads/lead.model.js';
 import { LeadActivity } from '../leads/lead-activity.model.js';
 import { AppError } from '../../utils/AppError.js';
+import { hasPermission } from '../../helpers/permissions.helper.js';
 import { buildSearchFilter, buildSort, paginate } from '../../utils/pagination.js';
 import { dayBounds } from '../../utils/timezone.js';
 import { writeAudit } from '../audit-logs/audit.service.js';
@@ -311,28 +313,70 @@ async function resolveCustomer(req, customerId) {
   return customer;
 }
 
-export async function createFollowUp({ req, body, fallbackToSelf = false }) {
+/**
+ * The 409 for a task that already exists. The existing task's id (for the link) is given only to someone who may open
+ * that task.
+ */
+async function duplicateError(req, existing) {
+  const visible =
+    existing && hasPermission(req.permissions, 'followup:view') && (await FollowUp.exists({ _id: existing._id, ...followUpScopeFilter(req) }));
+  return new AppError('This follow-up already exists for the same date and time.', {
+    status: 409,
+    code: 'DUPLICATE_FOLLOWUP',
+    details: visible ? { existingFollowUpId: existing._id.toString() } : undefined,
+  });
+}
+
+async function assertNoDuplicate(req, identity, excludeId) {
+  const existing = await findDuplicate(req.companyId, identity, excludeId);
+  if (existing) throw await duplicateError(req, existing);
+}
+
+/** Runs a save; when the unique index refuses it (two requests at once), answers like the check above. */
+async function saveUnlessDuplicate(req, identity, save, excludeId) {
+  try {
+    return await save();
+  } catch (error) {
+    if (!isDedupeConflict(error)) throw error;
+    throw await duplicateError(req, await findDuplicate(req.companyId, identity, excludeId));
+  }
+}
+
+/** Everything a new task will be made of, checked but not yet saved. */
+async function draftFollowUp(req, body, fallbackToSelf) {
   await assertTypeOffered({ companyId: req.companyId, kind: 'follow-up-types', key: body.type });
   const lead = await leadForNewTask(req, body.leadId);
   const customer = body.customerId ? await resolveCustomer(req, body.customerId) : null;
   const { owner, warning } = await resolveAssignee(req, lead, body.ownerId, { fallbackToSelf });
-  const settings = await getSettingsDocument(req.companyId);
-
   const subject = lead?.name ?? customer?.name ?? '';
-  const followUp = await FollowUp.create({
-    companyId: req.companyId,
+  const identity = {
     leadId: lead?._id,
     customerId: customer?._id,
     ownerId: owner._id,
-    teamId: owner.teamId?._id ?? owner.teamId ?? undefined,
-    createdBy: req.user._id,
     type: body.type,
     title: body.title ?? `${DEFAULT_TITLE[body.type]} ${subject}`.trim(),
-    notes: body.description ?? body.notes,
-    priority: body.priority ?? 'normal',
-    dueAt: body.dueAt,
-    reminderMinutesBefore: body.reminderMinutesBefore ?? settings.followUp.defaultReminderMinutesBefore,
-  });
+    dueAt: toDueMinute(body.dueAt),
+  };
+  return { lead, owner, warning, subject, identity };
+}
+
+export async function createFollowUp({ req, body, fallbackToSelf = false }) {
+  const { lead, owner, warning, subject, identity } = await draftFollowUp(req, body, fallbackToSelf);
+  await assertNoDuplicate(req, identity);
+  const settings = await getSettingsDocument(req.companyId);
+
+  const followUp = await saveUnlessDuplicate(req, identity, () =>
+    FollowUp.create({
+      ...identity,
+      companyId: req.companyId,
+      teamId: owner.teamId?._id ?? owner.teamId ?? undefined,
+      createdBy: req.user._id,
+      notes: body.description ?? body.notes,
+      priority: body.priority ?? 'normal',
+      reminderMinutesBefore: body.reminderMinutesBefore ?? settings.followUp.defaultReminderMinutesBefore,
+      dedupeKey: dedupeKeyFor(identity),
+    }),
+  );
   await syncNextFollowUp(req.companyId, lead?._id);
   await recordEvent(req, followUp, 'created', { text: `Scheduled for ${fmt(followUp.dueAt)}`, data: { dueAt: followUp.dueAt, ownerId: owner._id.toString() } });
   await leadTimeline(req, followUp, `Follow-up scheduled: ${followUp.title} on ${fmt(followUp.dueAt)}`);
@@ -358,10 +402,12 @@ export async function createFollowUp({ req, body, fallbackToSelf = false }) {
   return warning ? { ...saved, assignmentWarning: warning } : saved;
 }
 
+const sameMinute = (a, b) => toDueMinute(a).getTime() === toDueMinute(b).getTime();
+
 /** Moves the due time of a loaded, pending task and records it. The caller saves. Returns true when the time changed. */
 function applyDueChange(f, dueAt) {
-  if (!dueAt || dueAt.getTime() === f.dueAt.getTime()) return false;
-  f.dueAt = dueAt;
+  if (!dueAt || sameMinute(dueAt, f.dueAt)) return false;
+  f.dueAt = toDueMinute(dueAt);
   f.rescheduleCount = (f.rescheduleCount ?? 0) + 1;
   f.lastRescheduledAt = new Date();
   return true;
@@ -374,6 +420,7 @@ export async function updateFollowUp({ req, id, body }) {
   await assertTypeOffered({ companyId: req.companyId, kind: 'follow-up-types', key: body.type, current: f.type });
   const before = serializeFollowUp(f);
   const previousDue = f.dueAt;
+  const previousKey = dedupeKeyFor(identityOf(f));
   const changed = [];
   let newOwner = null;
 
@@ -392,7 +439,13 @@ export async function updateFollowUp({ req, id, body }) {
     }
   }
   const rescheduled = applyDueChange(f, body.dueAt);
-  await f.save();
+  // Checked only when the change makes it a "different task": editing the notes of an older duplicate stays possible.
+  const identity = identityOf(f);
+  if (dedupeKeyFor(identity) !== previousKey) {
+    await assertNoDuplicate(req, identity, f._id);
+    f.dedupeKey = dedupeKeyFor(identity);
+  }
+  await saveUnlessDuplicate(req, identity, () => f.save(), f._id);
   await syncNextFollowUp(req.companyId, idOf(f.leadId));
 
   if (newOwner) {
@@ -436,7 +489,7 @@ export async function updateFollowUp({ req, id, body }) {
 export async function rescheduleFollowUp({ req, id, body }) {
   const f = await loadFollowUp(req, id);
   assertPending(f);
-  if (body.dueAt.getTime() === f.dueAt.getTime()) throw invalid('dueAt', 'Choose a different date or time');
+  if (sameMinute(body.dueAt, f.dueAt)) throw invalid('dueAt', 'Choose a different date or time');
   return updateFollowUp({ req, id, body: { dueAt: body.dueAt, reason: body.reason } });
 }
 
@@ -475,8 +528,8 @@ export async function completeFollowUp({ req, id, body }) {
     : null;
   // Everything the next task needs is checked first, so a task is never left completed behind an error.
   if (nextBody) {
-    await assertTypeOffered({ companyId: req.companyId, kind: 'follow-up-types', key: nextBody.type });
-    await resolveAssignee(req, await leadForNewTask(req, nextBody.leadId), undefined, { fallbackToSelf: true });
+    const { identity } = await draftFollowUp(req, nextBody, true);
+    await assertNoDuplicate(req, identity, f._id); // this task is about to be completed, so it does not count
   }
   const now = new Date();
   f.status = 'completed';
@@ -503,8 +556,18 @@ export async function completeFollowUp({ req, id, body }) {
     meta: { onTime: f.dueAt.getTime() >= now.getTime(), outcomeCode: body.outcomeCode ?? null },
   });
 
-  const next = nextBody ? await createFollowUp({ req, body: nextBody, fallbackToSelf: true }) : null;
-  return { followUp: serializeFollowUp(await loadFollowUp(req, id)), next };
+  let next = null;
+  let nextWarning;
+  if (nextBody) {
+    try {
+      next = await createFollowUp({ req, body: nextBody, fallbackToSelf: true });
+    } catch (error) {
+      // Someone created the same next task in the meantime. This one is already completed, so say so instead of failing.
+      if (error.code !== 'DUPLICATE_FOLLOWUP') throw error;
+      nextWarning = 'The next follow-up already exists, so a second one was not created.';
+    }
+  }
+  return { followUp: serializeFollowUp(await loadFollowUp(req, id)), next, ...(nextWarning ? { nextWarning } : {}) };
 }
 
 /** Adds or corrects the outcome of a task that is already completed. Contact is only ever added, never taken back. */
