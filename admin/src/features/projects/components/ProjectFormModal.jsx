@@ -37,6 +37,34 @@ function FormSection({ title, icon, children }) {
 
 const dateInput = (iso) => (iso ? String(iso).slice(0, 10) : '');
 
+// The same limits as the API (backend modules/projects/projects.validator.js).
+const MAX_AMENITIES = 40;
+const MAX_AMENITY_LENGTH = 60;
+const listAmenities = (text) => text.split(',').map((a) => a.trim()).filter(Boolean);
+
+function amenitiesProblem(list) {
+  const long = list.find((a) => a.length > MAX_AMENITY_LENGTH);
+  if (long) return `"${long.slice(0, 30)}…" is longer than ${MAX_AMENITY_LENGTH} characters. Put a comma between amenities.`;
+  if (list.length > MAX_AMENITIES) return `Add up to ${MAX_AMENITIES} amenities (you have ${list.length}).`;
+  return '';
+}
+
+const FIELDS_WITH_ERRORS = [
+  'name', 'developerName', 'managerId', 'address.line1', 'address.locality', 'address.city', 'address.state', 'address.pincode',
+  'rera.number', 'expectedCompletionDate', 'amenities', 'description',
+];
+
+/** No refusal stays silent: "amenities.0" belongs to Amenities, and an error with no field of its own is shown at the top. */
+function shownErrors(found) {
+  const out = {};
+  for (const [path, message] of Object.entries(found)) {
+    const field = path.startsWith('amenities.') ? 'amenities' : path;
+    if (field === '_form' || FIELDS_WITH_ERRORS.includes(field)) out[field] ??= message;
+    else out._form ??= `${path}: ${message}`;
+  }
+  return out;
+}
+
 /** Create or edit a project. Mount only while open so the form resets each time. */
 export function ProjectFormModal({ mode = 'create', project, managers = [], onClose, onSubmit }) {
   const [values, setValues] = useState({
@@ -59,12 +87,16 @@ export function ProjectFormModal({ mode = 'create', project, managers = [], onCl
   const [errors, setErrors] = useState({});
   const set = (key) => (e) => setValues((v) => ({ ...v, [key]: e.target.value }));
 
+  const amenities = listAmenities(values.amenities);
+  // Shown while typing, so the limit is known before saving.
+  const amenityProblem = amenitiesProblem(amenities);
+
   async function handleSubmit() {
     const found = {};
     if (values.name.trim().length < 2) found.name = 'Enter at least 2 characters';
     if (values.city.trim().length < 2) found['address.city'] = 'Enter the city';
     setErrors(found);
-    if (Object.keys(found).length) return;
+    if (Object.keys(found).length || amenityProblem) return;
 
     const text = (v) => v.trim() || (mode === 'edit' ? null : undefined);
     const body = {
@@ -77,13 +109,13 @@ export function ProjectFormModal({ mode = 'create', project, managers = [], onCl
       expectedCompletionDate: values.expectedCompletionDate || (mode === 'edit' ? null : undefined),
       rera: { number: text(values.reraNumber) },
       address: { city: values.city.trim(), locality: text(values.locality), line1: text(values.line1), state: text(values.state), pincode: text(values.pincode) },
-      amenities: values.amenities.split(',').map((a) => a.trim()).filter(Boolean),
+      amenities,
       isPublished: values.isPublished,
     };
     try {
       await onSubmit(body);
     } catch (error) {
-      setErrors(fieldErrorsFromApi(error));
+      setErrors(shownErrors(fieldErrorsFromApi(error)));
     }
   }
 
@@ -108,7 +140,7 @@ export function ProjectFormModal({ mode = 'create', project, managers = [], onCl
           </FormField>
         </div>
         <div className="crm-col-sm-6">
-          <FormField label="Developer" optional className="crm-form-field--flush">
+          <FormField label="Developer" optional error={errors.developerName} className="crm-form-field--flush">
             <Form.Control value={values.developerName} onChange={set('developerName')} />
           </FormField>
         </div>
@@ -149,12 +181,12 @@ export function ProjectFormModal({ mode = 'create', project, managers = [], onCl
       </FormSection>
       <FormSection title="Location" icon={<GeoAlt aria-hidden="true" />}>
         <div className="crm-col-12">
-          <FormField label="Address" optional className="crm-form-field--flush">
+          <FormField label="Address" optional error={errors['address.line1']} className="crm-form-field--flush">
             <Form.Control value={values.line1} onChange={set('line1')} />
           </FormField>
         </div>
         <div className="crm-col-sm-6">
-          <FormField label="Locality" optional className="crm-form-field--flush">
+          <FormField label="Locality" optional error={errors['address.locality']} className="crm-form-field--flush">
             <Form.Control value={values.locality} onChange={set('locality')} />
           </FormField>
         </div>
@@ -164,36 +196,36 @@ export function ProjectFormModal({ mode = 'create', project, managers = [], onCl
           </FormField>
         </div>
         <div className="crm-col-sm-6">
-          <FormField label="State" optional className="crm-form-field--flush">
+          <FormField label="State" optional error={errors['address.state']} className="crm-form-field--flush">
             <Form.Control value={values.state} onChange={set('state')} />
           </FormField>
         </div>
         <div className="crm-col-sm-6">
-          <FormField label="Pincode" optional className="crm-form-field--flush">
+          <FormField label="Pincode" optional error={errors['address.pincode']} className="crm-form-field--flush">
             <Form.Control value={values.pincode} onChange={set('pincode')} inputMode="numeric" />
           </FormField>
         </div>
       </FormSection>
       <FormSection title="Registration and timeline" icon={<CalendarCheck aria-hidden="true" />}>
         <div className="crm-col-sm-6">
-          <FormField label="RERA number" optional className="crm-form-field--flush">
+          <FormField label="RERA number" optional error={errors['rera.number']} className="crm-form-field--flush">
             <Form.Control value={values.reraNumber} onChange={set('reraNumber')} />
           </FormField>
         </div>
         <div className="crm-col-sm-6">
-          <FormField label="Expected completion" optional className="crm-form-field--flush">
+          <FormField label="Expected completion" optional error={errors.expectedCompletionDate} className="crm-form-field--flush">
             <DatePicker value={values.expectedCompletionDate} onChange={(date) => set('expectedCompletionDate')({ target: { value: date } })} />
           </FormField>
         </div>
       </FormSection>
       <FormSection title="More details" icon={<CardText aria-hidden="true" />}>
         <div className="crm-col-12">
-          <FormField label="Amenities" optional help="Separate with commas." className="crm-form-field--flush">
+          <FormField label="Amenities" optional error={amenityProblem || errors.amenities} help={`Separate with commas. Up to ${MAX_AMENITIES}, each ${MAX_AMENITY_LENGTH} characters or fewer.`} className="crm-form-field--flush">
             <Form.Control value={values.amenities} onChange={set('amenities')} />
           </FormField>
         </div>
         <div className="crm-col-12">
-          <FormField label="Description" optional className="crm-form-field--flush">
+          <FormField label="Description" optional error={errors.description} className="crm-form-field--flush">
             <Form.Control as="textarea" rows={3} value={values.description} onChange={set('description')} />
           </FormField>
         </div>
