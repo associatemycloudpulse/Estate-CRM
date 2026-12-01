@@ -205,12 +205,21 @@ describe('lifecycle', () => {
     expect((await api('post', `/site-visits/${visit.id}/complete`, tokenA).send({ outcome: { feedback: 'Liked it', interestLevel: 'maybe', nextStep: 'x y' } })).status).toBe(422);
 
     const dueAt = new Date(Math.floor(Date.parse(inFuture(30)) / 60_000) * 60_000).toISOString() /* stored to the minute */;
+    // The visit is booked for later, so completing it needs the time the customer really came, and that cannot be ahead.
+    const outcome = { feedback: 'Liked it', interestLevel: 'high', nextStep: 'Call' };
+    const unsaid = await api('post', `/site-visits/${visit.id}/complete`, tokenA).send({ outcome });
+    expect(unsaid.status).toBe(422);
+    expect(unsaid.body.details.map((d) => d.path)).toEqual(['visitedAt']);
+    expect((await api('post', `/site-visits/${visit.id}/complete`, tokenA).send({ outcome, visitedAt: inFuture(2) })).status).toBe(422);
+    const visitedAt = new Date(Date.now() - HOUR).toISOString();
+
     const res = await api('post', `/site-visits/${visit.id}/complete`, tokenA).send({
+      visitedAt,
       outcome: { attendees: 3, feedback: 'Liked the layout', objections: 'Price', interestLevel: 'high', nextStep: 'Send payment plan' },
       followUp: { dueAt, type: 'call' },
     });
     expect(res.status).toBe(200);
-    expect(res.body.data.visit).toMatchObject({ status: 'completed' });
+    expect(res.body.data.visit).toMatchObject({ status: 'completed', visitedAt, scheduledAt: visit.scheduledAt });
     expect(res.body.data.visit.outcome).toMatchObject({ attendees: 3, interestLevel: 'high', nextStep: 'Send payment plan' });
     expect(res.body.data.visit.completedAt).toBeTruthy();
     expect(res.body.data.followUp).toMatchObject({ type: 'call', dueAt });

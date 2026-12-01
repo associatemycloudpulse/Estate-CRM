@@ -2,7 +2,12 @@ import bcrypt from 'bcryptjs';
 import { SYSTEM_ROLES } from '../../constants/roles.js';
 import { Role } from '../roles/role.model.js';
 import { Team } from '../teams/team.model.js';
+import { canOnTeam, isTeamAdmin } from '../teams/team-access.js';
+import { moveOpenWork } from '../teams/team-workload.js';
+import { auditTeamChange } from '../teams/team-audit.js';
+import { expandPermissions } from '../super-admin/effective-access.js';
 import { User } from './user.model.js';
+import { hiddenFrom } from './hidden-users.js';
 import { AppError } from '../../utils/AppError.js';
 import { buildSearchFilter, buildSort, paginate } from '../../utils/pagination.js';
 import { writeAudit } from '../audit-logs/audit.service.js';
@@ -34,6 +39,8 @@ export function serializeUser(user) {
     roleKey: role?.key ?? null,
     teamId: (team?._id ?? user.teamId)?.toString() ?? null,
     teamName: team?.name ?? null,
+    // What the role grants, for the Users list. Null when the role was loaded without its permissions.
+    permissionSummary: role?.permissions ? { all: role.permissions.includes('*'), count: expandPermissions(role.permissions).length } : null,
     available: user.assignment?.available !== false,
     maxOpenLeads: user.assignment?.maxOpenLeads ?? null,
     branch: user.profile?.branch ?? null,
@@ -53,6 +60,13 @@ const notFound = () => new AppError('User not found', { status: 404, code: 'NOT_
 async function loadUser(companyId, id) {
   const user = await User.findOne({ _id: id, companyId }).populate(POPULATE);
   if (!user) throw notFound();
+  return user;
+}
+
+/** The account as a page may show it: a Super Admin does not exist for anyone else. */
+async function loadVisibleUser(companyId, id, viewerRoleKey) {
+  const user = await loadUser(companyId, id);
+  if (user.roleId?.key === SYSTEM_ROLES.SUPER_ADMIN && viewerRoleKey !== SYSTEM_ROLES.SUPER_ADMIN) throw notFound();
   return user;
 }
 
@@ -80,6 +94,13 @@ async function resolveRole(companyId, roleId, actorRoleKey) {
   }
   if (role.key === SYSTEM_ROLES.SUPER_ADMIN && actorRoleKey !== SYSTEM_ROLES.SUPER_ADMIN) throw protectedError();
   return role;
+}
+
+/** Putting a person into a team, moving or removing them from the account screens is a transfer: team admins only. */
+async function assertCanSetTeam(req) {
+  if (!(await canOnTeam(req, 'transferMember'))) {
+    throw new AppError('Only an Admin can change which team a user belongs to', { status: 403, code: 'TRANSFER_FORBIDDEN' });
+  }
 }
 
 async function resolveTeam(companyId, teamId) {
@@ -125,8 +146,12 @@ function applyProfile(user, body) {
   for (const key of PROFILE_LISTS) if (body[key] !== undefined) user.set(`profile.${key}`, unique(body[key]));
 }
 
-export async function listUsers({ companyId, query }) {
-  const filter = { companyId, ...buildSearchFilter(query.search, ['name', 'email', 'phone']) };
+export async function listUsers({ companyId, query, viewerRoleKey }) {
+  const filter = {
+    companyId,
+    ...buildSearchFilter(query.search, ['name', 'email', 'phone']),
+    $and: [await hiddenFrom(companyId, viewerRoleKey)],
+  };
   if (query.status) filter.status = query.status;
   if (query.roleId) filter.roleId = query.roleId;
   if (query.teamId) filter.teamId = query.teamId;
@@ -141,15 +166,21 @@ export async function listUsers({ companyId, query }) {
   return { data: result.data.map(serializeUser), meta: result.meta };
 }
 
-export async function getUser({ companyId, id }) {
-  return serializeUser(await loadUser(companyId, id));
+export async function getUser({ companyId, id, viewerRoleKey }) {
+  return serializeUser(await loadVisibleUser(companyId, id, viewerRoleKey));
 }
 
 export async function createUser({ req, body }) {
   const role = await resolveRole(req.companyId, body.roleId, req.roleKey);
   assertCanGrant(req.permissions, role.permissions);
   assertCanGrantScope(req, role.dataScope, role.restrictedFields ?? []);
-  if (body.teamId) await resolveTeam(req.companyId, body.teamId);
+  if (!isTeamAdmin(req.roleKey)) {
+    throw new AppError('Only an Admin or Super Admin can create accounts', { status: 403, code: 'ADMIN_ONLY' });
+  }
+  if (body.teamId) {
+    await assertCanSetTeam(req);
+    await resolveTeam(req.companyId, body.teamId);
+  }
   if (body.status !== 'inactive') await assertUserLimit(req.companyId);
 
   // Login looks users up by email alone, so an email must be unique across companies.
@@ -197,7 +228,9 @@ export async function updateUser({ req, id, body }) {
     await assertNotLastAdmin(req.companyId, user);
     user.roleId = role._id;
   }
-  if (body.teamId !== undefined) {
+  // The edit form sends the current team back unchanged, which is not a transfer.
+  if (body.teamId !== undefined && (body.teamId ?? null) !== before.teamId) {
+    await assertCanSetTeam(req);
     if (body.teamId) await resolveTeam(req.companyId, body.teamId);
     user.teamId = body.teamId ?? undefined;
   }
@@ -211,7 +244,12 @@ export async function updateUser({ req, id, body }) {
   }
 
   await user.save();
+  if (user.teamId && String(user.teamId._id ?? user.teamId) !== before.teamId) {
+    await moveOpenWork(req.companyId, [user._id], user.teamId._id ?? user.teamId);
+  }
   const saved = await loadUser(req.companyId, id);
+  const teamAfter = serializeUser(saved).teamId;
+  if (teamAfter !== before.teamId) await auditTeamChange({ req, user, from: before.teamId, to: teamAfter });
   await writeAudit({
     req,
     action: 'user.update',
@@ -302,7 +340,7 @@ export async function listUserOptions({ companyId }) {
 
 /** Active sessions of a user in the caller's company. */
 export async function listUserSessions({ req, id }) {
-  const user = await loadUser(req.companyId, id);
+  const user = await loadVisibleUser(req.companyId, id, req.roleKey);
   return sessions.listSessions({ companyId: req.companyId, userId: user._id, currentFamilyId: req.sessionId });
 }
 
@@ -326,7 +364,7 @@ export async function revokeAllUserSessionsAdmin({ req, id }) {
 
 /** Sign-in attempts of a user in the caller's company. */
 export async function userLoginHistory({ req, id, limit }) {
-  const user = await loadUser(req.companyId, id);
+  const user = await loadVisibleUser(req.companyId, id, req.roleKey);
   return sessions.listLoginHistory({ companyId: req.companyId, userId: user._id, limit });
 }
 

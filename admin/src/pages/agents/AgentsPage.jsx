@@ -30,6 +30,7 @@ import { useCreateUser, useSetUserStatus, useUpdateUser } from '@/features/users
 import { useNotice } from '@/hooks/useNotice';
 import { can, canAny } from '@/lib/permissions/can';
 import { useAuthStore } from '@/store/auth.store';
+import { useIsTeamAdmin } from '@/lib/permissions/teams';
 import './AgentsPage.css';
 
 const PAGE_SIZE = 10;
@@ -39,6 +40,8 @@ const EMPTY = { search: '', status: '', teamId: '', available: '' };
 export function AgentsPage() {
   const permissions = useAuthStore((s) => s.permissions);
   const canManage = can(permissions, 'user:manage');
+  const admin = useIsTeamAdmin();
+  const canCreate = admin && canManage; // accounts are created by Admin / Super Admin only
   const canAvailability = canAny(permissions, ['user:manage', 'lead:assign']);
   const [params, setParams] = useState({ page: 1, limit: PAGE_SIZE, sort: 'name', ...EMPTY });
   const [dialog, setDialog] = useState(null); // { type: 'create' } | { type, agent }
@@ -104,6 +107,7 @@ export function AgentsPage() {
                 <th scope="col">Team</th>
                 <th scope="col">Branch</th>
                 <th scope="col">Territory</th>
+                <th scope="col">Assigned leads</th>
                 <th scope="col">Workload</th>
                 <th scope="col">Availability</th>
                 <th scope="col">Status</th>
@@ -122,9 +126,20 @@ export function AgentsPage() {
                     <div className="crm-small crm-muted">{a.email}</div>
                   </td>
                   <td>{a.roleName ?? '—'}</td>
-                  <td>{a.teamName ?? '—'}</td>
+                  <td>
+                    <div>
+                      <div>{a.teamName ?? '—'}</div>
+                      {a.teamLeaderName ? <div className="crm-small crm-muted">Manager: {a.teamLeaderName}</div> : null}
+                      {a.managesTeams?.length ? (
+                        <StatusBadge tone="info" size="sm" dot={false}>
+                          Manages {a.managesTeams.join(', ')}
+                        </StatusBadge>
+                      ) : null}
+                    </div>
+                  </td>
                   <td>{a.branch ?? '—'}</td>
                   <td>{a.territories.length ? a.territories.join(', ') : <span className="crm-muted">Everywhere</span>}</td>
+                  <td>{a.workload.totalLeads}</td>
                   <td>
                     <WorkloadBar workload={a.workload} />
                   </td>
@@ -195,7 +210,7 @@ export function AgentsPage() {
                 Performance report
               </Button>
             ) : null}
-            {canManage ? (
+            {canCreate ? (
               <Button variant="primary" icon={<PlusLg />} onClick={() => setDialog({ type: 'create' })}>
                 Add agent
               </Button>

@@ -95,7 +95,7 @@ function RuleEditor({ ruleId, initial }) {
   const test = useTestRule();
   const setEnabled = useSetRuleEnabled();
   const [form, setForm] = useState(initial);
-  const [savedJson, setSavedJson] = useState(() => JSON.stringify(initial)); // the rule as last loaded or saved
+  const [savedJson] = useState(() => JSON.stringify(initial)); // the rule as loaded
   useUnsavedChanges(JSON.stringify(form) !== savedJson);
   const [error, setError] = useState('');
   const [testLead, setTestLead] = useState(null);
@@ -110,20 +110,23 @@ function RuleEditor({ ruleId, initial }) {
   const actionTypes = (catalog.data?.data.actions ?? []).map((a) => ({ value: a.value, label: a.label }));
   const fields = (catalog.data?.data.conditionFields ?? []).filter((f) => !isEventField(f) || form.trigger.event === 'lead.stage_changed');
 
+  /** A finished save returns to the rules list; nothing is left unsaved, so the "unsaved changes" warning is skipped. */
+  function backToList() {
+    allowNextNavigation();
+    navigate(ROUTES.automation, { replace: true });
+  }
+
   async function save() {
     setError('');
     try {
       if (editing) {
         await update.mutateAsync({ id: ruleId, body: formToPayload(form) });
-        setSavedJson(JSON.stringify(form));
         show('Rule saved as a new version. It is switched off until you test it and switch it on again.');
-        setTestResult(null);
       } else {
         await create.mutateAsync(formToPayload(form));
         show('Rule created. Open it to test it, then switch it on.');
-        allowNextNavigation();
-        navigate(ROUTES.automation, { replace: true });
       }
+      backToList();
     } catch (err) {
       setError(err.details?.map((d) => `${d.path}: ${d.message}`).join('. ') || err.message);
     }
@@ -143,6 +146,8 @@ function RuleEditor({ ruleId, initial }) {
     try {
       await setEnabled.mutateAsync({ id: ruleId, enabled: !saved.enabled });
       show(saved.enabled ? 'Rule switched off.' : 'Rule switched on.');
+      // Switching on is the last step. With edits still unsaved, the usual warning asks before leaving.
+      if (!saved.enabled) navigate(ROUTES.automation, { replace: true });
     } catch (err) {
       show(err.message, 'danger');
     }

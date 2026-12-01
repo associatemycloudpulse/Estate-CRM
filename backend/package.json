@@ -20,7 +20,8 @@
     "pipeline:align": "node src/scripts/align-pipeline-stages.js",
     "report:duplicate-follow-ups": "node src/scripts/report-duplicate-follow-ups.js",
     "sources:migrate": "node src/scripts/migrate-lead-sources.js",
-    "verify:auth": "node src/scripts/verify-auth.js",
+    "teams:sync-ownership": "node src/scripts/sync-team-ownership.js",
+    "verify:auth":"node src/scripts/verify-auth.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },

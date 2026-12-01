@@ -23,7 +23,8 @@ const siteVisitSchema = new mongoose.Schema(
     meetingPoint: { type: String, trim: true, maxlength: 200 },
     status: { type: String, enum: VISIT_STATUSES, default: 'scheduled', required: true },
     confirmedAt: Date,
-    completedAt: Date,
+    completedAt: Date, // when it was marked completed
+    visitedAt: Date, // when the customer actually came, if the visit happened before its scheduled time
     // Set by the reminder job once the agent has been told about this visit. Cleared on reschedule so the new time gets its own reminder.
     reminderSentAt: Date,
     cancelReason: { type: String, maxlength: 300 },

@@ -1,14 +1,15 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import { ExclamationTriangle, Lightning, ListCheck, PlayCircle, PlusLg } from 'react-bootstrap-icons';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button, ConfirmDialog, DataTable, PageHeader, StackedWhen, StatCard, StatusBadge } from '@/components/ui';
 import { ROUTES, automationEditPath } from '@/constants/routePaths';
 import { AutomationNav } from '@/features/automation/components/AutomationNav';
 import { useAutomationRules, useDeleteRule, useSetRuleEnabled } from '@/features/automation/hooks/useAutomation';
 import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
+import { scrollToSection } from '@/lib/ui/scrollToSection';
 import { useAuthStore } from '@/store/auth.store';
 import './AutomationPages.css';
 
@@ -23,6 +24,18 @@ export function AutomationRulesPage() {
   const remove = useDeleteRule();
   const [toDelete, setToDelete] = useState(null);
   const rows = rules.data?.data ?? [];
+  // The cards count every rule, whatever the list below is filtered to.
+  const allRules = useAutomationRules({});
+  const all = allRules.data?.data ?? [];
+  const listRef = useRef(null);
+  const navigate = useNavigate();
+
+  function showRules(filter) {
+    setEnabledFilter(filter);
+    scrollToSection(listRef);
+  }
+  // The two "last 7 days" cards open the run history on the same window: live runs only.
+  const showRuns = (extra = '') => navigate(`${ROUTES.automationHistory}?days=7&mode=live${extra}`);
 
   async function toggle(rule) {
     try {
@@ -33,7 +46,7 @@ export function AutomationRulesPage() {
     }
   }
 
-  const sum = (key) => rows.reduce((n, r) => n + (r.stats?.[key] ?? 0), 0);
+  const sum = (key) => all.reduce((n, r) => n + (r.stats?.[key] ?? 0), 0);
 
   const columns = [
     {
@@ -69,7 +82,14 @@ export function AutomationRulesPage() {
       render: (r) =>
         canManage ? (
           <div className="crm-cluster crm-cluster--end crm-cluster--nowrap">
-            <Button size="sm" onClick={() => toggle(r)} disabled={setEnabled.isPending} aria-label={`${r.enabled ? 'Switch off' : 'Switch on'} ${r.name}`}>
+            {/* Same rule as the editor: an untested version cannot be switched on ("Needs a test run" says why). */}
+            <Button
+              size="sm"
+              onClick={() => toggle(r)}
+              disabled={setEnabled.isPending || (!r.enabled && !r.testedCurrentVersion)}
+              title={!r.enabled && !r.testedCurrentVersion ? 'Run a test first (Edit / test)' : undefined}
+              aria-label={`${r.enabled ? 'Switch off' : 'Switch on'} ${r.name}`}
+            >
               {r.enabled ? 'Switch off' : 'Switch on'}
             </Button>
             <Button size="sm" as={Link} to={automationEditPath(r.id)}>
@@ -99,19 +119,19 @@ export function AutomationRulesPage() {
       <AutomationNav />
       <div className="crm-grid crm-grid--lg">
         <div className="crm-col-6 crm-col-md-3">
-          <StatCard label="Rules" value={rows.length} icon={<ListCheck />} loading={rules.isLoading} hint="Created" />
+          <StatCard label="Rules" value={all.length} icon={<ListCheck />} loading={allRules.isLoading} hint="Created" onClick={() => showRules('')} />
         </div>
         <div className="crm-col-6 crm-col-md-3">
-          <StatCard label="Switched on" value={rows.filter((r) => r.enabled).length} icon={<Lightning />} tone="success" loading={rules.isLoading} hint="Running now" />
+          <StatCard label="Switched on" value={all.filter((r) => r.enabled).length} icon={<Lightning />} tone="success" loading={allRules.isLoading} hint="Running now" active={enabledFilter === 'true'} onClick={() => showRules('true')} />
         </div>
         <div className="crm-col-6 crm-col-md-3">
-          <StatCard label="Runs" value={sum('runs7d')} icon={<PlayCircle />} loading={rules.isLoading} hint="Last 7 days" />
+          <StatCard label="Runs" value={sum('runs7d')} icon={<PlayCircle />} loading={allRules.isLoading} hint="Last 7 days" onClick={() => showRuns()} />
         </div>
         <div className="crm-col-6 crm-col-md-3">
-          <StatCard label="Failed runs" value={sum('failed7d')} icon={<ExclamationTriangle />} tone="danger" loading={rules.isLoading} hint="Last 7 days" />
+          <StatCard label="Failed runs" value={sum('failed7d')} icon={<ExclamationTriangle />} tone="danger" loading={allRules.isLoading} hint="Last 7 days" onClick={() => showRuns('&tab=failures')} />
         </div>
       </div>
-      <Card body className="crm-stack">
+      <Card ref={listRef} body className="crm-stack">
         <Form.Select aria-label="Filter by status" value={enabledFilter} onChange={(e) => setEnabledFilter(e.target.value)} className="crm-fit">
           <option value="">All rules</option>
           <option value="true">Switched on</option>

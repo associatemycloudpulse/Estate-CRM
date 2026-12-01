@@ -19,9 +19,10 @@ const LABELS = {
   templates: 'Templates',
   users: 'Users',
   teams: 'Teams',
+  'my-team': 'My Team',
   roles: 'Roles & Permissions',
   reports: 'Reports',
-  agents: 'Agent performance',
+  agents: 'Agents',
   center: 'Report center',
   'audit-logs': 'Audit logs',
   notifications: 'Notifications',
@@ -52,7 +53,9 @@ export function AutoBreadcrumbs() {
   segments.forEach((segment, index) => {
     const path = `/${segments.slice(0, index + 1).join('/')}`;
     const last = index === segments.length - 1;
-    const label = path === ROUTES.leadCampaigns ? 'Ad Sources' : labelFor(segment);
+    // Paths whose segment name belongs to another screen.
+    const named = { [ROUTES.leadCampaigns]: 'Ad Sources', [ROUTES.agentPerformance]: 'Agent performance' }[path];
+    const label = named ?? labelFor(segment);
     items.push(last || !PAGES.has(path) ? { label } : { label, to: path });
   });
   return <Breadcrumbs items={items} className="crm-shell__crumbs" />;

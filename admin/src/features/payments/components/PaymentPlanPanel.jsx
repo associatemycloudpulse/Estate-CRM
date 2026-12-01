@@ -117,26 +117,39 @@ export function PaymentPlanPanel({ title, booking, currency = 'INR', canRecord, 
                 </div>
                 {open.has(i.id) ? (
                   <div className="crm-plan-item__receipts">
-                    <ul className="crm-list crm-stack crm-stack--tight crm-small">
+                    <ul className="crm-plan-receipts crm-small">
                       {i.transactions.map((t) => (
-                        <li key={t.id} className={`crm-cluster crm-cluster--between ${t.voided ? 'crm-strike crm-muted' : ''}`}>
-                          <span>
-                            <strong>{t.receiptNo}</strong> · {t.kind === 'refund' ? 'Refund' : 'Payment'} {formatMoney(t.amountMinor, currency)} · {modeLabel(t.mode)}
-                            {t.referenceNo ? ` (${t.referenceNo})` : ''} · {formatDate(t.paidAt).split(',')[0]}
-                            {t.voided ? ` · Voided: ${t.voidReason}` : ''}
-                          </span>
-                          <span className="crm-cluster crm-cluster--nowrap crm-cluster--wide">
+                        <li key={t.id} className="crm-plan-receipt">
+                          <strong>{t.receiptNo}</strong>
+                          {/* One fact per line, name on the left and value on the right. */}
+                          <dl className={t.voided ? 'crm-strike crm-muted' : undefined}>
+                            {[
+                              [t.kind === 'refund' ? 'Refund' : 'Payment', formatMoney(t.amountMinor, currency)],
+                              ['Method', modeLabel(t.mode)],
+                              ['Reference', t.referenceNo],
+                              ['Date', formatDate(t.paidAt).split(',')[0]],
+                              ['Voided', t.voided ? t.voidReason : null],
+                            ]
+                              .filter(([, value]) => value)
+                              .map(([name, value]) => (
+                                <div key={name}>
+                                  <dt>{name}</dt>
+                                  <dd>{value}</dd>
+                                </div>
+                              ))}
+                          </dl>
+                          <div className="crm-plan-receipt__actions">
                             {canDownload ? (
-                              <Button size="sm" variant="link" className="crm-btn-bare" onClick={() => downloadReceipt(i, t)} aria-label={`Download receipt ${t.receiptNo}`}>
+                              <Button size="sm" onClick={() => downloadReceipt(i, t)} aria-label={`Download receipt ${t.receiptNo}`}>
                                 Receipt
                               </Button>
                             ) : null}
                             {canApprove && !t.voided ? (
-                              <Button size="sm" variant="link" className="crm-btn-bare" onClick={() => setDialog({ kind: 'void', instalment: i, transaction: t })}>
+                              <Button size="sm" variant="danger-outline" onClick={() => setDialog({ kind: 'void', instalment: i, transaction: t })}>
                                 Void
                               </Button>
                             ) : null}
-                          </span>
+                          </div>
                         </li>
                       ))}
                     </ul>

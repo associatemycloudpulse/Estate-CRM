@@ -29,7 +29,6 @@ import {
   useDeleteLead,
   useLeads,
   useRestoreLead,
-  useUserOptions,
 } from '@/features/leads/hooks/useLeads';
 import { useLookups } from '@/features/settings/hooks/useSettings';
 import { useNotice } from '@/hooks/useNotice';
@@ -38,6 +37,7 @@ import { toQueryString } from '@/lib/api/query';
 import { can, leadEntryBlocked } from '@/lib/permissions/can';
 import { toIsoDate } from '@/lib/utils/format';
 import { useAuthStore } from '@/store/auth.store';
+import { useLeadAssigner } from '@/lib/permissions/teams';
 import './LeadListPage.css';
 
 const PAGE_SIZE = 10;
@@ -116,7 +116,7 @@ export function LeadListPage() {
   const apiParams = useMemo(() => toApiParams(params), [params]);
   const leads = useLeads(apiParams);
   const lookups = useLookups();
-  const owners = useUserOptions(canAssign);
+  const { owners, mayAssign } = useLeadAssigner();
   const archiveLead = useArchiveLead();
   const restoreLead = useRestoreLead();
   const changeStage = useChangeLeadStage();
@@ -269,7 +269,7 @@ export function LeadListPage() {
                     {columns.map((col) => (
                       <td key={col.key} className={`crm-leads-col--${col.key}`}>
                         <span className="crm-leads-cell">
-                          {col.key === 'owner' && !lead.ownerId && canAssign && !archived ? (
+                          {col.key === 'owner' && !lead.ownerId && mayAssign(lead) && !archived ? (
                             <Button
                               variant="primary"
                               size="sm"
@@ -307,7 +307,7 @@ export function LeadListPage() {
                           {canUpdate && !archived ? (
                             <Dropdown.Item onClick={() => setDialog({ type: 'stage', lead })}>Change stage</Dropdown.Item>
                           ) : null}
-                          {canAssign && !archived && (!lead.ownerId || can(permissions, 'lead:reassign')) ? (
+                          {mayAssign(lead) && !archived ? (
                             <Dropdown.Item onClick={() => setDialog({ type: 'assign', lead })}>
                               {lead.ownerId ? 'Reassign' : 'Assign'}
                             </Dropdown.Item>
@@ -432,7 +432,7 @@ export function LeadListPage() {
           {canAssign ? (
             <Form.Select aria-label="Filter by owner" value={params.ownerId} onChange={setFilter('ownerId')}>
               <option value="">All owners</option>
-              {(owners.data?.data ?? []).map((o) => (
+              {owners.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}
                 </option>
@@ -506,7 +506,7 @@ export function LeadListPage() {
       {dialog?.type === 'assign' ? (
         <AssignModal
           title={target.ownerId ? `Reassign ${target.name}` : `Assign ${target.name}`}
-          owners={owners.data?.data ?? []}
+          owners={owners}
           currentOwnerId={target.ownerId}
           onClose={() => setDialog(null)}
           onSubmit={async (b) => {

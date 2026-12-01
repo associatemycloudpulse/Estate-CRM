@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from 'react-bootstrap-icons';
 import { Link } from 'react-router-dom';
 import { Button, EmptyState, ErrorState, IconButton, LoadingSkeleton, PageHeader, StatusBadge } from '@/components/ui';
 import { leadDetailPath, siteVisitDetailPath } from '@/constants/routePaths';
-import { formatTime, weekDays } from '@/features/follow-ups/followUpFormat';
+import { formatTime, localDayKey, weekDays } from '@/features/follow-ups/followUpFormat';
 import { useUserOptions } from '@/features/leads/hooks/useLeads';
 import { useAgentSchedule } from '@/features/site-visits/hooks/useSiteVisits';
 import { purposeLabel } from '@/features/site-visits/visitFormat';
@@ -15,6 +15,25 @@ import { SiteVisitNav } from '@/features/site-visits/components/SiteVisitNav';
 import './SiteVisitSchedulePage.css';
 
 const DAY_MS = 86_400_000;
+/**
+ * The request reaches a day past each end of the week, so no time zone can cut a visit off. Only the days of the week
+ * itself are shown and counted; an agent with nothing in them is left out.
+ */
+function withinWeek(groups, dayKeys) {
+  return groups
+    .map((g) => {
+      const visits = g.visits.filter((v) => dayKeys.has(v.date));
+      return {
+        ...g,
+        visits,
+        total: visits.length,
+        upcoming: visits.filter((v) => v.status === 'scheduled' || v.status === 'confirmed').length,
+        completed: visits.filter((v) => v.status === 'completed').length,
+      };
+    })
+    .filter((g) => g.visits.length);
+}
+
 const dayLabel = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
 
 /**
@@ -38,14 +57,16 @@ export function SiteVisitSchedulePage() {
   });
   const shift = (delta) => setAnchor(new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + 7 * delta));
 
+  const groups = withinWeek(schedule.data?.data ?? [], new Set(week.days.map((d) => localDayKey(d))));
+
   let content;
   if (schedule.isError) content = <ErrorState kind={schedule.error?.status === 403 ? 'forbidden' : 'error'} onRetry={() => schedule.refetch()} retrying={schedule.isFetching} />;
   else if (schedule.isLoading) content = <LoadingSkeleton count={4} label="Loading schedule" />;
-  else if (!schedule.data.data.length) content = <EmptyState title="No visits this week" description="Visits scheduled for this week appear here, grouped by agent." />;
+  else if (!groups.length) content = <EmptyState title="No visits this week" description="Visits scheduled for this week appear here, grouped by agent." />;
   else {
     content = (
       <div className="crm-stack crm-stack--lg">
-        {schedule.data.data.map((g) => {
+        {groups.map((g) => {
           const days = [...new Set(g.visits.map((v) => v.date))].sort();
           return (
             <Card body key={g.agentId} className="crm-stack" aria-label={`Schedule of ${g.agentName}`}>

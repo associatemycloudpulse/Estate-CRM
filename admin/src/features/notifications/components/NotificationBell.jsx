@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Dropdown from 'react-bootstrap/Dropdown';
-import { Bell, ChevronRight, Clock } from 'react-bootstrap-icons';
+import { Bell, ChevronRight } from 'react-bootstrap-icons';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui';
 import './NotificationBell.css';
@@ -95,10 +95,7 @@ export function NotificationBell() {
                       {n.read ? null : <span className="crm-bell__state is-new">New</span>}
                     </span>
                     {detail ? <span className="crm-bell__body">{detail}</span> : null}
-                    <span className="crm-bell__time">
-                      <Clock aria-hidden="true" />
-                      <span>{formatDate(n.createdAt)}</span>
-                    </span>
+                    <span className="crm-bell__time">{formatDate(n.createdAt)}</span>
                   </span>
                 </button>
               </li>

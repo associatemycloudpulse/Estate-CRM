@@ -16,7 +16,8 @@ import { getSettingsDocument } from '../settings/company-settings.service.js';
 import { assertRequiredCustomFields, cleanCustomFieldValues } from '../settings/crm-options.service.js';
 import { emitAutomationEvent } from '../automation/automation.events.js';
 import { notify } from '../notifications/notifications.service.js';
-import { autoAssignNewLead } from './lead-assignment.service.js';
+import { assertMayPlaceNewLead, autoAssignNewLead, notifyTeamLeader } from './lead-assignment.service.js';
+import { mayAssignLeads } from '../teams/team-access.js';
 import { resolveNewLeadAssignees } from './lead-assignees.service.js';
 import { assertSourceDetails } from './lead-source-details.js';
 import { LeadCampaign } from '../lead-campaigns/lead-campaign.model.js';
@@ -228,12 +229,14 @@ export async function createLead({ req, body, createdVia = 'manual' }) {
   const campaign = await resolveCampaign(req, body.campaignId, source);
 
   const canAssign = hasPermission(req.permissions, 'lead:assign');
-  if ((body.ownerId || body.teamId) && !canAssign) {
+  if ((body.ownerId || body.teamId) && !mayAssignLeads(req)) {
     throw new AppError('You do not have permission to assign leads', { status: 403, code: 'FORBIDDEN', details: { required: ['lead:assign'] } });
   }
   const chosen = await resolveNewLeadAssignees({ companyId: req.companyId, ownerId: body.ownerId, teamId: body.teamId });
-  const owner = chosen.owner ?? (!canAssign ? req.user : null); // agents keep the leads they create
   const team = chosen.team;
+  assertMayPlaceNewLead(req, chosen);
+  // Agents keep the leads they create. A leader queueing one for their team (checked above) leaves it without an owner.
+  const owner = chosen.owner ?? (!canAssign && !team ? req.user : null);
 
   await assertProjects(req, body.interestedProjectIds);
   // Required custom fields apply to a lead typed in by a person; imports and web enquiries cannot be expected to carry them.
@@ -304,6 +307,17 @@ export async function createLead({ req, body, createdVia = 'manual' }) {
   }
 
   const saved = await Lead.findById(lead._id).populate(POPULATE);
+  // A lead placed with a team or one of its agents: its leader hears about it (imports stay quiet here too).
+  if (createdVia === 'manual' && (owner || team)) {
+    await notifyTeamLeader({
+      companyId: req.companyId,
+      lead,
+      teamId: saved.teamId?._id,
+      ownerId: saved.ownerId?._id,
+      ownerName: saved.ownerId?.name,
+      actorId: req.user._id,
+    });
+  }
   const serialized = serializeLead(saved, ctxOf(req));
   await writeAudit({
     req,

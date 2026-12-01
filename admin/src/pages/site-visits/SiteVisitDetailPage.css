@@ -67,19 +67,6 @@
   border-radius: 0.75rem;
 }
 
-.crm-visit-when__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 0.625rem;
-  background: var(--bs-primary-bg-subtle);
-  color: var(--bs-primary);
-  font-size: 1.25rem;
-}
-
 .crm-visit-when__value {
   font-size: 1.125rem;
   font-weight: 700;

@@ -28,14 +28,16 @@ export const useAuthStore = create((set) => ({
   permissions: [],
   // What the Super Admin has limited for this person: { restricted, readOnly, deniedPermissions, disabledModules, reason }.
   access: null,
-  status: 'idle', // idle | loading | authenticated | anonymous | expired (was signed in; the server ended the session) | unavailable (server unreachable while restoring: retry, not a sign-out)
+  // Teams that name this person as their leader: [{ id, name }]. Not a role; it opens "My Team".
+  ledTeams: [],
+  status: 'idle',// idle | loading | authenticated | anonymous | expired (was signed in; the server ended the session) | unavailable (server unreachable while restoring: retry, not a sign-out)
   error: null,
   expiredReason: null, // why the server ended the session: idle | absolute | revoked
   signedOut: false, // the person chose to sign out, so the next sign-in here starts on the dashboard
   lastUserId: readLastUser(),
   switchedUser: false, // someone else signed in after the last person, so their page is not reopened
 
-  setSession({ user, permissions = [], access = null, accessToken }) {
+  setSession({ user, permissions = [], access = null, ledTeams, accessToken }) {
     if (accessToken) setAccessToken(accessToken);
     const id = user?.id ? String(user.id) : null;
     if (id) rememberUser(id);
@@ -45,6 +47,8 @@ export const useAuthStore = create((set) => ({
       user: user ?? null,
       permissions: permissions ?? [],
       access: access ?? null,
+      // A caller that only edits the user (a new name) leaves this out; keep it, but never carry it to someone else.
+      ledTeams: ledTeams ?? (id && state.user && String(state.user.id) === id ? state.ledTeams : []),
       status: user ? 'authenticated' : 'anonymous',
       error: null,
       signedOut: false,
@@ -62,7 +66,7 @@ export const useAuthStore = create((set) => ({
 
   /** The server could not be reached while restoring the session. Not a sign-out: the route guard offers a retry. */
   setUnavailable(error) {
-    set({ user: null, permissions: [], access: null, status: 'unavailable', error: error?.message ?? 'Cannot reach the server' });
+    set({ user: null, permissions: [], access: null, ledTeams: [], status: 'unavailable', error: error?.message ?? 'Cannot reach the server' });
   },
 
   setError(error) {
@@ -72,12 +76,12 @@ export const useAuthStore = create((set) => ({
   /** The server ended a session that was in use (revoked, expired, signed out elsewhere). Keeps nothing of the user. */
   markExpired(reason = null) {
     clearAccessToken();
-    set({ user: null, permissions: [], access: null, status: 'expired', error: null, expiredReason: reason });
+    set({ user: null, permissions: [], access: null, ledTeams: [], status: 'expired', error: null, expiredReason: reason });
   },
 
   clearSession({ signedOut = false } = {}) {
     clearAccessToken();
-    set({ user: null, permissions: [], access: null, status: 'anonymous', error: null, expiredReason: null, signedOut });
+    set({ user: null, permissions: [], access: null, ledTeams: [], status: 'anonymous', error: null, expiredReason: null, signedOut });
   },
 }));
 

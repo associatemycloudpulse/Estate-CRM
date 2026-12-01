@@ -289,3 +289,67 @@
 .crm-money > .card-body {
   justify-content: space-between;
 }
+
+/* Phones: every price and fact is one row, name on the left and value on the right, like the other cards. The fact
+   icons are dropped so all rows start at the same edge (the dates below have none). */
+@media (max-width: 575.98px) {
+  .crm-deal__price {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--crm-space-3);
+  }
+
+  .crm-deal__price dd,
+  .crm-deal__price span {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .crm-deal__price dt {
+    grid-row: 1;
+  }
+
+  .crm-deal__facts,
+  .crm-deal__facts--dates {
+    gap: 0;
+  }
+
+  .crm-deal__facts--dates {
+    padding-top: 0;
+  }
+
+  .crm-deal__fact {
+    padding: 0.6rem 0;
+  }
+
+  .crm-deal__facts > .crm-deal__fact + .crm-deal__fact {
+    border-top: 1px dashed var(--crm-border);
+  }
+
+  .crm-deal__icon {
+    display: none;
+  }
+
+  .crm-deal__text {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--crm-space-3);
+  }
+
+  .crm-deal__text dt {
+    flex: none;
+  }
+
+  .crm-deal__text dd {
+    min-width: 0;
+    margin-left: auto;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .crm-deal__text .crm-stage-when {
+    text-align: right;
+  }
+}

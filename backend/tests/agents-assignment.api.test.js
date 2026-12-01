@@ -132,10 +132,10 @@ describe('who can see which agents', () => {
   it('limits own scope to themselves and team scope to their team, and needs user:view', async () => {
     const team = await Team.create({ companyId: c.company._id, name: 'Scope Team' });
     const other = await Team.create({ companyId: c.company._id, name: 'Other Scope Team' });
-    const lead = await createLimitedUser(c.company, ['user:view', 'team:view'], 'scopeLead', { dataScope: 'team', teamId: team._id });
+    const lead = await createLimitedUser(c.company, ['user:view', 'team:view', 'lead:view', 'lead:update'], 'scopeLead', { dataScope: 'team', teamId: team._id });
     const mate = await createLimitedUser(c.company, AGENT, 'scopeMate', { teamId: team._id });
     const stranger = await createLimitedUser(c.company, AGENT, 'scopeStranger', { teamId: other._id });
-    const solo = await createLimitedUser(c.company, ['user:view'], 'scopeSolo', { dataScope: 'own' });
+    const solo = await createLimitedUser(c.company, ['user:view', 'lead:view', 'lead:update'], 'scopeSolo', { dataScope: 'own' });
 
     const teamToken = await loginAs(app, lead);
     const names = (await api('get', '/agents', teamToken)).body.data.map((a) => a.name);

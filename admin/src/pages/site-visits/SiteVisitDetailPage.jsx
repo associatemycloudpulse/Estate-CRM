@@ -1,7 +1,7 @@
 import Card from 'react-bootstrap/Card';
 import { ProjectDocuments } from '@/features/media/components/ProjectDocuments';
 import { Link, useParams } from 'react-router-dom';
-import { Buildings, CalendarEvent, GeoAlt, Person } from 'react-bootstrap-icons';
+import { Buildings, GeoAlt, Person } from 'react-bootstrap-icons';
 import { ByLine, Button, ErrorState, LoadingSkeleton, NoticeBanner, PageHeader, StatusBadge } from '@/components/ui';
 import { leadDetailPath, projectDetailPath, propertyDetailPath } from '@/constants/routePaths';
 import { useUserOptions } from '@/features/leads/hooks/useLeads';
@@ -137,12 +137,10 @@ export function SiteVisitDetailPage() {
           <Card body className="crm-stack">
             <h2 className="crm-card-title">Visit</h2>
             <div className="crm-visit-when">
-              <span className="crm-visit-when__icon" aria-hidden>
-                <CalendarEvent />
-              </span>
               <div className="crm-min-0">
                 <div className="crm-small crm-muted">Date and time</div>
                 <div className="crm-visit-when__value">{formatDate(v.scheduledAt)}</div>
+                {v.visitedAt ? <div className="crm-small crm-muted">Visited early: {formatDate(v.visitedAt)}</div> : null}
               </div>
               <span className="crm-visit-when__duration">{v.durationMinutes} minutes</span>
             </div>

@@ -34,6 +34,7 @@ const SKIP_TEXT = {
   at_capacity: 'agent at capacity',
   conflict: 'assigned by someone else meanwhile',
   reassign_forbidden: 'you cannot reassign it',
+  outside_team: 'not in your team',
 };
 
 /** The unassigned queue: each lead has its own Assign menu (pick an agent). In automatic mode this holds only leads nobody could take. */

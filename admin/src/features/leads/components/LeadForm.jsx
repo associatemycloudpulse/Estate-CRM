@@ -189,7 +189,8 @@ export function LeadForm({ mode, lead, lookups, assignment, onSubmit, onCancel, 
   const [values, setValues] = useState(() => emptyLeadValues(lead));
   const [errors, setErrors] = useState({});
   const [initialJson] = useState(() => JSON.stringify(emptyLeadValues(lead)));
-  useUnsavedChanges(JSON.stringify(values) !== initialJson);
+  const changed = JSON.stringify(values) !== initialJson;
+  useUnsavedChanges(changed);
   const [saving, setSaving] = useState(false);
   const submitting = useRef(false); // blocks a second submit before the first has re-rendered the form as disabled
   const create = mode === 'create';
@@ -242,7 +243,7 @@ export function LeadForm({ mode, lead, lookups, assignment, onSubmit, onCancel, 
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (submitting.current) return;
+    if (submitting.current || (!create && !changed)) return;
     const found = validateLeadValues(values);
     if (sourceOff) found.sourceId = SOURCE_OFF;
     setErrors(found);
@@ -555,7 +556,8 @@ export function LeadForm({ mode, lead, lookups, assignment, onSubmit, onCancel, 
       ) : null}
 
       <div className="crm-form-actions">
-        <Button type="submit" variant="primary" loading={saving}>
+        {/* Editing has nothing to save until a field differs from the saved lead; Cancel always works. */}
+        <Button type="submit" variant="primary" loading={saving} disabled={!create && !changed}>
           {submitText}
         </Button>
         {onCancel ? (

@@ -16,6 +16,11 @@ export function NoteEditModal({ initialText, maxLength = 2000, onSave, onClose }
       setError('Write something first');
       return;
     }
+    // Saving the same words would only mark the note as edited: ask for a change (spaces at the ends do not count).
+    if (text.trim() === initialText.trim()) {
+      setError('Change the note before saving');
+      return;
+    }
     setError('');
     try {
       await onSave(text.trim());
@@ -28,7 +33,16 @@ export function NoteEditModal({ initialText, maxLength = 2000, onSave, onClose }
   return (
     <Modal open title="Edit note" onClose={onClose} onSubmit={submit} submitText="Save note">
       <FormField label="Note" required error={error}>
-        <Form.Control as="textarea" rows={4} value={text} maxLength={maxLength} onChange={(e) => setText(e.target.value)} />
+        <Form.Control
+          as="textarea"
+          rows={4}
+          value={text}
+          maxLength={maxLength}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError('');
+          }}
+        />
       </FormField>
     </Modal>
   );

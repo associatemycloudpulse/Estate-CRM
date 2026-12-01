@@ -21,6 +21,8 @@ import { useCreateTeam, useDeleteTeam, useTeams, useUpdateTeam } from '@/feature
 import { useUsers } from '@/features/users/hooks/useUsers';
 import { useNotice } from '@/hooks/useNotice';
 import { can, canAny } from '@/lib/permissions/can';
+import { useIsTeamAdmin } from '@/lib/permissions/teams';
+import { TeamRequests } from '@/features/teams/components/TeamRequests';
 import { useAuthStore } from '@/store/auth.store';
 
 const PAGE_SIZE = 10;
@@ -28,7 +30,8 @@ const PAGE_SIZE = 10;
 /** Teams list. Deleting is allowed only for empty teams; use "inactive" to retire a team that has history. */
 export function TeamsPage() {
   const permissions = useAuthStore((s) => s.permissions);
-  const canManage = can(permissions, 'team:manage');
+  const admin = useIsTeamAdmin();
+  const canManage = admin && can(permissions, 'team:manage');
   const [params, setParams] = useState({ page: 1, limit: PAGE_SIZE, search: '', sort: 'name' });
   const [dialog, setDialog] = useState(null); // { type: 'create' } | { type: 'edit'|'delete'|'members', team }
   const { notice, show, clear } = useNotice();
@@ -39,7 +42,7 @@ export function TeamsPage() {
   const updateTeam = useUpdateTeam();
   const deleteTeam = useDeleteTeam();
 
-  const managerOptions = (managers.data?.data ?? []).map((u) => ({ id: u.id, name: u.name }));
+  const managerOptions = (managers.data?.data ?? []).map((u) => ({ id: u.id, name: u.name, roleKey: u.roleKey }));
 
   async function handleCreate(payload) {
     await createTeam.mutateAsync(payload);
@@ -167,6 +170,8 @@ export function TeamsPage() {
       />
 
       {body}
+
+      {canManage ? <TeamRequests canDecide onMessage={show} /> : null}
 
       {dialog?.type === 'create' ? (
         <TeamFormModal mode="create" managers={managerOptions} onClose={() => setDialog(null)} onSubmit={handleCreate} />

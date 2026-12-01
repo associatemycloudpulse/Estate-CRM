@@ -7,8 +7,8 @@ import { useToastStore } from '@/store/toast.store';
 import { useAuthStore } from '@/store/auth.store';
 
 /** Renders UI with a fresh query client, router and a signed-in user holding `permissions`. */
-export function renderWithProviders(ui, { permissions = ['*'], route = '/', user = { id: 'me', name: 'Me' }, client = createQueryClient() } = {}) {
-  useAuthStore.getState().setSession({ user, permissions });
+export function renderWithProviders(ui, { permissions = ['*'], route = '/', user = { id: 'me', name: 'Me', roleKey: 'company_admin' }, ledTeams = [], client = createQueryClient() } = {}) {
+  useAuthStore.getState().setSession({ user, permissions, ledTeams });
   useToastStore.getState().clear(); // a toast from the previous test must not leak into this one
   client.setDefaultOptions({ queries: { retry: false, staleTime: 0 } });
   return render(

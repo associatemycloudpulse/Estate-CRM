@@ -445,6 +445,12 @@ p {
 .crm-table { margin-bottom: 0; }
 .crm-table > :not(caption) > * > * { vertical-align: middle; }
 
+/* More room in each cell, and between a value and the small line under it. Phones keep their own card layout. */
+@media (min-width: 576px) {
+  .crm-table.crm-table--roomy > :not(caption) > * > * { padding: 1.1rem 1.25rem; }
+}
+.crm-table--roomy > tbody > tr > td > div.crm-small { margin-top: 0.35rem; }
+
 /* DataTable with maxHeight: scrolls inside its box and keeps the header row visible. */
 .crm-table-scroll { overflow-y: auto; }
 .crm-table-scroll > .table > thead > tr > th {
@@ -617,13 +623,96 @@ html {
     display: none;
   }
 
-  /* Action buttons at the end of a row sit together on the right. */
-  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td.crm-end,
-  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td.text-end {
+  /* A first cell that is a status rather than a name sits in the card's right corner (wide screens are unchanged). */
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td.crm-card-end:first-child {
     justify-content: flex-end;
   }
 
-  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td.crm-center {
+  /* Action buttons at the end of a row sit together on the right. A right-aligned cell that has a column name
+     (a date, an amount) is left alone, so its name stays on the left like every other row of the card. */
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td:is(.crm-end, .text-end):is([data-label=''], :not([data-label])) {
+    justify-content: flex-end;
+  }
+
+  /* A first cell with a detail line under the name stacks the two, instead of squeezing them side by side. */
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td:first-child:has(> .crm-small) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--crm-space-1);
+  }
+
+  /* A value with a second line (a code and its title, an amount and its badge): the column name stays on the left and
+     the two lines stack on the right. Add .crm-card-stack where the second line is not .crm-small. */
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td:not(:first-child):is(:has(> .crm-small), .crm-card-stack) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: end;
+    align-items: center;
+    row-gap: 0;
+  }
+
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td:not(:first-child):is(:has(> .crm-small), .crm-card-stack)::before {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    justify-self: start;
+    max-width: none;
+  }
+
+  /* A first cell that should read like every other row (column name left, value right) instead of leading the card. */
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td.crm-card-labelled:first-child,
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td.crm-card-labelled:first-child:has(> .crm-small) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: end;
+    align-items: center;
+    gap: 0 var(--crm-space-3);
+    text-align: right;
+  }
+
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td.crm-card-labelled:first-child::before {
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    max-width: none;
+  }
+
+  /* data-card-label names a row in a card: on the cell itself, and on a second fact inside it, which then gets a line
+     of its own with its own name. */
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td.crm-card-labelled:first-child[data-card-label]::before {
+    content: attr(data-card-label);
+  }
+
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td.crm-card-labelled:first-child > [data-card-label] {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--crm-space-3);
+    margin-top: 0.4rem;
+    padding-top: 0.8rem;
+    border-top: 1px dashed var(--crm-border);
+  }
+
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td.crm-card-labelled:first-child > [data-card-label]::before {
+    content: attr(data-card-label);
+    flex: none;
+    margin-right: auto;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--crm-text-muted);
+  }
+
+  /* A card lights up as a whole: tinting only its cells would draw a box inside the card. */
+  .table-responsive > .table.table-hover:not(.crm-table--scroll) > tbody > tr:hover > * {
+    --bs-table-hover-bg: transparent;
+    --bs-table-bg-state: transparent;
+  }
+
+  /* A column centred on wide screens still reads "name left, value right" in a card, like every other row. */
+  .table-responsive > .table:not(.crm-table--scroll) > tbody > tr > td.crm-center:is([data-label=''], :not([data-label])) {
     justify-content: center;
     text-align: center;
   }
@@ -911,6 +1000,7 @@ code, kbd, samp, pre,
 }
 
 .crm-stage-when__time {
+  margin-top: var(--crm-space-1);
   font-size: 0.8125rem;
   color: var(--crm-text-muted);
 }

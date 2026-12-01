@@ -74,6 +74,7 @@ export const completeBody = z.object({
     nextStep: z.string().trim().min(2, 'Record the next step').max(500),
   }),
   followUp: z.object({ dueAt: when, type: z.enum(FOLLOW_UP_TYPES).default('call') }).optional(),
+  visitedAt: when.optional(), // required when completing before the scheduled time
 });
 
 /** Calendar and agent schedule: from (inclusive) to (exclusive), at most 62 days. */

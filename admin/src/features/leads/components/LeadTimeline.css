@@ -6,14 +6,16 @@
 .crm-timeline__note-actions {
   display: flex;
   align-items: center;
-  gap: var(--crm-space-3);
-  margin-top: 0.25rem;
+  justify-content: flex-end;
+  gap: var(--crm-space-2);
+  margin-top: 0.5rem;
 }
 
+/* Two small pills, so each is easy to tap without taking over the note. */
 .crm-timeline__note-actions > .btn {
-  min-height: 0;
-  padding: 0;
-  border: 0;
+  min-height: 2rem;
+  padding: 0.2rem 0.8rem;
+  font-size: 0.8125rem;
 }
 
 .crm-timeline-wrap {
@@ -129,14 +131,16 @@
   overflow-wrap: break-word;
 }
 
-.crm-timeline-table__details-text {
-  grid-column: 1 / -1;
-  min-width: 0;
-  overflow-wrap: break-word;
-}
-
 .crm-timeline-table__details .crm-stage-when {
   text-align: left;
+}
+
+/* A note keeps to its own area: a long one scrolls inside it instead of stretching the row, and a word with no spaces
+   breaks rather than running into the label or past the edge. */
+.crm-timeline-table__details.crm-prewrap dd {
+  max-height: 7rem;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 767.98px) {
@@ -229,5 +233,48 @@
 
   .crm-timeline-table__activity-text {
     white-space: nowrap;
+  }
+
+  /* Visit, Due, To and every other fact read like the "By" line: name at the left edge, value at the right edge. */
+  .crm-timeline-table__details {
+    display: flex;
+    flex-direction: column;
+    /* The wide table lines rows up on the baseline; here that would shrink each row to its text, so stretch them. */
+    align-items: stretch;
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+  }
+
+  .crm-timeline-table__details-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    color: var(--crm-text-muted);
+  }
+
+  /* `.crm-small` and `.crm-normal` sit on the label for the wide table; here it matches "By" exactly. */
+  .crm-timeline-table__details-row > dt {
+    flex: none;
+    font-size: inherit;
+    font-weight: 600 !important;
+  }
+
+  .crm-timeline-table__details-row > dt::after {
+    content: none;
+  }
+
+  .crm-timeline-table__details-row > dd {
+    margin-left: auto;
+    text-align: right;
+  }
+
+  /* In a card the message always has the same area: the right 72%, clear of its label. */
+  .crm-timeline-table__details.crm-prewrap dd {
+    flex: 0 0 72%;
+  }
+
+  .crm-timeline-table__details .crm-stage-when {
+    text-align: right;
   }
 }

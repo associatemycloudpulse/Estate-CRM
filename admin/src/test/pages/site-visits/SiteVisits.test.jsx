@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/http';
@@ -82,7 +82,7 @@ describe('SiteVisitsPage (Part 11)', () => {
     expect(await screen.findByText('No-show', { selector: '.dropdown-item' })).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     expect(within(row('SV-3')).queryByRole('button')).not.toBeInTheDocument(); // terminal
-    expect(within(row('SV-3')).getByText('Interest: high')).toBeInTheDocument();
+    expect(row('SV-3')).toHaveTextContent('Interest: high');
   });
 
   it('schedules a visit: lead, project, time, then sends ISO time and minutes', async () => {
@@ -187,6 +187,26 @@ describe('SiteVisitsPage (Part 11)', () => {
     expect(body.outcome).toMatchObject({ feedback: 'Liked the layout', interestLevel: 'high', nextStep: 'Send the payment plan' });
     expect(body.followUp).toMatchObject({ type: 'call' });
     expect(await screen.findByText('Visit completed.')).toBeInTheDocument();
+  });
+
+  it('asks when the visit happened if it is completed before its scheduled time, and refuses a future time', async () => {
+    siteVisitsApi.list.mockResolvedValue({ data: [visit({ scheduledAt: future() })], meta: pagedMeta(1) });
+    siteVisitsApi.complete.mockResolvedValue({ data: { visit: visit({ status: 'completed' }), followUp: null, warning: null } });
+    renderWithProviders(<SiteVisitsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Complete' }));
+    const dialog = await screen.findByRole('dialog');
+    const when = within(dialog).getByLabelText(/when did the visit happen/i);
+    await userEvent.type(within(dialog).getByLabelText(/customer feedback/i), 'Came early');
+    await userEvent.selectOptions(within(dialog).getByLabelText(/interest level/i), 'high');
+    await userEvent.type(within(dialog).getByLabelText(/next step/i), 'Call');
+    fireEvent.change(when, { target: { value: '2999-01-01T10:00' } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Mark completed' }));
+    expect(await within(dialog).findByText('The visit time cannot be in the future')).toBeInTheDocument();
+    expect(siteVisitsApi.complete).not.toHaveBeenCalled();
+    fireEvent.change(when, { target: { value: '2020-01-01T10:00' } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Mark completed' }));
+    await waitFor(() => expect(siteVisitsApi.complete).toHaveBeenCalledTimes(1));
+    expect(siteVisitsApi.complete.mock.calls[0][1].visitedAt).toBe(new Date('2020-01-01T10:00').toISOString());
   });
 
   it('surfaces a warning when the visit saved but the follow-up could not be scheduled', async () => {

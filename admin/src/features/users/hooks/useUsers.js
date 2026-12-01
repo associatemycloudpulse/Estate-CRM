@@ -7,11 +7,12 @@ export const userKeys = {
   detail: (id) => ['users', 'detail', id],
 };
 
-export function useUsers(params) {
+export function useUsers(params, options = {}) {
   return useQuery({
     queryKey: userKeys.list(params),
     queryFn: () => usersApi.list(params),
     placeholderData: keepPreviousData,
+    ...options,
   });
 }
 

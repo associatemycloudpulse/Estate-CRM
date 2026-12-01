@@ -87,17 +87,17 @@ describe('Projects list (Part 09)', () => {
 });
 
 describe('Inventory filters (Part 09)', () => {
-  it('sends configuration, facing and a price range in paise to the server', async () => {
+  it('keeps one search box, and sends facing and a price range in paise to the server', async () => {
     propertiesApi.list.mockResolvedValue({ data: [property()], meta: pagedMeta(1) });
     renderWithProviders(<PropertyInventoryPage />);
     await screen.findByText('Green Valley A-101');
-    fireEvent.change(screen.getByLabelText('Filter by configuration'), { target: { value: '3 BHK' } });
+    expect(screen.queryByLabelText('Filter by configuration')).not.toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText('Filter by facing'), 'north_east');
     fireEvent.change(screen.getByLabelText('Minimum price'), { target: { value: '50,00,000' } });
     fireEvent.change(screen.getByLabelText('Maximum price'), { target: { value: '90,00,000' } });
     await waitFor(() =>
       expect(propertiesApi.list).toHaveBeenLastCalledWith(
-        expect.objectContaining({ configuration: '3 BHK', facing: 'north_east', minPrice: 500_000_000, maxPrice: 900_000_000, page: 1 }),
+        expect.objectContaining({ facing: 'north_east', minPrice: 500_000_000, maxPrice: 900_000_000, page: 1 }),
       ),
     );
   });

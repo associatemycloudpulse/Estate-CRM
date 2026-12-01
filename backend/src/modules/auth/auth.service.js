@@ -4,6 +4,7 @@ import { Company } from '../companies/company.model.js';
 import { Role } from '../roles/role.model.js';
 import { User } from '../users/user.model.js';
 import { resolveAccess } from '../super-admin/effective-access.js';
+import { findLedTeams } from '../teams/team-access.js';
 import { AppError } from '../../utils/AppError.js';
 import { writeAudit } from '../audit-logs/audit.service.js';
 import { env } from '../../config/env.js';
@@ -43,6 +44,7 @@ async function loadUserWithRole(userId) {
 
 async function sessionResponse(user, role, accessToken, session, csrfToken) {
   const { permissions, access } = await resolveAccess(user, role);
+  const ledTeams = await findLedTeams({ companyId: user.companyId, userId: user._id, access });
   return {
     data: {
       accessToken,
@@ -52,6 +54,7 @@ async function sessionResponse(user, role, accessToken, session, csrfToken) {
       user: user.toSafeJSON(),
       permissions,
       access,
+      ledTeams, // teams this person leads (their `managerId`); empty for everyone else
       // Lets the admin explain the limits; the server enforces them regardless of what the browser does.
       ...(session ? { session: { idleTimeoutMinutes: env.session.idleMinutes, absoluteExpiresAt: session.expiresAt } } : {}),
     },
@@ -174,6 +177,7 @@ export async function me({ user, permissions }) {
       user: user.toSafeJSON(),
       permissions: permissions ?? resolved.permissions,
       access: resolved.access,
+      ledTeams: await findLedTeams({ companyId: user.companyId, userId: user._id, access: resolved.access }),
     },
   };
 }

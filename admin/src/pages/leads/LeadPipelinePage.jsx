@@ -585,7 +585,7 @@ export function LeadPipelinePage() {
               className={`crm-pipe__chip${active ? ' is-active' : ''}`}
               aria-pressed={active}
               style={{ '--crm-stage-color': stage.color }}
-              onClick={() => setStageKey(active ? '' : stage.key)}
+              onClick={() => setStageKey(stage.key)}
             >
               <span className="crm-pipe__chip-name">
                 <span aria-hidden="true" className="crm-board__dot" />

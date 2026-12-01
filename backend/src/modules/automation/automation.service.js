@@ -298,6 +298,8 @@ export async function listExecutions({ req, query }) {
   if (query.mode) filter.mode = query.mode;
   if (query.failures === 'true') filter.status = { $in: ['failed', 'partially_failed'] };
   else if (query.status) filter.status = query.status;
+  // The same window as the "last 7 days" figures on the rules list, so a figure and the list it opens agree.
+  if (query.days) filter.createdAt = { $gte: new Date(Date.now() - query.days * 24 * 60 * 60 * 1000) };
   const page = await paginate(AutomationExecution, filter, {
     page: query.page,
     limit: query.limit,

@@ -15,6 +15,7 @@ import { Project } from '../projects/project.model.js';
 import { Property } from '../properties/property.model.js';
 import { getSettingsDocument } from '../settings/company-settings.service.js';
 import { User } from '../users/user.model.js';
+import { assertMayGiveWork } from '../teams/team-access.js';
 import { SiteVisit } from './site-visit.model.js';
 import { VisitReminder } from './visit-reminder.model.js';
 
@@ -79,6 +80,7 @@ export function serializeVisit(v, { restricted = [] } = {}) {
     status: v.status,
     confirmedAt: v.confirmedAt ?? null,
     completedAt: v.completedAt ?? null,
+    visitedAt: v.visitedAt ?? null,
     cancelReason: v.cancelReason ?? null,
     rescheduleHistory: (v.rescheduleHistory ?? []).map((h) => ({ from: h.from, to: h.to, reason: h.reason ?? null, at: h.at })),
     outcome: v.status === 'completed'
@@ -108,6 +110,19 @@ function assertActive(visit) {
       code: 'NOT_ACTIVE',
     });
   }
+}
+
+/**
+ * A customer may come before the booked time. Completing such a visit needs to say when it really happened, and no visit
+ * can have happened in the future. The booked time is kept as it was.
+ */
+function actualVisitTime(visit, visitedAt) {
+  const latest = Date.now() + 5 * 60_000; // allow for a slow clock on the user's device
+  if (visitedAt && visitedAt.getTime() > latest) throw invalid('visitedAt', 'The visit time cannot be in the future');
+  if (!visitedAt && visit.scheduledAt.getTime() > latest) {
+    throw invalid('visitedAt', 'This visit has not reached its scheduled time. Enter when the customer actually visited.');
+  }
+  return visitedAt;
 }
 
 function assertFuture(date, path = 'scheduledAt') {
@@ -320,6 +335,7 @@ async function resolveAgent(req, lead, agentId) {
   const id = agentId ?? lead?.ownerId?.toString() ?? req.user._id.toString();
   const agent = id === req.user._id.toString() ? req.user : await User.findOne({ _id: id, companyId: req.companyId, status: 'active' });
   if (!agent) throw invalid('agentId', 'Choose an active user from your company');
+  if (agentId) assertMayGiveWork(req, agent, lead); // team-limited callers cannot pick another team's agent
   return agent;
 }
 
@@ -491,6 +507,7 @@ export async function completeVisit({ req, id, body }) {
     req,
     id,
     apply: (v) => {
+      v.visitedAt = actualVisitTime(v, body.visitedAt);
       v.status = 'completed';
       v.completedAt = new Date();
       v.outcome = body.outcome;
@@ -498,7 +515,10 @@ export async function completeVisit({ req, id, body }) {
     action: 'site_visit.complete',
     summary: (v) => `Completed ${v.visitCode}`,
     activity: (v) => `Site visit ${v.visitCode} completed — interest: ${body.outcome.interestLevel}. Next: ${body.outcome.nextStep}`,
-    event: { kind: 'completed', detail: () => `Interest: ${body.outcome.interestLevel}. Next: ${body.outcome.nextStep}` },
+    event: {
+      kind: 'completed',
+      detail: (v) => `${v.visitedAt ? `Visited ${fmt(v.visitedAt)} (scheduled ${fmt(v.scheduledAt)}). ` : ''}Interest: ${body.outcome.interestLevel}. Next: ${body.outcome.nextStep}`,
+    },
     notifyTitle: 'Site visit completed',
   });
   await cancelCustomerReminders(fresh);

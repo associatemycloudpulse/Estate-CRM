@@ -8,6 +8,10 @@ import { writeAudit } from '../audit-logs/audit.service.js';
 import { emitAutomationEvent } from '../automation/automation.events.js';
 import { notify } from '../notifications/notifications.service.js';
 import { ctxOf, invalid, leadScopeFilter, loadLead, logActivity, serializeLead } from './lead.shared.js';
+import { canHandleLeads } from './lead-assignees.service.js';
+import { Company } from '../companies/company.model.js';
+import { Role } from '../roles/role.model.js';
+import { assignmentLimit, canMoveLead, canReceive, mayReassign } from '../teams/team-access.js';
 
 const MAX_BULK = 100;
 const MAX_RELEASE = 1000;
@@ -17,6 +21,36 @@ async function activeUser(companyId, userId, path = 'ownerId') {
   const user = await User.findOne({ _id: userId, companyId, status: 'active' });
   if (!user) throw invalid(path, 'Choose an active user from your company');
   return user;
+}
+
+/* ------------------------------------------------------------- team limits */
+
+const outsideTeam = (message) => new AppError(message, { status: 403, code: 'OUTSIDE_TEAM' });
+
+/** Someone limited to a team may only give work to a member of it who works on leads. */
+async function assertMayReceive(req, toUser) {
+  const limit = assignmentLimit(req);
+  if (!limit) return;
+  if (!canReceive(req, limit, toUser)) throw outsideTeam('You can only assign leads to agents in your team');
+  if (toUser._id.equals(req.user._id)) return;
+  const [role, company] = await Promise.all([
+    Role.findById(toUser.roleId).select('name key permissions').lean(),
+    Company.findById(req.companyId).select('controls').lean(),
+  ]);
+  const candidate = { roleId: role, restrictions: toUser.restrictions };
+  if (!canHandleLeads(candidate, company?.controls?.disabledModules)) {
+    throw new AppError(`${toUser.name} does not have permission to handle leads`, { status: 403, code: 'NOT_ELIGIBLE' });
+  }
+}
+
+/** The owner and team chosen for a new lead. Naming yourself on a lead you create is always allowed. */
+export function assertMayPlaceNewLead(req, { owner, team }) {
+  const limit = assignmentLimit(req);
+  if (!limit) return;
+  if (owner && !owner._id.equals(req.user._id) && !canReceive(req, limit, owner)) {
+    throw outsideTeam('You can only assign leads to agents in your team');
+  }
+  if (team && !limit.teams.has(String(team._id))) throw outsideTeam('You can only add leads to your own team');
 }
 
 /* ---------------------------------------------------------------- workload */
@@ -78,9 +112,40 @@ async function moveLead({ req, lead, toUser }) {
   return fromUserId ?? undefined;
 }
 
+/**
+ * Tells the team's current leader that a lead has arrived in their team, so they can hand it to one of their agents.
+ * Nobody is told about their own action, and a leader who owns the lead already has the "assigned to you" notice.
+ * Never throws: a notice must not undo the assignment.
+ */
+export async function notifyTeamLeader({ companyId, lead, teamId, ownerId, ownerName, actorId, count = 1 }) {
+  if (!teamId) return;
+  try {
+    const team = await Team.findOne({ _id: teamId, companyId, status: 'active' }).select('name managerId').lean();
+    const leaderId = team?.managerId;
+    if (!leaderId || String(leaderId) === String(actorId) || String(leaderId) === String(ownerId)) return;
+    if (!(await User.exists({ _id: leaderId, companyId, status: 'active' }))) return;
+    const single = {
+      title: clipTitle(ownerId ? `New lead in ${team.name}: ${lead.name}` : `Lead waiting for an agent: ${lead.name}`),
+      body: ownerId ? `${lead.leadCode} · with ${ownerName}` : `${lead.leadCode} · assign it to an agent in ${team.name}`,
+      link: { kind: 'lead', id: lead._id.toString() },
+    };
+    // Many leads at once send one summary, so a bulk assignment cannot flood the leader.
+    const summary = { title: clipTitle(`${count} new leads in ${team.name}`), body: `With ${ownerName}` };
+    await notify({ companyId, userId: leaderId, type: 'lead_assigned', ...(count > 1 ? summary : single) });
+  } catch (error) {
+    console.error('[notify] team leader notice failed', error.message);
+  }
+}
+
+const clipTitle = (title) => (title.length > 160 ? `${title.slice(0, 157)}...` : title);
+
 /** Records one (re)assignment: owner/team on the lead, history row, timeline entry and audit entry. */
-async function applyAssignment({ req, lead, toUser, kind, reason }) {
+async function applyAssignment({ req, lead, toUser, kind, reason, tellLeader = true }) {
+  const previousTeamId = lead.teamId?._id ?? lead.teamId;
   const fromUserId = await moveLead({ req, lead, toUser });
+  const enteredTeam = String(toUser.teamId ?? '') !== String(previousTeamId ?? '');
+  if (enteredTeam && tellLeader) await notifyTeamLeader(leaderNotice(req, lead, toUser));
+  const teams = { teamId: toUser.teamId?.toString() ?? null, previousTeamId: previousTeamId?.toString() ?? null };
 
   await LeadAssignment.create({
     companyId: req.companyId,
@@ -116,7 +181,7 @@ async function applyAssignment({ req, lead, toUser, kind, reason }) {
     summary: `${verb} ${lead.leadCode} to ${toUser.name}`,
     before: { ownerId: fromUserId?.toString() ?? null },
     after: { ownerId: toUser._id.toString() },
-    meta: { kind, reason },
+    meta: { kind, reason, ...teams },
   });
   emitAutomationEvent({
     companyId: req.companyId,
@@ -126,16 +191,29 @@ async function applyAssignment({ req, lead, toUser, kind, reason }) {
     occurrence: String(lead.assignedAt?.getTime?.() ?? Date.now()),
     data: { ownerId: toUser._id.toString() },
   });
+  return { enteredTeam };
 }
+
+const leaderNotice = (req, lead, toUser) => ({
+  companyId: req.companyId,
+  lead,
+  teamId: toUser.teamId,
+  ownerId: toUser._id,
+  ownerName: toUser.name,
+  actorId: req.user._id,
+});
 
 export async function assignLead({ req, id, body }) {
   const lead = await loadLead(req, id, { populate: false });
   if (lead.archivedAt) throw new AppError('Archived leads are read-only. Restore the lead first.', { status: 409, code: 'ARCHIVED' });
+  if (!canMoveLead(req, assignmentLimit(req), lead)) throw outsideTeam('This lead is not in your team');
   const toUser = await activeUser(req.companyId, body.ownerId);
+  await assertMayReceive(req, toUser);
   if (lead.ownerId?.toString() === toUser._id.toString()) {
     return serializeLead(await loadLead(req, id), ctxOf(req));
   }
-  if (lead.ownerId) assertCan(req, 'lead:reassign'); // taking a lead from its current owner is a separate permission
+  // Taking a lead from its current owner is a separate permission, which a leader has inside their own team.
+  if (lead.ownerId && !mayReassign(req, lead)) assertCan(req, 'lead:reassign');
   if (!body.allowUnavailable) {
     const problem = availabilityProblem(toUser, await countOpenLeads(req.companyId, toUser._id));
     if (problem) throw unavailable(problem);
@@ -147,6 +225,8 @@ export async function assignLead({ req, id, body }) {
 /** Assigns many leads to one user. Leads that cannot be assigned are reported, not failed. */
 export async function bulkAssign({ req, body }) {
   const toUser = await activeUser(req.companyId, body.ownerId);
+  await assertMayReceive(req, toUser);
+  const limit = assignmentLimit(req);
   const ids = [...new Set(body.leadIds)].slice(0, MAX_BULK);
   const leads = await Lead.find({ $and: [leadScopeFilter(req), { _id: { $in: ids } }] });
   const found = new Map(leads.map((l) => [l._id.toString(), l]));
@@ -162,17 +242,20 @@ export async function bulkAssign({ req, body }) {
   }
 
   const skipped = [];
+  const entered = []; // leads that moved into the target's team: their leader gets one notice for all of them
   let assigned = 0;
   for (const id of ids) {
     const lead = found.get(id);
     if (!lead) skipped.push({ id, reason: 'not_found' });
     else if (lead.archivedAt) skipped.push({ id, reason: 'archived' });
+    else if (!canMoveLead(req, limit, lead)) skipped.push({ id, reason: 'outside_team' });
     else if (lead.ownerId?.toString() === toUser._id.toString()) skipped.push({ id, reason: 'already_assigned' });
-    else if (lead.ownerId && !hasPermission(req.permissions, 'lead:reassign')) skipped.push({ id, reason: 'reassign_forbidden' });
+    else if (lead.ownerId && !mayReassign(req, lead)) skipped.push({ id, reason: 'reassign_forbidden' });
     else if (room <= 0) skipped.push({ id, reason: 'at_capacity' });
     else {
       try {
-        await applyAssignment({ req, lead, toUser, kind: 'bulk', reason: body.reason });
+        const { enteredTeam } = await applyAssignment({ req, lead, toUser, kind: 'bulk', reason: body.reason, tellLeader: false });
+        if (enteredTeam) entered.push(lead);
         assigned += 1;
         room -= 1;
       } catch (error) {
@@ -181,6 +264,7 @@ export async function bulkAssign({ req, body }) {
       }
     }
   }
+  if (entered.length) await notifyTeamLeader({ ...leaderNotice(req, entered[0], toUser), count: entered.length });
   return { assigned, skipped };
 }
 
@@ -210,6 +294,7 @@ export async function resolveReleaseTarget({ req, user, mode, reassignToId }) {
   if (mode !== 'reassign') return null;
   const target = await activeUser(req.companyId, reassignToId, 'reassignToId');
   if (target._id.equals(user._id)) throw invalid('reassignToId', 'Choose someone else');
+  await assertMayReceive(req, target);
   return target;
 }
 

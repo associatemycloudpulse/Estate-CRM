@@ -14,6 +14,7 @@ import { useUpdateTeam } from '@/features/teams/hooks/useTeams';
 import { useUsers } from '@/features/users/hooks/useUsers';
 import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
+import { useIsTeamAdmin } from '@/lib/permissions/teams';
 import { useAuthStore } from '@/store/auth.store';
 
 function Stat({ label, value }) {
@@ -29,7 +30,8 @@ function Stat({ label, value }) {
 export function TeamDetailPage() {
   const { teamId } = useParams();
   const permissions = useAuthStore((s) => s.permissions);
-  const canManage = can(permissions, 'team:manage');
+  const admin = useIsTeamAdmin();
+  const canManage = admin && can(permissions, 'team:manage');
   const [days, setDays] = useState(30);
   const [dialog, setDialog] = useState(null);
   const { show } = useNotice();
@@ -52,7 +54,7 @@ export function TeamDetailPage() {
   }
 
   const { team, workload: w, performance: p, members } = insights.data.data;
-  const managerOptions = (managers.data?.data ?? []).map((u) => ({ id: u.id, name: u.name }));
+  const managerOptions = (managers.data?.data ?? []).map((u) => ({ id: u.id, name: u.name, roleKey: u.roleKey }));
 
   return (
     <div className="crm-stack crm-stack--lg">

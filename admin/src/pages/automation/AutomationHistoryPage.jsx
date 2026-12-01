@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle, ListCheck, SkipForward, XCircle } from 'react-bootstrap-icons';
 import { Button, DataTable, Drawer, PageHeader, Pagination, StackedWhen, StatTiles, StatusBadge, Tabs } from '@/components/ui';
 import { CountUp } from '@/components/ui/CountUp';
@@ -10,6 +10,7 @@ import { AutomationNav } from '@/features/automation/components/AutomationNav';
 import { useAutomationRules, useExecutionCounts, useExecutions, useRetryExecution } from '@/features/automation/hooks/useAutomation';
 import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
+import { scrollToSection } from '@/lib/ui/scrollToSection';
 import { formatDate } from '@/lib/utils/format';
 import { useAuthStore } from '@/store/auth.store';
 import './AutomationPages.css';
@@ -30,11 +31,20 @@ export function AutomationHistoryPage() {
   const permissions = useAuthStore((s) => s.permissions);
   const canManage = can(permissions, 'automation:manage');
   const { show } = useNotice();
-  const [filters, setFilters] = useState({ tab: 'all', ruleId: '', mode: '', page: 1 });
+  const [search] = useSearchParams(); // the rules page links here already filtered
+  const [filters, setFilters] = useState(() => ({
+    tab: search.get('tab') === 'failures' ? 'failures' : 'all',
+    ruleId: '',
+    mode: search.get('mode') === 'live' ? 'live' : '',
+    status: '',
+    days: search.get('days') === '7' ? '7' : '',
+    page: 1,
+  }));
+  const listRef = useRef(null);
   const [openId, setOpenId] = useState(null);
   const counts = useExecutionCounts();
   const rules = useAutomationRules({});
-  const params = { limit: 20, page: filters.page, ruleId: filters.ruleId || undefined, mode: filters.mode || undefined, failures: filters.tab === 'failures' ? 'true' : undefined };
+  const params = { limit: 20, page: filters.page, ruleId: filters.ruleId || undefined, mode: filters.mode || undefined, failures: filters.tab === 'failures' ? 'true' : undefined, status: filters.status || undefined, days: filters.days || undefined };
   const runs = useExecutions(params);
   const retry = useRetryExecution();
   const open = runs.data?.data.find((r) => r.id === openId);
@@ -49,6 +59,14 @@ export function AutomationHistoryPage() {
       show(error.message, 'danger');
     }
   }
+
+  /** A total counts the live runs of all time, so clicking it shows exactly those. */
+  function showTotal(key) {
+    setFilters({ tab: key === 'failures' ? 'failures' : 'all', status: key === 'succeeded' || key === 'skipped' ? key : '', ruleId: '', mode: 'live', days: '', page: 1 });
+    scrollToSection(listRef);
+  }
+  const isShown = (key) =>
+    filters.mode === 'live' && !filters.days && !filters.ruleId && (key === 'failures' ? filters.tab === 'failures' : filters.tab === 'all' && filters.status === (key === 'all' ? '' : key));
 
   const columns = [
     { key: 'when', header: 'Time', render: (r) => <StackedWhen value={r.createdAt} /> },
@@ -100,14 +118,14 @@ export function AutomationHistoryPage() {
       {counts.data ? (
         <StatTiles
           label="Run totals"
-          items={STATS.map(([key, label, tone, Icon]) => ({ key, label, tone, icon: <Icon />, value: <CountUp to={counts.data.data[key] ?? 0} /> }))}
+          items={STATS.map(([key, label, tone, Icon]) => ({ key, label, tone, icon: <Icon />, value: <CountUp to={counts.data.data[key] ?? 0} />, active: isShown(key), onClick: () => showTotal(key) }))}
         />
       ) : null}
-      <Card body className="crm-stack">
+      <Card ref={listRef} body className="crm-stack">
         <Tabs
           ariaLabel="Run history views"
           activeKey={filters.tab}
-          onChange={(tab) => setFilters((f) => ({ ...f, tab, page: 1 }))}
+          onChange={(tab) => setFilters((f) => ({ ...f, tab, status: '', page: 1 }))}
           items={[
             { key: 'all', label: 'All runs', count: counts.data?.data.all },
             { key: 'failures', label: 'Failures', count: counts.data?.data.failures },
@@ -124,6 +142,17 @@ export function AutomationHistoryPage() {
             <option value="">Live and test runs</option>
             <option value="live">Live runs</option>
             <option value="test">Test runs</option>
+          </Form.Select>
+          {filters.tab === 'all' ? (
+            <Form.Select aria-label="Filter by result" value={filters.status} onChange={set('status')} className="crm-fit">
+              <option value="">Any result</option>
+              <option value="succeeded">Succeeded</option>
+              <option value="skipped">Skipped</option>
+            </Form.Select>
+          ) : null}
+          <Form.Select aria-label="Filter by period" value={filters.days} onChange={set('days')} className="crm-fit">
+            <option value="">Any time</option>
+            <option value="7">Last 7 days</option>
           </Form.Select>
         </div>
         <div className="crm-runs__table">

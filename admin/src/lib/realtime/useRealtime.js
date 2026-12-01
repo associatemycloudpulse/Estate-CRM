@@ -22,7 +22,7 @@ export function socketOrigin(base = API_BASE, fallback = window.location.origin)
 export const DASHBOARD_REFRESH_DELAY_MS = 400;
 
 /** The screens that hold the work a notification is about, for work that does not also announce a lead change. */
-const NOTIFIED_SCREENS = { followup_assigned: 'follow-ups', visit_assigned: 'site-visits', visit_changed: 'site-visits', booking_event: 'bookings' };
+const NOTIFIED_SCREENS = { followup_assigned: 'follow-ups', visit_assigned: 'site-visits', visit_changed: 'site-visits', booking_event: 'bookings', system: 'teams' };
 
 /** Wires a server event to query invalidation so open screens refresh without a reload. */
 export function bindRealtime(socket, client = queryClient) {

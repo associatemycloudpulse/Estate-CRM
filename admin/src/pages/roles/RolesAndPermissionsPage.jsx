@@ -77,6 +77,7 @@ export function RolesAndPermissionsPage() {
 
   const [selectedId, setSelectedId] = useState(null);
   const [editing, setEditing] = useState(false);
+  const [kind, setKind] = useState(''); // '' | 'system' | 'custom', set by the summary cards
   const [dialog, setDialog] = useState(null); // { type: 'new' } | { type: 'delete', role }
   const { notice, show, clear } = useNotice();
 
@@ -93,8 +94,9 @@ export function RolesAndPermissionsPage() {
     return [...rows].sort((a, b) => (rank[a.key] ?? 100) - (rank[b.key] ?? 100) || a.name.localeCompare(b.name));
   }, [roles.data]);
   const isLocked = (r) => r.editable === false || r.key === 'super_admin';
-  const defaultRole = list.find((r) => !isLocked(r)) ?? list[0];
-  const selected = list.find((r) => r.id === selectedId) ?? defaultRole;
+  const shown = kind ? list.filter((r) => Boolean(r.isSystem) === (kind === 'system')) : list;
+  const defaultRole = shown.find((r) => !isLocked(r)) ?? shown[0];
+  const selected = shown.find((r) => r.id === selectedId) ?? defaultRole;
   const grantable = useMemo(() => new Set(permissions), [permissions]);
   const systemCount = list.filter((r) => r.isSystem).length;
   const customCount = list.length - systemCount;
@@ -105,8 +107,14 @@ export function RolesAndPermissionsPage() {
     setEditing(edit);
   }
 
+  function showKind(next) {
+    setKind(next); // "Roles" is the card that shows everything again
+    setEditing(false);
+  }
+
   async function handleCreate(body) {
     const res = await createRole.mutateAsync(body);
+    setKind('');
     setSelectedId(res.data.id);
     setEditing(true);
     setDialog(null);
@@ -149,9 +157,9 @@ export function RolesAndPermissionsPage() {
     body = (
       <div className="crm-stack crm-stack--lg">
         <div className="crm-roles-stats" aria-label="Role summary">
-          <StatCard label="Roles" value={list.length} icon={<ShieldCheck />} hint="Access profiles in your company" />
-          <StatCard label="System roles" value={systemCount} icon={<ShieldLock />} tone="info" hint="Built in, name locked" />
-          <StatCard label="Custom roles" value={customCount} icon={<Shield />} tone="warning" hint="Created by your team" />
+          <StatCard label="Roles" value={list.length} icon={<ShieldCheck />} hint="Access profiles in your company" onClick={() => showKind('')} />
+          <StatCard label="System roles" value={systemCount} icon={<ShieldLock />} tone="info" hint="Built in, name locked" active={kind === 'system'} onClick={() => showKind('system')} />
+          <StatCard label="Custom roles" value={customCount} icon={<Shield />} tone="warning" hint="Created by your team" active={kind === 'custom'} onClick={() => showKind('custom')} />
           <StatCard label="Users covered" value={userTotal} icon={<People />} tone="success" hint="Staff holding a role" />
         </div>
 
@@ -160,7 +168,7 @@ export function RolesAndPermissionsPage() {
             <div className="crm-roles-list__title">
               <h2 className="crm-title-md">Roles</h2>
               <span className="crm-roles-list__count">
-                {list.length} {list.length === 1 ? 'role' : 'roles'}
+                {shown.length} {shown.length === 1 ? 'role' : 'roles'}
               </span>
             </div>
             <div className="table-responsive">
@@ -173,7 +181,7 @@ export function RolesAndPermissionsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {list.map((r) => {
+                  {shown.map((r) => {
                     const selectedRow = r.id === selected?.id;
                     const locked = isLocked(r);
                     return (

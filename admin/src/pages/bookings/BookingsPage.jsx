@@ -36,9 +36,8 @@ export function BookingsPage() {
   function applyCardFilter(patch) {
     setParams((p) => {
       const next = { ...p, ...EMPTY, page: 1, ...patch };
-      const same =
-        p.status === next.status && p.paymentStatus === next.paymentStatus && p.pendingApproval === next.pendingApproval;
-      return same ? { ...p, ...EMPTY, page: 1 } : next;
+      // A card always shows its own list, however often it is pressed; pressing the one already shown changes nothing.
+      return Object.keys(next).every((key) => next[key] === p[key]) ? p : next;
     });
   }
 
@@ -72,7 +71,7 @@ export function BookingsPage() {
     body = (
       <>
         <div className="table-responsive">
-          <Table hover className="crm-table">
+          <Table hover className="crm-table crm-table--roomy">
             <thead>
               <tr>
                 <th scope="col">Booking</th>
@@ -86,11 +85,11 @@ export function BookingsPage() {
             <tbody>
               {bookings.data.data.map((b) => (
                 <tr key={b.id}>
-                  <td>
+                  <td className="crm-card-labelled" data-card-label="Booking ID">
                     <Link to={bookingDetailPath(b.id)} className="crm-strong crm-link">
                       {b.bookingCode}
                     </Link>
-                    <div className="crm-small crm-muted">{b.property.title}</div>
+                    <div className="crm-small crm-muted" data-card-label="Address">{b.property.title}</div>
                   </td>
                   <td>
                     {b.leadName}
@@ -193,6 +192,7 @@ export function BookingsPage() {
           <option value="overdue">Overdue</option>
           <option value="refunded">Refunded</option>
         </Form.Select>
+        {hasFilters ? <Button onClick={() => setParams((p) => ({ ...p, ...EMPTY, page: 1 }))}>Clear filters</Button> : null}
       </div>
       {body}
       {creating ? <BookingFormModal currency={currency} onClose={() => setCreating(false)} onSubmit={handleCreate} /> : null}

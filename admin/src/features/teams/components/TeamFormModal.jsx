@@ -74,7 +74,8 @@ export function TeamFormModal({ mode = 'create', team, managers = [], onClose, o
           <FormField label="Manager" optional error={errors.managerId}>
             <Form.Select value={values.managerId} onChange={set('managerId')}>
               <option value="">No manager</option>
-              {managers.map((m) => (
+              {/* The Super Admin is not offered, unless already this team's manager. */}
+              {managers.filter((m) => m.roleKey !== 'super_admin' || m.id === team?.managerId).map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
                 </option>

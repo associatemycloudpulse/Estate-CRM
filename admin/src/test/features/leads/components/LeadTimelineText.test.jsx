@@ -22,8 +22,13 @@ beforeEach(() => {
       row('a6', 'created', 'Lead created from Email'),
       row('a7', 'stage_changed', 'Stage changed from New to Contacted', { from: 'new', to: 'contacted' }),
       row('a8', 'follow_up', 'Outcome updated: Call Rohan Gupt — Not reachable or switched off'),
+      row('a9', 'site_visit', 'Site visit SV-000021 completed — interest: high. Next: Send the payment plan'),
+      row('a10', 'note', 'Wants a corner flat'),
+      row('a11', 'priority_changed', 'Priority changed from not_assessed to hot'),
+      row('a12', 'booking', 'Booking BK-000001 confirmed'),
+      row('a13', 'stage_changed', 'Booking BK-000034 confirmed — lead is now Won'),
     ],
-    meta: { total: 8 },
+    meta: { total: 13 },
   });
 });
 
@@ -55,10 +60,14 @@ describe('LeadTimeline details structure', () => {
     expect(pairs(cells[4])).toEqual([['Team queue', 'Pune']]);
   });
 
-  it('labels the source of a new lead, and keeps other activities as written', async () => {
+  it('splits the other activities into labelled facts, so none is left as loose text', async () => {
     const cells = await rows();
     expect(pairs(cells[5])).toEqual([['Source', 'Email']]);
-    expect(cells[6]).toHaveTextContent('Stage changed from New to Contacted');
-    expect(cells[6].querySelector('dt')).toBeNull(); // free text has no label
+    expect(pairs(cells[6])).toEqual([['From', 'New'], ['To', 'Contacted']]);
+    expect(pairs(cells[8])).toEqual([['Visit', 'SV-000021'], ['Interest', 'High'], ['Next step', 'Send the payment plan']]);
+    expect(pairs(cells[9])).toEqual([['Note', 'Wants a corner flat']]);
+    expect(pairs(cells[10])).toEqual([['From', 'Not assessed'], ['To', 'Hot']]);
+    expect(pairs(cells[11])).toEqual([['Booking', 'BK-000001'], ['Status', 'Confirmed']]);
+    expect(pairs(cells[12])).toEqual([['Booking', 'BK-000034'], ['Status', 'Confirmed'], ['Lead stage', 'Won']]);
   });
 });

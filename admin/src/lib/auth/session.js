@@ -15,7 +15,7 @@ function applySessionPayload(payload) {
   const user = data.user ?? null;
   const permissions = data.permissions ?? user?.permissions ?? [];
   const accessToken = data.accessToken;
-  useAuthStore.getState().setSession({ user, permissions, access: data.access ?? null, accessToken });
+  useAuthStore.getState().setSession({ user, permissions, access: data.access ?? null, ledTeams: data.ledTeams ?? [], accessToken });
   return user;
 }
 

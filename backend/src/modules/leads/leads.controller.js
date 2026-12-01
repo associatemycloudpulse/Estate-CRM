@@ -13,6 +13,7 @@ import * as stageHistory from './lead-stage-history.service.js';
 import * as leads from './leads.service.js';
 import * as bulk from './lead-bulk.service.js';
 import * as purge from './lead-purge.service.js';
+import { assignmentLimit } from '../teams/team-access.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 
 export const list = asyncHandler(async (req, res) => {
@@ -33,7 +34,8 @@ export const activities = asyncHandler(async (req, res) => {
 });
 
 export const assignmentOptions = asyncHandler(async (req, res) => {
-  res.json({ data: await assignees.assignmentOptions({ companyId: req.companyId }) });
+  const scope = { companyId: req.companyId, limit: assignmentLimit(req), selfId: req.user._id };
+  res.json({ data: await assignees.assignmentOptions(scope) });
 });
 
 export const create = asyncHandler(async (req, res) => {

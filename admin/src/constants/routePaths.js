@@ -35,6 +35,7 @@ export const ROUTES = {
   userDetail: '/users/:userId',
   teams: '/teams',
   teamDetail: '/teams/:teamId',
+  myTeam: '/my-team',
   agents: '/agents',
   agentDetail: '/agents/:agentId',
   roles: '/roles',

@@ -1,4 +1,4 @@
-import { hasPermission } from '../../helpers/permissions.helper.js';
+import { assignmentLimit, canReceive, mayAssignLeads } from '../teams/team-access.js';
 import { Lead } from './lead.model.js';
 import { LeadSource } from '../settings/lead-source.model.js';
 import { User } from '../users/user.model.js';
@@ -135,10 +135,13 @@ export async function importLeads({ req, csv, fileName, dryRun, duplicates }) {
     sources.set(s.key.toLowerCase(), { id: s._id.toString() });
   }
   const defaultSourceId = sourceDocs.find((s) => s.key === 'manual')?._id.toString();
-  const canAssign = hasPermission(req.permissions, 'lead:assign');
+  const canAssign = mayAssignLeads(req);
   const owners = new Map();
   if (canAssign) {
-    for (const u of await User.find({ companyId: req.companyId, status: 'active' }).select('email')) {
+    const limit = assignmentLimit(req);
+    const people = await User.find({ companyId: req.companyId, status: 'active' }).select('email teamId');
+    // Only people this caller may assign to (and themselves, for leads they keep).
+    for (const u of people.filter((p) => p._id.equals(req.user._id) || canReceive(req, limit, p))) {
       owners.set(u.email.toLowerCase(), u._id.toString());
     }
   }

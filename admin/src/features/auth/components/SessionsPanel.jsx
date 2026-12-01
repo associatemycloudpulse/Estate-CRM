@@ -195,7 +195,7 @@ export function LoginHistoryPanel({ userId }) {
                 const outcome = OUTCOMES[r.outcome] ?? { label: r.outcome, tone: 'neutral' };
                 return (
                   <tr key={r.id}>
-                    <td>
+                    <td className="crm-card-end">
                       <StatusBadge tone={outcome.tone} size="sm" dot={false}>
                         {outcome.label}
                       </StatusBadge>
