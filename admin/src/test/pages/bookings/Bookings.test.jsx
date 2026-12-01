@@ -267,15 +267,30 @@ describe('BookingDetailPage (Part 12)', () => {
     await waitFor(() => expect(bookingsApi.approveCancellation).toHaveBeenCalledTimes(1));
   });
 
-  it('moves the deal one step and explains the closing rule', async () => {
+  it('keeps closing disabled and says what is missing', async () => {
     bookingsApi.get.mockResolvedValue({ data: booking({ status: 'confirmed', dealStage: 'registered', reservedUntil: null }) });
-    bookingsApi.dealStage.mockRejectedValue(new ApiError('1 instalment(s) are still unpaid. Pay or waive them before closing.', { status: 409 }));
+    bookingsApi.payments.mockResolvedValue({ data: [] });
     renderPage();
-    expect(await screen.findByText(/Needs verified documents and every instalment paid or waived/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /Move to .*Closed/ }));
-    await waitFor(() => expect(bookingsApi.dealStage).toHaveBeenCalledWith('b1', 'closed'));
-    expect(await screen.findByText(/still unpaid/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Deal stages')).toBeInTheDocument();
+    const missing = await screen.findByRole('list', { name: 'Before closing' });
+    await waitFor(() => expect(within(missing).getByText('Add and settle the payment plan.')).toBeInTheDocument());
+    expect(within(missing).getByText(/agreement to Verified/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Move to .*Closed/ })).toBeDisabled();
+    expect(bookingsApi.dealStage).not.toHaveBeenCalled();
+  });
+
+  it('moves the deal once however often the button is clicked, and shows a refusal', async () => {
+    const verification = { agreementStatus: 'verified', documentsStatus: 'verified', notes: '' };
+    bookingsApi.get.mockResolvedValue({ data: booking({ status: 'confirmed', dealStage: 'registration_pending', reservedUntil: null, verification }) });
+    let refuse;
+    bookingsApi.dealStage.mockImplementation(() => new Promise((_resolve, reject) => (refuse = reject)));
+    renderPage();
+    const button = await screen.findByRole('button', { name: /Move to .*Registered/ });
+    await userEvent.click(button);
+    await waitFor(() => expect(button).toBeDisabled());
+    await userEvent.click(button);
+    expect(bookingsApi.dealStage).toHaveBeenCalledTimes(1);
+    refuse(new ApiError('The deal stage only moves on a confirmed booking.', { status: 409 }));
+    expect(await screen.findByText(/only moves on a confirmed booking/)).toBeInTheDocument();
   });
 
   it('saves verification, and hides it from people who cannot approve', async () => {

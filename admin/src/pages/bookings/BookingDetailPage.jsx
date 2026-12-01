@@ -4,11 +4,13 @@ import Form from 'react-bootstrap/Form';
 import { useParams } from 'react-router-dom';
 import { ReasonModal } from '@/components/forms/ReasonModal';
 import { Button, ErrorState, LoadingSkeleton, Modal, NoticeBanner, PageHeader, StatusBadge } from '@/components/ui';
-import { DEAL_STAGES, VERIFICATION_STATUSES, dealStageLabel, holdRemaining, nextDealStage } from '@/features/bookings/bookingFormat';
+import { VERIFICATION_STATUSES,dealStageLabel, holdRemaining, nextDealStage } from '@/features/bookings/bookingFormat';
 import { ProjectDocuments } from '@/features/media/components/ProjectDocuments';
 import { useUserOptions } from '@/features/leads/hooks/useLeads';
 import { CancellationRequestModal } from '@/features/bookings/components/CancellationRequestModal';
 import { DealCard } from '@/features/bookings/components/DealCard';
+import { DealStageAction } from '@/features/bookings/components/DealStageAction';
+import { DealStageCard } from '@/features/bookings/components/DealStageCard';
 import { DealHistory } from '@/features/bookings/components/DealHistory';
 import { MoneyCard } from '@/features/bookings/components/MoneyCard';
 import {
@@ -275,30 +277,16 @@ export function BookingDetailPage() {
           <DealCard booking={b} currency={currency} canViewProperty={can(permissions, 'property:view')} />
 
           {confirmed || b.dealStage ? (
-            <Card body className="crm-stack">
-              <h2 className="crm-card-title">Deal stage</h2>
-              <ol className="crm-list crm-cluster" aria-label="Deal stages">
-                {DEAL_STAGES.map(([key, label]) => {
-                  const idx = DEAL_STAGES.findIndex(([k]) => k === b.dealStage);
-                  const here = DEAL_STAGES.findIndex(([k]) => k === key);
-                  return (
-                    <li key={key} aria-current={key === b.dealStage ? 'step' : undefined}>
-                      <StatusBadge tone={key === b.dealStage ? 'accent' : here < idx ? 'success' : 'neutral'} size="sm" dot={here <= idx}>
-                        {label}
-                      </StatusBadge>
-                    </li>
-                  );
-                })}
-              </ol>
+            <DealStageCard stage={b.dealStage}>
               {confirmed && canConfirm && next ? (
-                <div>
-                  <Button variant="primary" size="sm" onClick={() => run(() => dealStage.mutateAsync({ id: b.id, dealStage: next }), `Moved to ${dealStageLabel(next)}.`)}>
-                    Move to “{dealStageLabel(next)}”
-                  </Button>
-                  {next === 'closed' ? <span className="crm-ms-2 crm-small crm-muted">Needs verified documents and every instalment paid or waived.</span> : null}
-                </div>
+                <DealStageAction
+                  booking={b}
+                  next={next}
+                  busy={dealStage.isPending}
+                  onMove={() => run(() => dealStage.mutateAsync({ id: b.id, dealStage: next }), `Moved to ${dealStageLabel(next)}.`)}
+                />
               ) : null}
-            </Card>
+            </DealStageCard>
           ) : null}
 
           <Card body>
@@ -309,11 +297,6 @@ export function BookingDetailPage() {
             <MoneyCard booking={b} currency={currency} />
             {active ? <VerificationCard key={`${b.verification.agreementStatus}-${b.verification.documentsStatus}-${b.verification.notes}`} booking={b} canEdit={canApprove} onSave={(body) => run(() => verification.mutateAsync({ id: b.id, body }), 'Verification saved.')} /> : null}
           </div>
-
-          <Card body className="crm-stack">
-            <h2 className="crm-card-title">Deal history</h2>
-            <DealHistory id={b.id} />
-          </Card>
         </div>
 
         <div className="crm-col-lg-4 crm-stack crm-stack--lg">
@@ -336,6 +319,12 @@ export function BookingDetailPage() {
           ) : null}
         </div>
       </div>
+
+      {/* Below both columns, so a long left column does not leave an empty block under the documents. */}
+      <Card body className="crm-stack">
+        <h2 className="crm-card-title">Deal history</h2>
+        <DealHistory id={b.id} />
+      </Card>
 
       {dialog === 'edit' ? (
         <EditBookingModal

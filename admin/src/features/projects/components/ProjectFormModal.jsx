@@ -201,7 +201,7 @@ export function ProjectFormModal({ mode = 'create', project, managers = [], onCl
           </FormField>
         </div>
         <div className="crm-col-sm-6">
-          <FormField label="Pincode" optional error={errors['address.pincode']} className="crm-form-field--flush">
+          <FormField label="PIN code" optional error={errors['address.pincode']} className="crm-form-field--flush">
             <Form.Control value={values.pincode} onChange={set('pincode')} inputMode="numeric" />
           </FormField>
         </div>

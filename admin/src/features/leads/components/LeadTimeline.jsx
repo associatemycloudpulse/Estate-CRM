@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
-import Table from 'react-bootstrap/Table';
-import { Button, EmptyState, ErrorState, LoadingSkeleton, NoteEditModal, StackedWhen, StatusBadge, TypeTile } from '@/components/ui';
+import { Link } from 'react-router-dom';
+import { Button, EmptyState, ErrorState, LoadingSkeleton, NoteEditModal, StatusBadge, TypeTile } from '@/components/ui';
+import { siteVisitDetailPath } from '@/constants/routePaths';
+import { ActivityRow } from '@/components/ui/ActivityRow';
 import { useAddNote, useDeleteNote, useLeadActivities, useUpdateNote } from '@/features/leads/hooks/useLeads';
 import { titleWithoutType } from '@/features/follow-ups/followUpFormat';
+import { can } from '@/lib/permissions/can';
 import { formatDate } from '@/lib/utils/format';
+import { useAuthStore } from '@/store/auth.store';
 import './LeadTimeline.css';
 
 const ACTIVITY_LABELS = {
@@ -86,7 +90,7 @@ const asIso = (raw) => {
 };
 
 /**
- * The Details column as labelled rows (With / Outcome / Due / From / To / Source ...), so every fact reads label on the
+ * The facts of an activity as labelled rows (With / Outcome / Due / From / To / Source ...), so every fact reads label on the
  * left and value on the right, and the activity and icon are never repeated. Every row is { label, value } or
  * { label, when }.
  */
@@ -188,16 +192,100 @@ function detailRows(activity) {
   return rows;
 }
 
-function ActivityDetails({ activity }) {
-  const rows = detailRows(activity);
+const VISIT_TITLES = [
+  [/^Site visit \S+ completed/, 'Site visit completed'],
+  [/^Site visit \S+ cancelled/, 'Site visit cancelled'],
+  [/^Site visit \S+ confirmed/, 'Visit confirmed'],
+  [/^Site visit \S+ marked no-show/, 'Visit marked no-show'],
+  [/^Site visit \S+ updated/, 'Visit updated'],
+  [/^Feedback for \S+ updated/, 'Visit feedback updated'],
+];
+
+function activityTitle(a) {
+  if (a.type === 'note') return a.visibility === 'private' ? 'Private note' : 'Team note added';
+  const label = activityLabel(a);
+  if (a.type === 'site_visit') return VISIT_TITLES.find(([pattern]) => pattern.test(a.summary ?? ''))?.[1] ?? label;
+  if (a.type === 'follow_up' && ['Scheduled', 'Rescheduled', 'Completed', 'Cancelled'].includes(label)) return 'Follow-up ' + label.toLowerCase();
+  return label;
+}
+
+const STATES = [
+  [/rescheduled/i, { label: 'Rescheduled', tone: 'info' }],
+  [/completed/i, { label: 'Completed', tone: 'success' }],
+  [/cancelled/i, { label: 'Cancelled', tone: 'danger' }],
+  [/no-show/i, { label: 'No-show', tone: 'danger' }],
+  [/confirmed/i, { label: 'Confirmed', tone: 'accent' }],
+  [/scheduled/i, { label: 'Scheduled', tone: 'info' }],
+];
+
+/** The badge beside the heading: the state a visit, follow-up or booking reached; for a note, who can read it. */
+function activityState(a) {
+  if (a.type === 'note') return a.visibility === 'private' ? { label: 'Private', tone: 'warning' } : { label: 'Team', tone: 'info' };
+  let text = '';
+  if (a.type === 'site_visit' || a.type === 'follow_up') text = activityTitle(a);
+  if (a.type === 'booking') text = /^Booking \S+ (confirmed|cancelled)/i.exec(a.summary ?? '')?.[1] ?? '';
+  return STATES.find(([pattern]) => pattern.test(text))?.[1] ?? null;
+}
+
+const VISIT_TIME = /^Site visit\s+(\S+)\s+(?:re)?scheduled (?:for|to)\s+(\d{4}-\d{2}-\d{2} \d{2}:\d{2})/;
+
+/** For each reschedule, the time the visit had before it, read from the older entries: activity id -> ISO time. */
+function previousVisitTimes(items) {
+  const last = new Map();
+  const previous = new Map();
+  for (const a of [...items].reverse()) {
+    const m = a.type === 'site_visit' ? VISIT_TIME.exec(a.summary ?? '') : null;
+    if (!m) continue;
+    if (/rescheduled to/.test(a.summary) && last.has(m[1])) previous.set(a.id, last.get(m[1]));
+    last.set(m[1], asIso(a.data?.to ?? a.data?.dueAt ?? m[2]));
+  }
+  return previous;
+}
+
+const INTEREST_TONE = { High: 'success', Medium: 'warning' };
+
+function detailValue(row) {
+  if (row.when) return formatDate(row.when);
+  if (row.label !== 'Interest') return row.value;
   return (
-    <dl className={`crm-timeline-table__details${activity.type === 'note' ? ' crm-prewrap' : ''}`}>
-      {rows.map((r, i) => (
-        <div key={i} className="crm-timeline-table__details-row">
-          <dt className="crm-small crm-muted crm-normal">{r.label}</dt>
-          <dd>{r.when ? <StackedWhen value={r.when} /> : r.value}</dd>
-        </div>
-      ))}
+    <StatusBadge tone={INTEREST_TONE[row.value] ?? 'neutral'} size="sm" dot={false}>
+      {row.value}
+    </StatusBadge>
+  );
+}
+
+/** The facts of one activity as a table: the visit (when there is one), when, who, then what happened. */
+function ActivityDetails({ activity, previousTime }) {
+  const rows = detailRows(activity);
+  const visit = rows.find((r) => r.label === 'Visit');
+  const next = rows.find((r) => r.label === 'Next step');
+  const moved = activity.type === 'site_visit' && /rescheduled to/.test(activity.summary ?? '');
+  return (
+    <dl className={'crm-activity__facts' + (activity.type === 'note' ? ' crm-activity__facts--note' : '')}>
+      {visit ? <ActivityRow label="Visit">{visit.value}</ActivityRow> : null}
+      <ActivityRow label="Date and time" kind="meta">
+        {formatDate(activity.occurredAt)}
+      </ActivityRow>
+      <ActivityRow label="Performed by" kind="meta">
+        {activity.actorName ?? 'System'}
+      </ActivityRow>
+      {previousTime ? (
+        <ActivityRow label="Previous time" kind="meta">
+          {formatDate(previousTime)}
+        </ActivityRow>
+      ) : null}
+      {rows
+        .filter((r) => r !== visit && r !== next)
+        .map((r) => (
+          <ActivityRow key={r.label} label={moved && r.label === 'Due' ? 'New time' : r.label}>
+            {detailValue(r)}
+          </ActivityRow>
+        ))}
+      {next ? (
+        <ActivityRow label="Next step" kind="next">
+          {next.value}
+        </ActivityRow>
+      ) : null}
     </dl>
   );
 }
@@ -226,11 +314,11 @@ function NoteComposer({ leadId, visibility, onError }) {
   return (
     <Form onSubmit={handleSubmit} noValidate className="crm-stack crm-stack--sm crm-timeline__form">
       <Form.Group controlId={`note-${visibility}-${leadId}`}>
-        <Form.Label className="visually-hidden">{isPrivate ? 'Add a private note' : 'Add a note'}</Form.Label>
+        <Form.Label>{isPrivate ? 'Add a private note' : 'Add a note about this lead'}</Form.Label>
         <Form.Control
           as="textarea"
           rows={3}
-          placeholder={isPrivate ? 'Add a private note (only you can see it)…' : 'Add a note about this lead…'}
+          placeholder={isPrivate ? 'Add a private note (only you can see it)…' : 'Add a note: an update, a customer discussion or something important…'}
           value={text}
           maxLength={2000}
           isInvalid={Boolean(error)}
@@ -254,64 +342,76 @@ function NoteComposer({ leadId, visibility, onError }) {
 }
 
 const ALL = { page: 1, limit: 100 };
+const SHOWN_AT_FIRST = 10;
 const isPrivateNote = (a) => a.type === 'note' && a.visibility === 'private';
 
+/** Activities newest first, each a card on one line down the left side. Older ones are shown on request. */
 function NoteList({ items, canAddNotes, canDeleteNotes, readOnly, onEdit, onDelete, label = 'Activity' }) {
   const [editing, setEditing] = useState(null);
+  const [shown, setShown] = useState(SHOWN_AT_FIRST);
+  const permissions = useAuthStore((s) => s.permissions);
+  const canOpenVisit = can(permissions, 'sitevisit:view');
+  const previous = previousVisitTimes(items);
   return (
-    <div className="crm-timeline-wrap">
-      <Table className="crm-timeline-table" aria-label={label}>
-        <thead>
-          <tr>
-            <th scope="col">Activity</th>
-            <th scope="col">Details</th>
-            <th scope="col">Performed By</th>
-            <th scope="col">Date &amp; Time</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((a) => {
-            const canEdit = a.type === 'note' && a.isMine && canAddNotes && !readOnly;
-            const canDelete = canEdit && canDeleteNotes;
-            return (
-              <tr key={a.id}>
-                <td>
-                  <div className="crm-timeline-table__activity">
-                    <TypeTile type={activityTileType(a)} size="sm" title={activityLabel(a)} />
-                    <div className="crm-timeline-table__activity-text">
-                      <span>{activityLabel(a)}</span>
-                      {a.type === 'note' ? (
-                        <StatusBadge tone={a.visibility === 'private' ? 'warning' : 'info'} size="sm" dot={false}>
-                          {a.visibility === 'private' ? 'Private' : 'Team'}
-                        </StatusBadge>
-                      ) : null}
-                    </div>
-                  </div>
-                </td>
-                <td>
-                  <ActivityDetails activity={a} />
-                  {canEdit ? (
-                    <div className="crm-timeline__note-actions">
+    <div className="crm-activity">
+      <div className="crm-activity__summary">
+        <span>
+          {items.length} {items.length === 1 ? 'activity' : 'activities'}
+        </span>
+        <span>Newest first</span>
+      </div>
+      <ol className="crm-activity__list" aria-label={label}>
+        {items.slice(0, shown).map((a) => {
+          const canEdit = a.type === 'note' && a.isMine && canAddNotes && !readOnly;
+          const canDelete = canEdit && canDeleteNotes;
+          const state = activityState(a);
+          const visitId = a.type === 'site_visit' && canOpenVisit ? a.data?.visitId : null;
+          return (
+            <li key={a.id} className="crm-activity__item">
+              <span className="crm-activity__icon">
+                <TypeTile type={activityTileType(a)} size="sm" title={activityLabel(a)} />
+              </span>
+              <div className="crm-activity__card">
+                <div className="crm-activity__head">
+                  <h3 className="crm-activity__title">{activityTitle(a)}</h3>
+                  {state ? (
+                    <StatusBadge tone={state.tone} size="sm" dot={false}>
+                      {state.label}
+                    </StatusBadge>
+                  ) : null}
+                </div>
+                <ActivityDetails activity={a} previousTime={previous.get(a.id)} />
+                {canEdit || visitId ? (
+                  <div className="crm-activity__actions">
+                    {visitId ? (
+                      <Link to={siteVisitDetailPath(visitId)} className="crm-link crm-small">
+                        View details
+                      </Link>
+                    ) : null}
+                    {canEdit ? (
                       <Button size="sm" onClick={() => setEditing(a)}>
                         Edit
                       </Button>
-                      {canDelete ? (
-                        <Button size="sm" variant="danger-outline" onClick={() => onDelete(a.id)}>
-                          Delete
-                        </Button>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </td>
-                <td>{a.actorName ?? 'System'}</td>
-                <td>
-                  <StackedWhen value={a.occurredAt} />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </Table>
+                    ) : null}
+                    {canDelete ? (
+                      <Button size="sm" variant="danger-outline" onClick={() => onDelete(a.id)}>
+                        Delete
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {items.length > shown ? (
+        <div className="crm-activity__more">
+          <Button size="sm" onClick={() => setShown((n) => n + SHOWN_AT_FIRST)}>
+            Load older activities
+          </Button>
+        </div>
+      ) : null}
       {editing ? <NoteEditModal initialText={editing.summary} onSave={(text) => onEdit(editing.id, text)} onClose={() => setEditing(null)} /> : null}
     </div>
   );

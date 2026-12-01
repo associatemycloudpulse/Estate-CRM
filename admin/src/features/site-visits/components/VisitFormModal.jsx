@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
 import { FormField, Modal } from '@/components/ui';
+import { DateTimePicker } from '@/components/forms/DateTimePicker';
 import { toLocalInput, fromLocalInput, defaultDueInput, nowInput, isBefore } from '@/features/follow-ups/followUpFormat';
 import { LeadPicker } from '@/components/forms/LeadPicker';
 import { useProjectOptions } from '@/features/projects/hooks/useProjects';
@@ -157,13 +158,12 @@ export function VisitFormModal({ mode = 'create', visit, lead, owners, onClose, 
           <div className="crm-grid">
             <div className="crm-col-sm-7">
               <FormField label="Date and time" required error={errors.scheduledAt} className="crm-form-field--flush">
-                <Form.Control
-                  type="datetime-local"
+                <DateTimePicker
                   value={values.scheduledAt}
                   min={nowInput()}
-                  onChange={(e) => {
-                    if (isBefore(e.target.value, nowInput())) return;
-                    setValues((v) => ({ ...v, scheduledAt: e.target.value }));
+                  onChange={(scheduledAt) => {
+                    if (scheduledAt && isBefore(scheduledAt, nowInput())) return;
+                    setValues((v) => ({ ...v, scheduledAt }));
                     setConflict(null);
                     setForce(false);
                   }}

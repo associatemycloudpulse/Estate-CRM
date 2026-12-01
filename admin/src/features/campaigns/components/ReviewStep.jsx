@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
 import { Button, FormField } from '@/components/ui';
+import { DateTimePicker } from '@/components/forms/DateTimePicker';
 import { CHANNEL_LABELS, audiencePayload, formatMinutes, sendEstimate } from '@/features/campaigns/campaignFormat';
 import { useAudienceCount, useChannelCapacity, useTestSend } from '@/features/campaigns/hooks/useCampaigns';
 import { EmailPreview } from '@/features/communications/email-editor/EmailPreview';
@@ -134,7 +135,7 @@ export function ReviewStep({ form, draftId, onStart, onSchedule, busy, canSend }
               Start sending now
             </Button>
             <FormField label="Or schedule it" className="crm-form-field--flush">
-              <Form.Control type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+              <DateTimePicker value={when} onChange={setWhen} />
             </FormField>
             <Button onClick={() => onSchedule(when)} loading={busy === 'schedule'} disabled={!eligible || !when || domainBlocked || Boolean(busy)}>
               Schedule

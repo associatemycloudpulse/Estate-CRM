@@ -21,14 +21,20 @@
 
 .crm-docs__head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--crm-space-2);
 }
 
+/* The upload button always stays on the right; in a narrow card the title's badges wrap instead. */
+.crm-docs__head > .btn {
+  flex: none;
+  margin-left: auto;
+}
+
 .crm-docs__title {
   display: flex;
+  min-width: 0;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--crm-space-2);

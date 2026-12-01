@@ -1,0 +1,77 @@
+/* Calendar and times side by side; the times drop under the calendar on a narrow screen. */
+.popover.crm-datetime__popover {
+  max-width: min(27rem, calc(100vw - 1rem));
+}
+
+.crm-datetime {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.crm-datetime__times {
+  display: flex;
+  flex: 1 1 7.5rem;
+  flex-direction: column;
+  gap: var(--crm-space-2);
+  padding: var(--crm-space-3);
+  border-left: 1px solid var(--crm-border);
+}
+
+.crm-datetime__title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--crm-text-muted);
+}
+
+.crm-datetime__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
+  align-content: start;
+  gap: var(--crm-space-1);
+  max-height: 16.5rem;
+  overflow-y: auto;
+}
+
+.crm-datetime__time {
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-surface);
+  color: var(--crm-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.crm-datetime__time:hover:not(:disabled) {
+  background: var(--crm-accent-bg);
+  color: var(--crm-accent-text);
+}
+
+.crm-datetime__time.is-selected,
+.crm-datetime__time.is-selected:hover {
+  border-color: var(--crm-accent-solid);
+  background: var(--crm-accent-solid);
+  color: var(--crm-accent-on-solid);
+}
+
+.crm-datetime__time:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.crm-datetime__time:focus-visible {
+  outline: 2px solid var(--crm-accent-solid);
+  outline-offset: 1px;
+}
+
+@media (max-width: 27rem) {
+  .crm-datetime__times {
+    border-top: 1px solid var(--crm-border);
+    border-left: 0;
+  }
+
+  .crm-datetime__list {
+    max-height: 9rem;
+  }
+}

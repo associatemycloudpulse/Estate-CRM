@@ -1,4 +1,5 @@
 ﻿import { useState } from 'react';
+import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import Table from 'react-bootstrap/Table';
 import { Link } from 'react-router-dom';
@@ -69,7 +70,7 @@ export function BookingsPage() {
     );
   } else {
     body = (
-      <>
+      <Card body>
         <div className="table-responsive">
           <Table hover className="crm-table crm-table--roomy">
             <thead>
@@ -111,7 +112,7 @@ export function BookingsPage() {
           </Table>
         </div>
         <Pagination meta={bookings.data.meta} onPageChange={(page) => setParams((p) => ({ ...p, page }))} className="crm-mt-3" />
-      </>
+      </Card>
     );
   }
 

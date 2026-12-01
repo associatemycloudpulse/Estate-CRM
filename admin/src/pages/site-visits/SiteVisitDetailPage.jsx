@@ -2,12 +2,13 @@ import Card from 'react-bootstrap/Card';
 import { ProjectDocuments } from '@/features/media/components/ProjectDocuments';
 import { Link, useParams } from 'react-router-dom';
 import { Buildings, GeoAlt, Person } from 'react-bootstrap-icons';
-import { ByLine, Button, ErrorState, LoadingSkeleton, NoticeBanner, PageHeader, StatusBadge } from '@/components/ui';
+import { Button, ErrorState, LoadingSkeleton, NoticeBanner, PageHeader, StatusBadge } from '@/components/ui';
 import { leadDetailPath, projectDetailPath, propertyDetailPath } from '@/constants/routePaths';
 import { useUserOptions } from '@/features/leads/hooks/useLeads';
 import { useVisitDialogs } from '@/features/site-visits/components/useVisitDialogs';
-import { useVisit, useVisitHistory } from '@/features/site-visits/hooks/useSiteVisits';
-import { EVENT_LABEL, INTEREST_LABEL, isActiveVisit, purposeLabel } from '@/features/site-visits/visitFormat';
+import { VisitHistory } from '@/features/site-visits/components/VisitHistory';
+import { useVisit } from '@/features/site-visits/hooks/useSiteVisits';
+import { INTEREST_LABEL, isActiveVisit, purposeLabel } from '@/features/site-visits/visitFormat';
 import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
 import { formatDate } from '@/lib/utils/format';
@@ -33,26 +34,6 @@ function Group({ icon: Icon, title, children }) {
       </h3>
       <dl className="crm-visit-group__list">{children}</dl>
     </section>
-  );
-}
-
-function History({ id }) {
-  const history = useVisitHistory(id);
-  if (history.isLoading) return <LoadingSkeleton count={3} label="Loading history" />;
-  if (history.isError) return <ErrorState compact onRetry={() => history.refetch()} />;
-  return (
-    <ol className="crm-visit-history" aria-label="Visit history">
-      {history.data.data.map((e, i) => (
-        <li key={`${e.kind}-${e.at}-${i}`} className="crm-visit-history__item">
-          <div className="crm-visit-history__head">
-            <span className="crm-strong">{EVENT_LABEL[e.kind] ?? e.kind}</span>
-            <span className="crm-small crm-muted">{formatDate(e.at)}</span>
-          </div>
-          {e.detail ? <div className="crm-visit-history__detail">{e.detail}</div> : null}
-          {e.byName ? <ByLine name={e.byName} /> : null}
-        </li>
-      ))}
-    </ol>
   );
 }
 
@@ -210,9 +191,14 @@ export function SiteVisitDetailPage() {
             <h2 className="crm-card-title">Files</h2>
             <ProjectDocuments projectId={v.id} kind="attachment" owner="site-visits" canManage={canManage} />
           </Card>
-          <Card body className="crm-stack">
+          <Card body className="crm-stack crm-visit-history-card">
             <h2 className="crm-card-title">History</h2>
-            <History id={v.id} />
+            {/* Scrolls inside the card on a wide screen, so a long history does not stretch the page. */}
+            <div className="crm-visit-history-card__frame">
+              <div className="crm-visit-history-card__scroll" role="region" aria-label="History entries" tabIndex={0}>
+                <VisitHistory id={v.id} />
+              </div>
+            </div>
           </Card>
         </div>
       </div>

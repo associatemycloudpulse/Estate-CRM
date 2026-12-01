@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
 import { FormField, Modal } from '@/components/ui';
+import { DateTimePicker } from '@/components/forms/DateTimePicker';
 import { offered } from '@/features/settings/crmOptions';
 import { FOLLOW_UP_TYPES, defaultDueInput, fromLocalInput, nowInput, isBefore } from '@/features/follow-ups/followUpFormat';
 import { fieldErrorsFromApi } from '@/lib/api/query';
@@ -87,7 +88,7 @@ export function CompleteVisitModal({ visit, mode = 'complete', onClose, onSubmit
               This visit is scheduled for {formatDate(visit.scheduledAt)}. If the customer has already visited, enter when it happened.
             </div>
             <FormField label="When did the visit happen?" required error={errors.visitedAt} className="crm-form-field--flush">
-              <Form.Control type="datetime-local" value={visitedAt} max={nowInput()} onChange={(e) => setVisitedAt(e.target.value)} />
+              <DateTimePicker value={visitedAt} max={nowInput()} onChange={setVisitedAt} />
             </FormField>
           </div>
         ) : null}
@@ -143,7 +144,7 @@ export function CompleteVisitModal({ visit, mode = 'complete', onClose, onSubmit
             </div>
             <div className="crm-col-sm-7">
               <FormField label="Due" required error={errors.followUp} className="crm-form-field--flush">
-                <Form.Control type="datetime-local" value={fuDue} min={nowInput()} onChange={(e) => !isBefore(e.target.value, nowInput()) && setFuDue(e.target.value)} />
+                <DateTimePicker value={fuDue} min={nowInput()} onChange={(due) => (!due || !isBefore(due, nowInput())) && setFuDue(due)} />
               </FormField>
             </div>
           </>

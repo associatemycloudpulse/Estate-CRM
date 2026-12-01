@@ -1,6 +1,7 @@
 // What the Details column of the lead timeline says: labelled facts (With / Outcome / Due / To / Source) that never
 // repeat the activity name or the type the icon already shows.
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '@/test/render';
 import { LeadTimeline } from '@/features/leads/components/LeadTimeline';
@@ -35,11 +36,43 @@ beforeEach(() => {
 const rows = async () => {
   renderWithProviders(<LeadTimeline leadId="l1" canAddNotes={false} />);
   await screen.findByText('Customer is not interested');
-  return screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[1]);
+  await userEvent.click(screen.getByRole('button', { name: 'Load older activities' }));
+  return within(screen.getByRole('list', { name: 'Activity' })).getAllByRole('listitem');
 };
-const pairs = (cell) => [...cell.querySelectorAll('.crm-timeline-table__details-row')].map((r) => [r.querySelector('dt').textContent, r.querySelector('dd').textContent.replace(/\s+/g, ' ').trim()]);
+// The facts that say what happened; "Date and time" and "Performed by" are on every card.
+const pairs = (card) =>
+  [...card.querySelectorAll('.crm-activity__row')]
+    .map((r) => [r.querySelector('dt').textContent, r.querySelector('dd').textContent.replace(/\s+/g, ' ').trim()])
+    .filter(([label]) => label !== 'Date and time' && label !== 'Performed by');
 
 describe('LeadTimeline details structure', () => {
+  it('shows ten activities first, then older ones, each with who and when', async () => {
+    renderWithProviders(<LeadTimeline leadId="l1" canAddNotes={false} />);
+    const list = await screen.findByRole('list', { name: 'Activity' });
+    expect(screen.getByText('13 activities')).toBeInTheDocument();
+    expect(within(list).getAllByRole('listitem')).toHaveLength(10);
+    await userEvent.click(screen.getByRole('button', { name: 'Load older activities' }));
+    const all = within(list).getAllByRole('listitem');
+    expect(all).toHaveLength(13);
+    expect(within(all[8]).getByRole('heading', { name: 'Site visit completed' })).toBeInTheDocument();
+    expect(within(all[8]).getByText('Performed by')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Load older activities' })).not.toBeInTheDocument();
+  });
+
+  it('shows the time a visit had before it was moved', async () => {
+    leadsApi.activities.mockResolvedValue({
+      data: [
+        row('v2', 'site_visit', 'Site visit SV-1 rescheduled to 2026-12-17 06:30: Customer asked', { visitId: 'x' }),
+        row('v1', 'site_visit', 'Site visit SV-1 scheduled for 2026-12-01 13:15', { visitId: 'x' }),
+      ],
+      meta: { total: 2 },
+    });
+    renderWithProviders(<LeadTimeline leadId="l1" canAddNotes={false} />);
+    const [moved] = within(await screen.findByRole('list', { name: 'Activity' })).getAllByRole('listitem');
+    expect(pairs(moved).map((p) => p[0])).toEqual(['Visit', 'Previous time', 'New time', 'Reason']);
+    expect(within(moved).getByRole('link', { name: 'View details' })).toHaveAttribute('href', '/site-visits/x');
+  });
+
   it('lays out a changed outcome the same way as a completed follow-up', async () => {
     const cells = await rows();
     expect(pairs(cells[7])).toEqual([['With', 'Rohan Gupt'], ['Outcome', 'Not reachable or switched off']]);

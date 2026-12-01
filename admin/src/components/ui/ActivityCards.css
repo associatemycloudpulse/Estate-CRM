@@ -1,0 +1,210 @@
+/* Activities: a line of cards, newest first. Each card reads like a table: name on the left, value on the right. */
+.crm-activity__summary {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+  padding: var(--crm-space-2) 0 var(--crm-space-3);
+  border-top: 1px solid var(--crm-border);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--crm-text-muted);
+}
+
+.crm-activity__list {
+  display: grid;
+  gap: var(--crm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The icon sits in its own column, outside the card, so nothing overlaps. */
+.crm-activity__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: var(--crm-space-3);
+}
+
+/* The line down to the next activity, behind the icons and across the gap. */
+.crm-activity__item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 2.5rem;
+  bottom: calc(-1 * var(--crm-space-3));
+  left: calc(1.125rem - 1px);
+  width: 2px;
+  background: var(--crm-border);
+}
+
+.crm-activity__icon {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--crm-space-2);
+}
+
+.crm-activity__card {
+  min-width: 0;
+  padding: var(--crm-space-3) var(--crm-space-4);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-lg);
+  background: var(--crm-surface);
+}
+
+.crm-activity__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-2);
+  margin-bottom: var(--crm-space-1);
+}
+
+.crm-activity__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.crm-activity__facts {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.crm-activity__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+  padding: 0.35rem 0;
+}
+
+.crm-activity__row + .crm-activity__row {
+  border-top: 1px dashed var(--crm-border);
+}
+
+.crm-activity__row > dt {
+  flex: 0 0 auto;
+  max-width: 45%;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-text-muted);
+}
+
+/* A long value wraps inside its own side; it never runs under the name or past the card. */
+.crm-activity__row > dd {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* The next step stands out: its own block, read from the left. */
+.crm-activity__row--next {
+  display: block;
+  margin-top: var(--crm-space-2);
+  padding: var(--crm-space-2) var(--crm-space-3);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-accent-bg);
+}
+
+.crm-activity__row.crm-activity__row--next {
+  border-top: 0;
+}
+
+.crm-activity__row--next > dt {
+  max-width: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--crm-accent-text);
+}
+
+.crm-activity__row--next > dd {
+  text-align: left;
+}
+
+/* A long note scrolls inside its card instead of stretching it. */
+.crm-activity__facts--note .crm-activity__row:not(.crm-activity__row--meta) > dd {
+  max-height: 7rem;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+/* View details, Edit and Delete: one line at the right edge of the card. */
+.crm-activity__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--crm-space-2);
+  margin-top: var(--crm-space-2);
+}
+
+/* Two small pills, so each is easy to tap without taking over the note. */
+.crm-activity__actions > .btn {
+  min-height: 2rem;
+  padding: 0.2rem 0.8rem;
+  font-size: 0.8125rem;
+}
+
+.crm-activity__more {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--crm-space-3);
+}
+
+/* Phones: a narrower icon column leaves the card its width. */
+@media (max-width: 575.98px) {
+  .crm-activity__item {
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    gap: var(--crm-space-2);
+  }
+
+  .crm-activity__item:not(:last-child)::before {
+    left: calc(0.875rem - 1px);
+  }
+
+  .crm-activity__card {
+    padding: var(--crm-space-2) var(--crm-space-3);
+  }
+}
+
+/* A history grouped by day: a heading for each date, and a coloured dot in place of the icon. */
+.crm-activity__day {
+  margin: var(--crm-space-3) 0 var(--crm-space-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--crm-text-muted);
+}
+
+.crm-activity__dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-top: 0.6rem;
+  border-radius: 50%;
+  background: var(--crm-text-muted);
+}
+
+.crm-activity__dot--success { background: var(--crm-success-text); }
+.crm-activity__dot--info { background: var(--crm-info-text, var(--crm-accent-text)); }
+.crm-activity__dot--accent { background: var(--crm-accent-text); }
+.crm-activity__dot--warning { background: var(--crm-warning-text); }
+.crm-activity__dot--danger { background: var(--crm-danger-text); }
+
+.crm-activity__tag {
+  margin-right: auto;
+  font-size: 0.75rem;
+  color: var(--crm-text-muted);
+}
+
+.crm-activity__time {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--crm-text-muted);
+}

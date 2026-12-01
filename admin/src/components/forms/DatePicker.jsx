@@ -60,7 +60,7 @@ const KEY_MOVES = {
  * The month grid. Choosing a month or a year shows its days at once; days outside `min` / `max` cannot be chosen, except
  * those listed in `alsoAllow`. Arrow keys, Home, End, Page Up and Page Down move between the days.
  */
-function CalendarPanel({ value, min, max, alsoAllow, autoFocus, onPick }) {
+export function CalendarPanel({ value, min, max, alsoAllow = [], autoFocus, onPick }) {
   const today = toIsoDate(new Date());
   const extra = alsoAllow.filter(Boolean);
   const allowed = (iso) => extra.includes(iso) || ((!min || iso >= min) && (!max || iso <= max));

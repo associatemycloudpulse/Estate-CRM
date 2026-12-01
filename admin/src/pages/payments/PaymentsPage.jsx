@@ -44,7 +44,7 @@ function PaymentHistory({ currency }) {
     body = (
       <>
         <div className="table-responsive">
-          <Table hover className="crm-table">
+          <Table hover className="crm-table crm-table--roomy">
             <thead>
               <tr>
                 <th scope="col">Date</th>

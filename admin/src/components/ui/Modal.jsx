@@ -5,7 +5,8 @@ import './Modal.css';
 
 /**
  * App modal with optional async submit footer. A dialog with nothing to fill in is a yes / no question: it is shown
- * small, asks "Are you sure?" and has no × (Cancel and Escape close it). `confirm` forces that look on or off.
+ * small and asks "Are you sure?". `confirm` forces that look on or off. There is no × beside footer buttons (Cancel,
+ * Escape and a click outside close it); only a dialog with no footer at all shows one, so it can always be closed.
  */
 export function Modal({
   open,
@@ -31,6 +32,7 @@ export function Modal({
   const inFlight = useRef(false); // blocks a second submit before the button has re-rendered as disabled
   const showDefaultFooter = footer === undefined && typeof onSubmit === 'function';
   const question = confirm ?? (showDefaultFooter && children == null);
+  const hasFooter = showDefaultFooter || (footer !== undefined && footer !== null);
 
   async function handleSubmit() {
     if (!onSubmit || submitDisabled || inFlight.current) return;
@@ -59,7 +61,7 @@ export function Modal({
       aria-labelledby={titleId}
       enforceFocus={false}
     >
-      <BootstrapModal.Header closeButton={closeButton && !question && !locked}>
+      <BootstrapModal.Header closeButton={closeButton && !hasFooter && !locked}>
         <BootstrapModal.Title id={titleId}>{title}</BootstrapModal.Title>
       </BootstrapModal.Header>
       <BootstrapModal.Body>

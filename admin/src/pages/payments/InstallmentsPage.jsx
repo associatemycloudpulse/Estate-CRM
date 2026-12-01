@@ -96,7 +96,9 @@ export function InstallmentsPage() {
         </div>
       ) : (
         // `key` resets the list's page number whenever a filter changes.
-        <InstalmentList key={`${status}|${from}|${to}`} status={status || undefined} from={from || undefined} to={to || undefined} currency={currency} emptyTitle="No instalments match" emptyText="Try another status or date range." />
+        <Card body>
+          <InstalmentList key={`${status}|${from}|${to}`} status={status || undefined} from={from || undefined} to={to || undefined} currency={currency} emptyTitle="No instalments match" emptyText="Try another status or date range." />
+        </Card>
       )}
     </div>
   );

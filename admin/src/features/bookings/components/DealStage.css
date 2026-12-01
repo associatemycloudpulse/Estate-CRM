@@ -1,0 +1,152 @@
+/* Deal stage: numbered steps joined by a line. A column in a narrow card, one row when there is room. */
+.crm-stage {
+  container-type: inline-size;
+}
+
+.crm-stage__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+}
+
+.crm-stage__head .crm-card-title {
+  margin: 0;
+}
+
+.crm-stage__count {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--crm-text-muted);
+}
+
+.crm-stage__steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-stage__step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--crm-space-3);
+  min-width: 0;
+  padding-bottom: var(--crm-space-3);
+}
+
+.crm-stage__step:last-child {
+  padding-bottom: 0;
+}
+
+/* The line to the next step. */
+.crm-stage__step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 2rem;
+  bottom: 0;
+  left: calc(1rem - 1px);
+  width: 2px;
+  background: var(--crm-border);
+}
+
+.crm-stage__step.is-done::after {
+  background: var(--crm-success-text);
+}
+
+.crm-stage__dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--crm-border);
+  border-radius: 50%;
+  background: var(--crm-surface);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--crm-text-muted);
+}
+
+.crm-stage__label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crm-text-muted);
+  overflow-wrap: break-word;
+}
+
+.is-done > .crm-stage__dot {
+  border-color: var(--crm-success-text);
+  background: var(--crm-success-bg);
+  color: var(--crm-success-text);
+}
+
+.is-done > .crm-stage__label {
+  color: inherit;
+}
+
+.is-current > .crm-stage__dot {
+  border-color: var(--crm-accent-text);
+  background: var(--crm-accent-bg);
+  color: var(--crm-accent-text);
+  box-shadow: 0 0 0 4px var(--crm-accent-bg);
+}
+
+.is-current > .crm-stage__label {
+  font-weight: 800;
+  color: var(--crm-accent-text);
+}
+
+/* The next action: what is missing on the left, the button on the right (stacked when narrow). */
+.crm-stage-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--crm-space-3);
+  padding-top: var(--crm-space-3);
+  border-top: 1px dashed var(--crm-border);
+}
+
+.crm-stage-next__missing {
+  flex: 1 1 16rem;
+  padding: var(--crm-space-2) var(--crm-space-3);
+  border-radius: var(--crm-radius-md);
+  background: var(--crm-warning-bg);
+  color: var(--crm-warning-text);
+  font-size: 0.8125rem;
+}
+
+.crm-stage-next__missing strong {
+  display: block;
+}
+
+.crm-stage-next__missing ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+@container (min-width: 40rem) {
+  .crm-stage__steps {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  .crm-stage__step {
+    flex-direction: column;
+    gap: var(--crm-space-2);
+    padding: 0 var(--crm-space-1);
+    text-align: center;
+  }
+
+  .crm-stage__step:not(:last-child)::after {
+    top: calc(1rem - 1px);
+    bottom: auto;
+    left: calc(50% + 1.25rem);
+    width: calc(100% - 2.5rem);
+    height: 2px;
+  }
+}

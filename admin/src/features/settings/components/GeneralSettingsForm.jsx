@@ -128,7 +128,7 @@ export function GeneralSettingsForm({ settings, canManage, onSave }) {
             </FormField>
           </div>
           <div className="crm-col-md-3">
-            <FormField label="Postal code" optional className="crm-form-field--flush">
+            <FormField label="PIN code" optional className="crm-form-field--flush">
               <Form.Control value={values.pincode} onChange={set('pincode')} maxLength={12} />
             </FormField>
           </div>
