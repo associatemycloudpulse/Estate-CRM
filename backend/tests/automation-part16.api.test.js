@@ -315,6 +315,12 @@ describe('failures and retries', () => {
     expect(failures.body.data[0]).toMatchObject({ status: 'failed' });
     expect(failures.body.data[0].actionResults[0].error).toMatch(/template/);
     expect((await api('get', '/automation/executions/counts', tokenA)).body.data.failures).toBeGreaterThan(0);
+    // `days` keeps recent runs and leaves out older ones.
+    const recent = `/automation/executions?days=7&mode=live&ruleId=${r.id}`; // the test run that unlocked the rule is not counted
+    expect((await api('get', recent, tokenA)).body.data).toHaveLength(1);
+    const old = new Date(Date.now() - 8 * 86_400_000);
+    await AutomationExecution.collection.updateOne({ _id: new mongoose.Types.ObjectId(failures.body.data[0].id) }, { $set: { createdAt: old } });
+    expect((await api('get', recent, tokenA)).body.data).toHaveLength(0);
     const again = await api('post', `/automation/executions/${failures.body.data[0].id}/retry`, tokenA);
     expect(again.status).toBe(200);
     await idle();

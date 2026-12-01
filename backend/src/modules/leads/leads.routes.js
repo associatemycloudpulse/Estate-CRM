@@ -5,6 +5,7 @@ import { consentHistory } from './consent.service.js';
 import { requireAuth } from '../../middlewares/auth.middleware.js';
 import { requirePermission } from '../../middlewares/permission.middleware.js';
 import { requireLeadEntry } from '../../middlewares/super-admin.middleware.js';
+import { requireLeadAssigner } from '../../middlewares/team.middleware.js';
 import { uploadCsv, uploadDocument } from '../../middlewares/upload.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
 import { idParams } from '../../helpers/common.validator.js';
@@ -38,7 +39,7 @@ router.get('/', requirePermission('lead:view'), validate({ query: listLeadsQuery
 // POST /api/v1/leads: create a lead
 router.post('/', requirePermission('lead:create'), requireLeadEntry, validate({ body: createLeadBody }), controller.create);
 // GET /api/v1/leads/assignment-options: active teams and the people who can be given a lead (for the new-lead form)
-router.get('/assignment-options', requirePermission('lead:assign'), controller.assignmentOptions);
+router.get('/assignment-options', requireLeadAssigner, controller.assignmentOptions);
 // GET /api/v1/leads/pipeline: leads grouped by stage (kanban board)
 router.get('/pipeline', requirePermission('lead:view'), validate({ query: pipelineQuery }), controller.pipeline);
 // GET /api/v1/leads/tags: distinct tags in use
@@ -51,7 +52,7 @@ router.get(
   controller.checkDuplicates,
 );
 // POST /api/v1/leads/assign: bulk-assign leads to a user
-router.post('/assign', requirePermission('lead:assign'), validate({ body: bulkAssignBody }), controller.bulkAssign);
+router.post('/assign', requireLeadAssigner, validate({ body: bulkAssignBody }), controller.bulkAssign);
 // POST /api/v1/leads/bulk: archive, restore, change stage or priority for many leads (permission checked per action)
 router.post('/bulk', requirePermission('lead:view'), validate({ body: bulkBody }), controller.bulkUpdate);
 // GET /api/v1/leads/export: export filtered leads as CSV
@@ -177,7 +178,7 @@ router.get('/:id/consent-history', requirePermission('lead:view'), validate({ pa
 // POST /api/v1/leads/:id/assign: assign this lead to a user
 router.post(
   '/:id/assign',
-  requirePermission('lead:assign'),
+  requireLeadAssigner,
   validate({ params: idParams, body: assignBody }),
   controller.assign,
 );

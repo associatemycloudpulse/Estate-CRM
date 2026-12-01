@@ -1,6 +1,7 @@
 ﻿import { useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
+import { useSearchParams } from 'react-router-dom';
 import { DatePicker } from '@/components/forms/DatePicker';
 import { Button, PageHeader } from '@/components/ui';
 import { InstalmentList } from '@/features/payments/components/InstalmentList';
@@ -20,9 +21,11 @@ const STATUSES = [
 
 /** The full instalment schedule across bookings. Recording payments happens on each booking. */
 export function InstallmentsPage() {
-  const [status, setStatus] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [search] = useSearchParams(); // the Payments cards link here already filtered
+  const asDate = (key) => (/^\d{4}-\d{2}-\d{2}$/.test(search.get(key) ?? '') ? search.get(key) : '');
+  const [status, setStatus] = useState(() => (STATUSES.some(([v]) => v === search.get('status')) ? search.get('status') : ''));
+  const [from, setFrom] = useState(() => asDate('from'));
+  const [to, setTo] = useState(() => asDate('to'));
   const currency = useLookups().data?.data.currency ?? 'INR';
   const invalid = from && to && from > to;
   const totals = usePaymentSummary({ retry: false }).data?.data;

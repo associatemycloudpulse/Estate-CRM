@@ -84,10 +84,6 @@
   color: var(--crm-text-muted);
 }
 
-.crm-fu-status {
-  margin-top: 0.25rem;
-}
-
 .crm-fu-more::after {
   display: none;
 }
@@ -161,7 +157,6 @@
   .crm-fu-table tr:last-child { margin-bottom: 0; border-bottom: 1px solid var(--crm-border); }
   .crm-fu-table td { padding: 0.4rem 0; }
   .crm-fu-table td:first-child { padding-top: 0; padding-bottom: 0.65rem; }
-  .crm-fu-table td:first-child .crm-fu-status { margin-top: 0.5rem; }
   .crm-fu-table td:not(:first-child):not(:last-child) { padding: 0.55rem 0; border-top: 1px solid var(--crm-border); column-gap: 0.75rem; }
   .crm-fu-table td.crm-fu-due { align-items: center; column-gap: 0.6rem; }
   .crm-fu-table td.crm-fu-due .crm-fu-due__flag { margin: 0; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--crm-danger-bg, #fef3f2); }
@@ -172,7 +167,6 @@
   .crm-fu-table tr:last-child { margin-bottom: 0; border-bottom: 1px solid var(--crm-border); }
   .crm-fu-table td { padding: 0.4rem 0; }
   .crm-fu-table td:first-child { padding-top: 0; padding-bottom: 0.65rem; }
-  .crm-fu-table td:first-child .crm-fu-status { margin-top: 0.5rem; }
   .crm-fu-table td:not(:first-child):not(:last-child) { padding: 0.55rem 0; border-top: 1px solid var(--crm-border); column-gap: 0.75rem; }
   .crm-fu-table td.crm-fu-due { align-items: center; column-gap: 0.6rem; }
   .crm-fu-table td.crm-fu-due .crm-fu-due__flag { margin: 0; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--crm-danger-bg, #fef3f2); }
@@ -183,7 +177,6 @@
 .crm-fu-table.crm-fu-table--stacked tr:last-child { margin-bottom: 0; border-bottom: 1px solid var(--crm-border); }
 .crm-fu-table.crm-fu-table--stacked td { padding: 0.4rem 0; }
 .crm-fu-table.crm-fu-table--stacked td:first-child { padding-top: 0; padding-bottom: 0.65rem; }
-.crm-fu-table.crm-fu-table--stacked td:first-child .crm-fu-status { margin-top: 0.5rem; }
 .crm-fu-table.crm-fu-table--stacked td:not(:first-child):not(:last-child) { padding: 0.55rem 0; border-top: 1px solid var(--crm-border); column-gap: 0.75rem; }
 .crm-fu-table.crm-fu-table--stacked td.crm-fu-due { align-items: center; column-gap: 0.6rem; }
 .crm-fu-table.crm-fu-table--stacked td.crm-fu-due .crm-fu-due__flag { margin: 0; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--crm-danger-bg, #fef3f2); }
@@ -216,10 +209,12 @@
 .crm-fu-table.crm-fu-table--stacked td.crm-fu-due .crm-fu-due__time { margin: 0; font-size: 0.8125rem; font-weight: 600; line-height: 1.3; }
 .crm-fu-table.crm-fu-table--stacked td.crm-fu-due .crm-fu-due__flag { margin: 0; padding: 0.15rem 0.55rem; border: 1px solid currentColor; border-radius: 999px; background: color-mix(in srgb, var(--crm-danger-text, #b42318) 12%, transparent); font-size: 0.6875rem; line-height: 1.2; }
 
-/* Stacked card: type on the left, title with its priority badge below it on the right; no hover highlight. */
-.crm-fu-head { display: flex; align-items: flex-start; gap: 0.75rem; min-width: 0; }
-.crm-fu-head__type { line-height: 1.3; }
-.crm-fu-head__main { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; text-align: left; min-width: 0; }
-.crm-fu-head__main .crm-fu-status { margin-top: 0; }
+/* Stacked card: type icon, then the title with its priority badge in the right corner of the same line; the outcome,
+   when there is one, sits above them. No hover highlight. */
+.crm-fu-head { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.crm-fu-head__type { flex-basis: 100%; line-height: 1.3; }
+.crm-fu-head__main { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; text-align: left; min-width: 0; }
+.crm-fu-head__main > a { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.crm-fu-head__main .crm-fu-status { flex: none; margin-left: auto; }
 .crm-fu-table.table-hover > tbody > tr:hover > *,
 .crm-fu-table > tbody > tr:hover > * { --bs-table-hover-bg: transparent; --bs-table-bg-state: transparent; background-color: transparent; box-shadow: none; }

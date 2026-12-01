@@ -38,8 +38,10 @@ export function Sidebar() {
   const permissions = useAuthStore((s) => s.permissions);
   const logo = useCompanyLogo().data; // the company's own logo, when it has uploaded one
   const isSuperAdmin = useAuthStore((s) => s.user?.roleKey) === 'super_admin';
+  const leadsTeam = useAuthStore((s) => s.ledTeams.length > 0);
   const visible = (item) => {
     if (item.superAdminOnly) return isSuperAdmin; // the Super Admin console is for that role alone
+    if (item.leaderOnly) return leadsTeam; // shown to whoever is a team's leader, whatever their role
     return !item.permission || (item.any ? canAny(permissions, item.permission) : can(permissions, item.permission));
   };
 
@@ -48,7 +50,7 @@ export function Sidebar() {
       SIDEBAR_GROUPS.map((group) => ({ ...group, items: group.items.filter(visible) })).filter((group) => group.items.length > 0),
     // permissions identity changes on login/logout; that is the intentional dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- visible closes over permissions
-    [permissions, isSuperAdmin],
+    [permissions, isSuperAdmin, leadsTeam],
   );
 
   const activeGroupId = groups.find((group) => groupHasActiveItem(group, location.pathname))?.id ?? groups[0]?.id;

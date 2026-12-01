@@ -23,14 +23,22 @@ import { useNotice } from '@/hooks/useNotice';
 import { can, canAny } from '@/lib/permissions/can';
 import { formatDate } from '@/lib/utils/format';
 import { useAuthStore } from '@/store/auth.store';
+import { useIsTeamAdmin } from '@/lib/permissions/teams';
 
 const PAGE_SIZE = 10;
 const EMPTY_FILTERS = { search: '', status: '', roleId: '', teamId: '' };
+
+function permissionText(summary) {
+  if (!summary) return '—';
+  return summary.all ? 'All permissions' : `${summary.count} permissions`;
+}
 
 /** Staff accounts. Users are deactivated, never deleted, so their history stays attributable. */
 export function UsersPage() {
   const permissions = useAuthStore((s) => s.permissions);
   const canManage = can(permissions, 'user:manage');
+  const admin = useIsTeamAdmin();
+  const canCreate = admin && canManage; // accounts are created by Admin / Super Admin only
   const [params, setParams] = useState({ page: 1, limit: PAGE_SIZE, sort: 'name', ...EMPTY_FILTERS });
   const [creating, setCreating] = useState(false);
   const { notice, show, clear } = useNotice();
@@ -71,7 +79,7 @@ export function UsersPage() {
         action={
           hasFilters ? (
             <Button onClick={() => setParams((p) => ({ ...p, ...EMPTY_FILTERS, page: 1 }))}>Clear filters</Button>
-          ) : canManage ? (
+          ) : canCreate ? (
             <Button variant="primary" icon={<PlusLg />} onClick={() => setCreating(true)}>
               Add user
             </Button>
@@ -88,9 +96,11 @@ export function UsersPage() {
               <tr>
                 <th scope="col">Name</th>
                 <th scope="col">Role</th>
+                <th scope="col">Permissions</th>
                 <th scope="col">Team</th>
                 <th scope="col">Status</th>
                 <th scope="col">Last login</th>
+                <th scope="col">Created</th>
               </tr>
             </thead>
             <tbody>
@@ -103,11 +113,13 @@ export function UsersPage() {
                     <div className="crm-small crm-muted">{u.email}</div>
                   </td>
                   <td>{u.roleName ?? '—'}</td>
+                  <td>{permissionText(u.permissionSummary)}</td>
                   <td>{u.teamName ?? '—'}</td>
                   <td>
                     <StatusBadge domain="user" value={u.status} size="sm" />
                   </td>
                   <td className="crm-muted">{u.lastLoginAt ? formatDate(u.lastLoginAt) : 'Never'}</td>
+                  <td className="crm-muted">{u.createdAt ? formatDate(u.createdAt) : '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -124,7 +136,7 @@ export function UsersPage() {
         title="Users"
         subtitle="Staff accounts, roles and teams."
         actions={
-          canManage ? (
+          canCreate ? (
             <Button variant="primary" icon={<PlusLg />} onClick={() => setCreating(true)}>
               Add user
             </Button>

@@ -207,18 +207,6 @@
   overflow-wrap: anywhere;
 }
 
-.crm-bell__time {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.crm-bell__time svg {
-  flex: none;
-  width: 0.85rem;
-  height: 0.85rem;
-}
-
 /* ---- Footer: "Mark all read" on the left, a small "View all notifications" button on the right ---- */
 .crm-bell__foot {
   display: flex;

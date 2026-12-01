@@ -7,6 +7,7 @@ import { AutomationNav } from '@/features/automation/components/AutomationNav';
 import { useSaveScoringConfig, useScoringConfig } from '@/features/automation/hooks/useAutomation';
 import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
+import { scrollToTop } from '@/lib/ui/scrollToSection';
 import { useAuthStore } from '@/store/auth.store';
 import './AutomationPages.css';
 import './AutomationScoringPage.css';
@@ -55,6 +56,7 @@ function ScoringForm({ data }) {
         highMin: Number(form.highMin),
       });
       show('Lead scoring settings saved. Scores are recalculated as leads are opened.');
+      scrollToTop(); // Save is at the bottom; the summary of what was saved is at the top
     } catch (err) {
       setError(err.details?.[0]?.message ?? err.message);
     }

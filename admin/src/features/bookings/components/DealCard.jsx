@@ -1,5 +1,5 @@
 import Card from 'react-bootstrap/Card';
-import { Building, CalendarCheck, CalendarEvent, FileEarmarkCheck, Flag, Person, PersonBadge, PersonLinesFill } from 'react-bootstrap-icons';
+import { Building, Person, PersonBadge, PersonLinesFill } from 'react-bootstrap-icons';
 import { Link } from 'react-router-dom';
 import { StackedWhen, StatusBadge } from '@/components/ui';
 import { leadDetailPath, propertyDetailPath } from '@/constants/routePaths';
@@ -20,9 +20,11 @@ function Price({ label, minor, currency, main = false }) {
 function Fact({ icon: Icon, label, children }) {
   return (
     <div className="crm-deal__fact">
-      <span className="crm-deal__icon">
-        <Icon aria-hidden />
-      </span>
+      {Icon ? (
+        <span className="crm-deal__icon">
+          <Icon aria-hidden />
+        </span>
+      ) : null}
       <div className="crm-deal__text">
         <dt>{label}</dt>
         <dd>{children || '—'}</dd>
@@ -60,16 +62,16 @@ export function DealCard({ booking: b, currency, canViewProperty }) {
         </Fact>
       </dl>
       <dl className="crm-deal__facts crm-deal__facts--dates">
-        <Fact icon={CalendarEvent} label="Booked on">
+        <Fact label="Booked on">
           <StackedWhen value={b.bookingDate} />
         </Fact>
-        <Fact icon={CalendarCheck} label="Confirmed on">
+        <Fact label="Confirmed on">
           {b.confirmedAt ? <StackedWhen value={b.confirmedAt} /> : null}
         </Fact>
-        <Fact icon={FileEarmarkCheck} label="Agreement">
+        <Fact label="Agreement">
           {agreement}
         </Fact>
-        <Fact icon={Flag} label="Closure date">
+        <Fact label="Closure date">
           {b.dealClosedAt ? <StackedWhen value={b.dealClosedAt} /> : null}
         </Fact>
       </dl>

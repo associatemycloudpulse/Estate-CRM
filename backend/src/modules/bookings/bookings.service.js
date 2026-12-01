@@ -17,6 +17,7 @@ import { Project } from '../projects/project.model.js';
 import { Property } from '../properties/property.model.js';
 import { getSettingsDocument } from '../settings/company-settings.service.js';
 import { User } from '../users/user.model.js';
+import { assertMayGiveWork } from '../teams/team-access.js';
 import { AuditLog } from '../audit-logs/audit-log.model.js';
 import { Booking, DEAL_STAGES } from './booking.model.js';
 import { recordStatusEvent } from '../properties/property-history.service.js';
@@ -252,6 +253,7 @@ export async function updateBooking({ req, id, body }) {
     }
     agent = await User.findOne({ _id: body.agentId, companyId: req.companyId, status: 'active' });
     if (!agent) throw invalid('agentId', 'Choose an active user from your company');
+    assertMayGiveWork(req, agent);
     b.agentId = agent._id;
     b.teamId = agent.teamId ?? undefined;
   }
@@ -309,6 +311,7 @@ export async function createBooking({ req, body }) {
   const agentId = body.agentId ?? lead.ownerId?.toString() ?? req.user._id.toString();
   const agent = agentId === req.user._id.toString() ? req.user : await User.findOne({ _id: agentId, companyId: req.companyId, status: 'active' });
   if (!agent) throw invalid('agentId', 'Choose an active user from your company');
+  if (body.agentId) assertMayGiveWork(req, agent, lead);
 
   const project = property.projectId ? await Project.findById(property.projectId).select('name') : null;
   const profile = await findOrCreateProfile(req, lead, agent._id);

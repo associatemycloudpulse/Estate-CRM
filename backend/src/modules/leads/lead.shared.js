@@ -22,21 +22,23 @@ export const invalid = (path, message) =>
 /* ------------------------------------------------------------------ scope */
 
 /**
- * Mongo filter limiting leads to what the caller may see: company, not merged, role data scope,
- * and unassigned leads only for roles that can assign.
+ * Mongo filter limiting leads to what the caller may see: company, not merged, role data scope plus the teams they
+ * lead, and unassigned leads only for roles that can assign (a leader sees their own team's queue).
  */
 export function leadScopeFilter(req) {
   const userId = req.user._id;
   const and = [{ companyId: req.companyId, mergedAt: null }];
 
   const ownOrShared = [{ ownerId: userId }, { sharedWith: userId }];
+  const led = req.ledTeamIds ?? []; // ObjectIds, so the filter also works inside aggregations
+  const ledQueue = led.length ? [{ teamId: { $in: led } }] : [];
   if (req.dataScope === 'own') {
-    and.push({ $or: ownOrShared });
+    and.push({ $or: [...ownOrShared, ...ledQueue] });
   } else if (req.dataScope === 'team' || req.dataScope === 'branch') {
-    and.push({ $or: req.user.teamId ? [...ownOrShared, { teamId: req.user.teamId }] : ownOrShared });
+    and.push({ $or: [...ownOrShared, ...(req.user.teamId ? [{ teamId: req.user.teamId }] : []), ...ledQueue] });
   }
   if (!hasPermission(req.permissions, 'lead:assign')) {
-    and.push({ $or: [{ ownerId: { $ne: null } }, { sharedWith: userId }] });
+    and.push({ $or: [{ ownerId: { $ne: null } }, { sharedWith: userId }, ...ledQueue] });
   }
   return { $and: and };
 }

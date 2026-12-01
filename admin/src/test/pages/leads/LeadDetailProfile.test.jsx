@@ -198,7 +198,12 @@ describe('LeadDetailPage profile (Part 4)', () => {
     leadsApi.get.mockResolvedValue({ data: full({ phone: '+91XXXXXX0001', email: 'a***@test.local', contactMasked: true }) });
     leadsApi.update.mockResolvedValue({ data: full(), warnings: [] });
     renderPage({ route: '/leads/l1?edit=1' });
-    await userEvent.click(await screen.findByRole('button', { name: /save changes/i }));
+    const save = await screen.findByRole('button', { name: /save changes/i });
+    expect(save).toBeDisabled(); // nothing changed yet, only Cancel works
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+    await userEvent.type(screen.getByLabelText(/^city/i), 'x');
+    expect(save).toBeEnabled();
+    await userEvent.click(save);
     await waitFor(() => expect(leadsApi.update).toHaveBeenCalledTimes(1));
     const body = leadsApi.update.mock.calls[0][1];
     expect(body).not.toHaveProperty('phone');

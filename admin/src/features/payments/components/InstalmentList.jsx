@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { CashCoin } from 'react-bootstrap-icons';
 import { Link } from 'react-router-dom';
 import { EmptyState, ErrorState, LoadingSkeleton, Pagination, StatusBadge } from '@/components/ui';
 import { bookingDetailPath } from '@/constants/routePaths';
@@ -28,14 +27,13 @@ export function InstalmentList({ status, from, to, limit = 10, currency = 'INR',
       <ol className="crm-due-list" aria-label="Instalments">
         {list.data.data.map((p) => (
           <li key={p.id} className="crm-due" data-status={p.status}>
-            <span className="crm-due__icon" aria-hidden="true">
-              <CashCoin />
-            </span>
             <div className="crm-due__booking">
+              <span className="crm-due__label">Booking ID</span>
               <Link to={bookingDetailPath(p.bookingId)} className="crm-strong crm-link">
                 {p.bookingCode}
               </Link>
-              <span className="crm-small crm-muted">{p.propertyTitle}</span>
+              <span className="crm-due__label">Address</span>
+              <span className="crm-due__property crm-small crm-muted">{p.propertyTitle}</span>
             </div>
             <dl className="crm-due__facts">
               <div>
@@ -52,6 +50,7 @@ export function InstalmentList({ status, from, to, limit = 10, currency = 'INR',
               </div>
             </dl>
             <span className="crm-due__status">
+              <span className="crm-due__label">Status</span>
               <StatusBadge domain="payment" value={p.status} size="sm" />
             </span>
           </li>

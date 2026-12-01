@@ -4,11 +4,12 @@ import { useLeadStageHistory } from '@/features/leads/hooks/useLeads';
 import { useLookups } from '@/features/settings/hooks/useSettings';
 import './StageHistory.css';
 
-function Fact({ label, children }) {
+function Fact({ label, children, below }) {
   return (
     <div className="crm-stage-hist__fact">
       <dt className="crm-small crm-muted crm-normal">{label}</dt>
       <dd>{children || '—'}</dd>
+      {below ? <dd className="crm-stage-hist__below">{below}</dd> : null}
     </div>
   );
 }
@@ -33,11 +34,7 @@ export function StageHistory({ leadId }) {
   return (
     <div className="crm-stack">
       <p className="crm-small crm-muted crm-flush crm-stage-hist__now">
-        <span>
-          Now in <strong>{current.stageName}</strong>
-          {current.enteredAt ? ' since' : null}
-        </span>
-        {current.enteredAt ? <StackedWhen value={current.enteredAt} /> : <span>.</span>}
+        <span>Now in</span> <strong>{current.stageName}</strong>
       </p>
       <ul className="crm-stage-hist" aria-label="Stage history">
         {rows.map((row) => {
@@ -48,21 +45,24 @@ export function StageHistory({ leadId }) {
           return (
             <li key={row.id} className="crm-stage-hist__entry">
               <dl className="crm-stage-hist__facts">
-                <Fact label="Movement">
-                  <span className="crm-cluster crm-stage-hist__movement">
-                    {row.fromStageName ? (
-                      <>
-                        <span>{row.fromStageName}</span>
-                        <span aria-hidden="true">→</span>
-                        <span className="visually-hidden">to</span>
-                      </>
-                    ) : (
-                      <span className="crm-muted">Entered the pipeline in</span>
-                    )}
-                    <StatusBadge tone={toneForCategory(row.toCategory)} size="sm" dot={false}>
-                      {row.toStageName}
-                    </StatusBadge>
-                  </span>
+                {/* Second line of the movement: the arrow on the card's left edge, the new stage on the right. */}
+                <Fact
+                  label="Movement"
+                  below={
+                    <>
+                      {row.fromStageName ? (
+                        <>
+                          <span className="crm-stage-hist__arrow" aria-hidden="true">→</span>
+                          <span className="visually-hidden">to</span>
+                        </>
+                      ) : null}
+                      <StatusBadge tone={toneForCategory(row.toCategory)} size="sm" dot={false}>
+                        {row.toStageName}
+                      </StatusBadge>
+                    </>
+                  }
+                >
+                  {row.fromStageName ? <span>{row.fromStageName}</span> : <span className="crm-muted">Entered the pipeline in</span>}
                 </Fact>
                 <Fact label="Changed by">{row.actorName ?? 'System'}</Fact>
                 <Fact label="Date">

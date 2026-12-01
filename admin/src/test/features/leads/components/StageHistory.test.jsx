@@ -44,7 +44,7 @@ describe('StageHistory', () => {
     expect(items[1]).toHaveTextContent('After 2m in New');
     expect(items[2]).toHaveTextContent('Entered the pipeline in');
     expect(items[2]).toHaveTextContent('Lead created');
-    expect(screen.getByText(/now in/i)).toHaveTextContent('Now in Lost since');
+    expect(screen.getByText(/now in/i).parentElement).toHaveTextContent('Now in Lost');
     expect(leadsApi.stageHistory).toHaveBeenCalledWith('l1');
   });
 

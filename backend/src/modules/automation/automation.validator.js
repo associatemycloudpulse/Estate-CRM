@@ -57,4 +57,5 @@ export const listExecutionsQuery = paginationQuerySchema.extend({
   status: z.enum(EXECUTION_STATUSES).optional(),
   mode: z.enum(EXECUTION_MODES).optional(),
   failures: z.enum(['true', 'false']).optional(),
+  days: z.coerce.number().int().min(1).max(90).optional(), // only runs from the last N days
 });

@@ -90,3 +90,24 @@
     transform: none;
   }
 }
+
+/* A clickable tile: the button covers the whole tile. */
+.crm-tiles__tile--link.is-active {
+  border-color: var(--tile-color);
+  box-shadow: 0 0 0 1px var(--tile-color);
+}
+
+.crm-tiles__open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.crm-tiles__open:focus-visible {
+  outline: 2px solid var(--tile-color);
+  outline-offset: 2px;
+}

@@ -38,7 +38,7 @@ beforeEach(() => {
 
 describe('automation rules page', () => {
   it('lists rules with status and last-week numbers, and switches one on', async () => {
-    automationApi.rules.mockResolvedValue({ data: [rule(), rule({ id: 'r2', name: 'Escalate', enabled: true, testedCurrentVersion: true })] });
+    automationApi.rules.mockResolvedValue({ data: [rule({ testedCurrentVersion: true }), rule({ id: 'r2', name: 'Escalate' })] });
     automationApi.setEnabled.mockResolvedValue({ data: rule({ enabled: true }) });
     renderWithProviders(<AutomationRulesPage />);
     expect(await screen.findByText('Call new leads')).toBeInTheDocument();
@@ -48,8 +48,16 @@ describe('automation rules page', () => {
     await waitFor(() => expect(automationApi.setEnabled).toHaveBeenCalledWith('r1', true));
   });
 
-  it('shows the reason when a rule cannot be switched on before it is tested', async () => {
-    automationApi.rules.mockResolvedValue({ data: [rule()] });
+  it('does not offer to switch on a rule before it is tested, but can still switch one off', async () => {
+    automationApi.rules.mockResolvedValue({ data: [rule(), rule({ id: 'r2', name: 'Escalate', enabled: true })] });
+    renderWithProviders(<AutomationRulesPage />);
+    expect(await screen.findByRole('button', { name: 'Switch on Call new leads' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Switch off Escalate' })).toBeEnabled();
+    expect(automationApi.setEnabled).not.toHaveBeenCalled();
+  });
+
+  it('shows the reason when the server refuses to switch a rule on', async () => {
+    automationApi.rules.mockResolvedValue({ data: [rule({ testedCurrentVersion: true })] });
     automationApi.setEnabled.mockRejectedValue(new Error('Run a test for this version of the rule before switching it on'));
     renderWithProviders(<AutomationRulesPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'Switch on Call new leads' }));

@@ -79,6 +79,15 @@ describe('BookingsPage (Part 12)', () => {
     await waitFor(() =>
       expect(bookingsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ pendingApproval: 'cancellation', page: 1 })),
     );
+
+    // Pressing the same card again keeps its list and asks the server for nothing.
+    const calls = bookingsApi.list.mock.calls.length;
+    const card = screen.getByRole('button', { name: /^Cancellations to approve/ });
+    await userEvent.click(card);
+    await userEvent.click(card);
+    await userEvent.click(card);
+    expect(card).toHaveAttribute('aria-pressed', 'true');
+    expect(bookingsApi.list).toHaveBeenCalledTimes(calls);
   });
 
   it('shows empty, forbidden and error states', async () => {

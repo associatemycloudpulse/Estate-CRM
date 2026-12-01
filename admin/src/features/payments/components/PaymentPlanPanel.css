@@ -166,3 +166,91 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Narrow card (phones): the status sits in the top right corner, and Amount and Paid each take a line of their own,
+   name on the left and value on the right. */
+@container (max-width: 32rem) {
+  .crm-plan-item__what {
+    flex-basis: 0;
+  }
+
+  .crm-plan-item__top > .crm-badge {
+    flex: none;
+    align-self: flex-start;
+  }
+
+  .crm-plan-item__money {
+    flex-direction: column;
+    flex-basis: 100%;
+    gap: 0;
+  }
+
+  .crm-plan-item__money > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--crm-space-3);
+    padding: 0.4rem 0;
+    border-top: 1px dashed var(--crm-border);
+  }
+
+  .crm-plan-item__money dd {
+    text-align: right;
+  }
+}
+
+/* Receipts of one instalment: number, then its facts as name / value lines, then its buttons at the right. */
+.crm-plan-receipts {
+  display: grid;
+  gap: var(--crm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-plan-receipt {
+  display: grid;
+  gap: var(--crm-space-2);
+}
+
+.crm-plan-receipt + .crm-plan-receipt {
+  padding-top: var(--crm-space-3);
+  border-top: 1px solid var(--crm-border);
+}
+
+.crm-plan-receipt dl {
+  margin: 0;
+}
+
+.crm-plan-receipt dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+  padding: 0.3rem 0;
+  border-top: 1px dashed var(--crm-border);
+}
+
+.crm-plan-receipt dt {
+  flex: none;
+  font-weight: 600;
+  color: var(--crm-text-muted);
+}
+
+.crm-plan-receipt dd {
+  min-width: 0;
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.crm-plan-receipt__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--crm-space-2);
+}
+
+.crm-plan-receipt__actions:empty {
+  display: none;
+}

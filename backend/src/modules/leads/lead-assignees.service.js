@@ -28,11 +28,16 @@ async function disabledModulesOf(companyId) {
 const loadActiveUsers = (companyId, filter = {}) =>
   User.find({ companyId, status: 'active', ...filter }).populate({ path: 'roleId', select: 'name key permissions' });
 
-/** Active teams, and the active people who can handle leads (offline or unavailable people are shown, flagged). */
-export async function assignmentOptions({ companyId }) {
+/**
+ * Active teams, and the active people who can handle leads (offline or unavailable people are shown, flagged). With a
+ * `limit` (see assignmentLimit) only the caller's teams and the people in them, plus `selfId` when they lead none.
+ */
+export async function assignmentOptions({ companyId, limit = null, selfId = null }) {
+  const teamIds = limit ? [...limit.teams] : null;
+  const people = limit ? { $or: [{ teamId: { $in: teamIds } }, ...(limit.leader ? [] : [{ _id: selfId }])] } : {};
   const [teams, users, disabledModules] = await Promise.all([
-    Team.find({ companyId, status: 'active' }).sort({ name: 1 }).select('name').lean(),
-    loadActiveUsers(companyId).sort({ name: 1 }).limit(500),
+    Team.find({ companyId, status: 'active', ...(limit ? { _id: { $in: teamIds } } : {}) }).sort({ name: 1 }).select('name').lean(),
+    loadActiveUsers(companyId, people).sort({ name: 1 }).limit(500),
     disabledModulesOf(companyId),
   ]);
   const teamName = new Map(teams.map((t) => [String(t._id), t.name]));

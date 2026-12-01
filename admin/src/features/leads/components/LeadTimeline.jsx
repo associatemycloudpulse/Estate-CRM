@@ -86,9 +86,46 @@ const asIso = (raw) => {
 };
 
 /**
- * The Details column as labelled rows (With / Outcome / Due / To / Source), so each fact has a name and the activity and
- * icon are never repeated. Every row is { label, value } or { text } (free text that spans the whole cell).
+ * The Details column as labelled rows (With / Outcome / Due / From / To / Source ...), so every fact reads label on the
+ * left and value on the right, and the activity and icon are never repeated. Every row is { label, value } or
+ * { label, when }.
  */
+/** "high" reads as "High", "not_assessed" as "Not assessed". */
+const capital = (word) => String(word).replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+
+/** Sentences the API writes, split into their facts. The first pattern that matches wins; groups follow the labels. */
+const PATTERNS = {
+  stage_changed: [
+    [/^Stage changed from (.+?) to (.+)$/i, ['From', 'To']],
+    [/^Booking (\S+) (confirmed|cancelled) — lead is now (.+)$/i, ['Booking', 'Status', 'Lead stage'], capital],
+  ],
+  booking: [
+    [/^Booking (\S+) (confirmed|cancelled)$/i, ['Booking', 'Status'], capital],
+    [/^Booking (\S+) cancelled: (.+)$/i, ['Booking', 'Reason']],
+    [/^Booking (\S+): deal stage (.+)$/i, ['Booking', 'Deal stage'], capital],
+  ],
+  priority_changed: [[/^Priority changed from (\S+) to (\S+)$/i, ['From', 'To'], capital]],
+  site_visit: [
+    [/^Site visit (\S+) completed — interest: (.+?)\. Next: (.+)$/i, ['Visit', 'Interest', 'Next step'], capital],
+    [/^Site visit (\S+) cancelled: (.+)$/i, ['Visit', 'Reason']],
+    [/^Site visit (\S+) updated: (.+)$/i, ['Visit', 'Changed']],
+    [/^Feedback for (\S+) updated — interest: (.+)$/i, ['Visit', 'Interest'], capital],
+    [/^Site visit (\S+) (confirmed|marked no-show)$/i, ['Visit', 'Status'], capital],
+  ],
+  updated: [[/^Updated (.+)$/i, ['Changed']]],
+  attachment: [[/^File added: (.+)$/i, ['File']]],
+  merged: [[/^Merged (.+?) into this lead$/i, ['Merged']]],
+};
+
+function patternRows(type, summary) {
+  for (const [pattern, labels, format] of PATTERNS[type] ?? []) {
+    const m = pattern.exec(summary);
+    // `format` tidies the words that come from stored keys; the first value of a visit is its code and stays as it is.
+    if (m) return labels.map((label, i) => ({ label, value: format && !['Visit', 'Next step'].includes(label) ? format(m[i + 1]) : m[i + 1] }));
+  }
+  return null;
+}
+
 function detailRows(activity) {
   const summary = activity.summary ?? '';
   const dataWhen = activity.data?.to ?? activity.data?.dueAt ?? null;
@@ -141,9 +178,12 @@ function detailRows(activity) {
   }
   if (activity.type === 'created' && (m = /^Lead created from\s+(.+)$/i.exec(summary))) return [{ label: 'Source', value: m[1] }];
 
+  const split = activity.type === 'note' ? null : patternRows(activity.type, summary);
+  if (split) return split;
+
   // Anything else is shown as written, with raw timestamps turned into readable dates.
   const text = summary.replace(new RegExp(RAW_TS.source, 'g'), (raw) => formatDate(parseRawTimestamp(raw)) || raw);
-  rows.push({ text });
+  rows.push({ label: activity.type === 'note' ? 'Note' : 'Details', value: text });
   due(dataWhen && activity.type !== 'assigned' && activity.type !== 'stage_changed' ? dataWhen : null);
   return rows;
 }
@@ -152,18 +192,12 @@ function ActivityDetails({ activity }) {
   const rows = detailRows(activity);
   return (
     <dl className={`crm-timeline-table__details${activity.type === 'note' ? ' crm-prewrap' : ''}`}>
-      {rows.map((r, i) =>
-        r.text != null ? (
-          <div key={i} className="crm-timeline-table__details-text">
-            {r.text}
-          </div>
-        ) : (
-          <div key={i} className="crm-timeline-table__details-row">
-            <dt className="crm-small crm-muted crm-normal">{r.label}</dt>
-            <dd>{r.when ? <StackedWhen value={r.when} /> : r.value}</dd>
-          </div>
-        ),
-      )}
+      {rows.map((r, i) => (
+        <div key={i} className="crm-timeline-table__details-row">
+          <dt className="crm-small crm-muted crm-normal">{r.label}</dt>
+          <dd>{r.when ? <StackedWhen value={r.when} /> : r.value}</dd>
+        </div>
+      ))}
     </dl>
   );
 }
@@ -258,11 +292,11 @@ function NoteList({ items, canAddNotes, canDeleteNotes, readOnly, onEdit, onDele
                   <ActivityDetails activity={a} />
                   {canEdit ? (
                     <div className="crm-timeline__note-actions">
-                      <Button size="sm" variant="link" onClick={() => setEditing(a)}>
+                      <Button size="sm" onClick={() => setEditing(a)}>
                         Edit
                       </Button>
                       {canDelete ? (
-                        <Button size="sm" variant="link" onClick={() => onDelete(a.id)}>
+                        <Button size="sm" variant="danger-outline" onClick={() => onDelete(a.id)}>
                           Delete
                         </Button>
                       ) : null}

@@ -8,7 +8,7 @@ import { useUsers } from '@/features/users/hooks/useUsers';
 /** Lists a team's members and lets a manager add (from the company's users) or remove them. */
 export function TeamMembersDrawer({ teamId, canManage, onClose }) {
   const team = useTeam(teamId);
-  const candidates = useUsers({ limit: 100, status: 'active', sort: 'name' });
+  const candidates = useUsers({ limit: 100, status: 'active', sort: 'name' }, { enabled: canManage });
   const add = useAddTeamMembers();
   const remove = useRemoveTeamMember();
   const [selected, setSelected] = useState('');

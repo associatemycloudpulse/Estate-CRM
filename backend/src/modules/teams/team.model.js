@@ -18,5 +18,6 @@ const teamSchema = new mongoose.Schema(
 
 teamSchema.index({ companyId: 1, name: 1 }, { unique: true });
 teamSchema.index({ companyId: 1, status: 1 });
+teamSchema.index({ companyId: 1, managerId: 1, status: 1 }); // "which teams do I lead?", asked at sign-in and on team requests
 
 export const Team = mongoose.model('Team', teamSchema);

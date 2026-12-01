@@ -1,6 +1,7 @@
 ﻿import { useCallback, useRef, useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
+import { ArrowLeftRight } from 'react-bootstrap-icons';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { Button, ErrorState, FormField, LoadingSkeleton, Modal, NoticeBanner, PageHeader, StackedWhen, StatusBadge } from '@/components/ui';
 import { LazyMount } from '@/components/ui/LazyMount';
@@ -34,13 +35,13 @@ import {
   useTagSuggestions,
   useUpdateLead,
   useUpdateLeadConsent,
-  useUserOptions,
 } from '@/features/leads/hooks/useLeads';
 import { useLookups } from '@/features/settings/hooks/useSettings';
 import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
 import { formatDate, splitDateTime } from '@/lib/utils/format';
 import { useAuthStore } from '@/store/auth.store';
+import { useLeadAssigner } from '@/lib/permissions/teams';
 import './LeadDetailPage.css';
 
 const CONSENT_LABEL = { whatsapp: 'WhatsApp', email: 'Email' };
@@ -201,7 +202,7 @@ export function LeadDetailPage() {
 
   const lead = useLead(leadId);
   const lookups = useLookups();
-  const owners = useUserOptions(canAssign);
+  const { owners, mayAssign } = useLeadAssigner();
   const tagSuggestions = useTagSuggestions(canUpdate);
   const updateLead = useUpdateLead();
   const changePriority = useChangeLeadPriority();
@@ -396,7 +397,7 @@ export function LeadDetailPage() {
                   <LeadSiteVisits
                     lead={l}
                     canManage={can(permissions, 'sitevisit:manage')}
-                    owners={canAssign ? (owners.data?.data ?? []) : undefined}
+                    owners={canAssign ? owners : undefined}
                     onMessage={show}
                   />
                 </Card>
@@ -514,18 +515,16 @@ export function LeadDetailPage() {
             <MergeHistoryCard leadId={l.id} />
             </LazyMount>
             <Card body>
-              <h2 className="crm-card-title crm-card-title--spaced">Ownership</h2>
+              <div className="crm-lead-owner__head">
+                <h2 className="crm-card-title">Ownership</h2>
+                {!archived && mayAssign(l) ? (
+                  <Button size="sm" variant="primary" icon={<ArrowLeftRight aria-hidden />} onClick={() => setDialog('assign')}>
+                    {l.ownerId ? 'Reassign' : 'Assign'}
+                  </Button>
+                ) : null}
+              </div>
               <dl className="crm-lead-meta">
-                <MetaRow
-                  label="Assigned agent"
-                  actions={
-                    canAssign && !archived && (!l.ownerId || can(permissions, 'lead:reassign')) ? (
-                      <Button size="sm" onClick={() => setDialog('assign')}>
-                        {l.ownerId ? 'Reassign' : 'Assign'}
-                      </Button>
-                    ) : null
-                  }
-                >
+                <MetaRow label="Assigned agent">
                   {l.ownerName ?? 'Unassigned'}
                 </MetaRow>
                 <MetaRow label="Team">
@@ -596,7 +595,7 @@ export function LeadDetailPage() {
       {dialog === 'assign' ? (
         <AssignModal
           title={l.ownerId ? `Reassign ${l.name}` : `Assign ${l.name}`}
-          owners={owners.data?.data ?? []}
+          owners={owners}
           currentOwnerId={l.ownerId}
           onClose={() => setDialog(null)}
           onSubmit={handleAssign}

@@ -2,8 +2,9 @@
 // deactivation all use these rules, so what the browser offers is exactly what the API accepts.
 //
 // A person can receive a task when they are active, in the same company, not the Super Admin, and may both see and work
-// follow-ups (after any Super Admin restrictions). Whom the caller may choose depends on their role's data scope:
-// Admin, Super Admin and company-wide roles anyone; team and branch roles their own team; everyone else only themselves.
+// follow-ups (after any Super Admin restrictions). Whom the caller may choose follows assignmentLimit (team-access.js):
+// Admins and company-wide roles anyone; a team leader the teams they lead; other team and branch roles their own team;
+// everyone else only themselves.
 import { SYSTEM_ROLES } from '../../constants/roles.js';
 import { hasPermission } from '../../helpers/permissions.helper.js';
 import { AppError } from '../../utils/AppError.js';
@@ -11,6 +12,7 @@ import { Company } from '../companies/company.model.js';
 import { effectivePermissions } from '../super-admin/effective-access.js';
 import { User } from '../users/user.model.js';
 import { invalid } from '../leads/lead.shared.js';
+import { assignmentLimit, canReceive } from '../teams/team-access.js';
 import { notify } from '../notifications/notifications.service.js';
 import { FollowUpEvent } from './follow-up-event.model.js';
 import { FollowUp } from './follow-up.model.js';
@@ -39,14 +41,9 @@ export function receiveProblem(user, disabledModules) {
   return allowed ? null : 'does not have permission to work on follow-ups';
 }
 
-/** True when the caller's role reaches this person. Choosing anyone else also needs `lead:assign` (checked separately). */
+/** True when the caller may give this person a task. Choosing anyone else also needs `lead:assign` (checked separately). */
 export function inAssignScope(req, user) {
-  if (idOf(user) === idOf(req.user)) return true;
-  if (req.roleKey === SYSTEM_ROLES.SUPER_ADMIN || req.roleKey === SYSTEM_ROLES.COMPANY_ADMIN || req.dataScope === 'company') return true;
-  if (req.dataScope === 'team' || req.dataScope === 'branch') {
-    return Boolean(req.user.teamId) && idOf(user.teamId) === idOf(req.user.teamId);
-  }
-  return false;
+  return idOf(user) === idOf(req.user) || canReceive(req, assignmentLimit(req), user);
 }
 
 /**

@@ -33,3 +33,15 @@ export const updateTeamBody = z
 export const membersBody = z.object({ userIds: z.array(objectId).min(1).max(200) });
 
 export const memberParams = z.object({ id: objectId, userId: objectId });
+
+/* New-team requests. Only these fields are read: who asks and the status are set by the server. */
+export const listTeamRequestsQuery = paginationQuerySchema.extend({
+  status: z.enum(['pending', 'approved', 'rejected']).optional(),
+});
+
+export const teamRequestBody = z.object({
+  name: z.string().trim().min(2).max(80),
+  description: blankToUndefined(z.string().trim().max(300).optional()),
+});
+
+export const teamDecisionBody = z.object({ note: blankToUndefined(z.string().trim().max(300).optional()) });

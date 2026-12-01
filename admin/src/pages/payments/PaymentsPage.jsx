@@ -1,8 +1,8 @@
-﻿import { useState } from 'react';
+﻿import { useRef, useState } from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import Table from 'react-bootstrap/Table';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button, EmptyState, ErrorState, LoadingSkeleton, PageHeader, Pagination, StatCard, StatusBadge } from '@/components/ui';
 import { ROUTES, bookingDetailPath } from '@/constants/routePaths';
 import { InstalmentList } from '@/features/payments/components/InstalmentList';
@@ -10,7 +10,8 @@ import { modeLabel } from '@/features/payments/components/TransactionModal';
 import { usePaymentSummary, useTransactions } from '@/features/payments/hooks/usePayments';
 import { useLookups } from '@/features/settings/hooks/useSettings';
 import { downloadFile } from '@/lib/api/download';
-import { formatDate } from '@/lib/utils/format';
+import { scrollToSection } from '@/lib/ui/scrollToSection';
+import { formatDate, toIsoDate } from '@/lib/utils/format';
 import { formatMoney } from '@/lib/utils/money';
 
 const KINDS = [
@@ -62,27 +63,32 @@ function PaymentHistory({ currency }) {
                     <Link to={bookingDetailPath(t.bookingId)} className="crm-strong crm-link">
                       {t.bookingCode}
                     </Link>
-                    <div className="crm-small crm-muted">{t.instalmentTitle}</div>
                   </td>
                   <td>{t.customerName ?? '—'}</td>
                   <td>
                     {modeLabel(t.mode)}
                     {t.referenceNo ? <div className="crm-small crm-muted">{t.referenceNo}</div> : null}
                   </td>
-                  <td className="crm-end">
+                  <td className="crm-end crm-card-stack">
                     {t.kind === 'refund' ? '−' : ''}
                     {formatMoney(t.amountMinor, currency)}
-                    <div>
-                      <StatusBadge tone={t.voided ? 'neutral' : t.kind === 'refund' ? 'warning' : 'success'} size="sm" dot={false}>
-                        {t.voided ? 'Voided' : t.kind === 'refund' ? 'Refund' : 'Paid'}
-                      </StatusBadge>
-                    </div>
+                    {/* An ordinary payment needs no badge in a payment history; only the exceptions are marked. */}
+                    {t.voided || t.kind === 'refund' ? (
+                      <div>
+                        <StatusBadge tone={t.voided ? 'neutral' : 'warning'} size="sm" dot={false}>
+                          {t.voided ? 'Voided' : 'Refund'}
+                        </StatusBadge>
+                      </div>
+                    ) : null}
                   </td>
                   <td>
                     {t.receiptNo ? (
-                      <Button size="sm" variant="link" className="crm-btn-bare" aria-label={`Download receipt ${t.receiptNo}`} onClick={() => receipt(t)}>
-                        {t.receiptNo}
-                      </Button>
+                      // Wrapped, so a card keeps the "Receipt" name beside the number (a lone button counts as an action).
+                      <span>
+                        <Button size="sm" variant="link" className="crm-btn-bare" aria-label={`Download receipt ${t.receiptNo}`} onClick={() => receipt(t)}>
+                          {t.receiptNo}
+                        </Button>
+                      </span>
                     ) : (
                       '—'
                     )}
@@ -133,6 +139,14 @@ export function PaymentsPage() {
   const lookups = useLookups();
   const currency = lookups.data?.data.currency ?? 'INR';
   const s = summary.data?.data;
+  const navigate = useNavigate();
+  const historyRef = useRef(null);
+
+  function showDueSoon() {
+    const today = new Date();
+    const until = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30);
+    navigate(`${ROUTES.installments}?from=${toIsoDate(today)}&to=${toIsoDate(until)}`);
+  }
 
   if (summary.isError) {
     return (
@@ -160,6 +174,7 @@ export function PaymentsPage() {
           value={s ? formatMoney(s.overdue.amountMinor, currency) : '—'}
           tone="danger"
           loading={summary.isLoading}
+          onClick={() => navigate(`${ROUTES.installments}?status=overdue`)}
           hint={s ? `${s.overdue.count} instalment(s) past due` : 'Past due instalments'}
         />
         <StatCard
@@ -167,6 +182,7 @@ export function PaymentsPage() {
           value={s ? formatMoney(s.dueNext30Days.amountMinor, currency) : '—'}
           tone="warning"
           loading={summary.isLoading}
+          onClick={showDueSoon}
           hint={s ? `${s.dueNext30Days.count} instalment(s)` : 'Coming due soon'}
         />
         <StatCard
@@ -175,6 +191,7 @@ export function PaymentsPage() {
           tone="success"
           loading={summary.isLoading}
           hint="After refunds"
+          onClick={() => scrollToSection(historyRef)}
         />
       </div>
       <Card body className="crm-stack">
@@ -185,7 +202,9 @@ export function PaymentsPage() {
         <h2 className="crm-card-title">Pending instalments</h2>
         <InstalmentList status="pending" limit={8} paginated={false} currency={currency} emptyTitle="Nothing pending" emptyText="No instalment is waiting for its first payment." />
       </Card>
-      <PaymentHistory currency={currency} />
+      <div ref={historyRef}>
+        <PaymentHistory currency={currency} />
+      </div>
     </div>
   );
 }

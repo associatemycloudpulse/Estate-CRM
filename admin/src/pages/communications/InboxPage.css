@@ -670,7 +670,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.15rem 0.75rem;
+  gap: 0.4rem 0.75rem;
   padding-left: 1.5rem;
   font-size: 0.875rem;
 }
@@ -693,19 +693,27 @@
 }
 
 .crm-lead-timeline__text {
-  flex: 1 1 10rem;
+  flex: 1 1 100%;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
+/* The date and time sit on one line under what happened, starting at the same left edge as the text. */
 .crm-lead-timeline__when {
   color: var(--bs-secondary-color);
   font-size: 0.8125rem;
-  text-align: right;
 }
 
 .crm-lead-timeline__when .crm-stage-when {
-  text-align: right;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--crm-space-1) var(--crm-space-4);
+  min-width: 0;
+}
+
+.crm-lead-timeline__when .crm-stage-when__time {
+  margin-top: 0;
 }
 
 /* ===== Conversation rows: three tidy lines, each truncating inside its own space ===== */

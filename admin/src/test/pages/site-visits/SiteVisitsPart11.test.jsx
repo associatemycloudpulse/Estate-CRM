@@ -238,6 +238,22 @@ describe('Agent-wise schedule', () => {
     expect(within(rohan).getByRole('link', { name: 'Vikram Shah' })).toBeInTheDocument();
   });
 
+  it('leaves out the visits of the padding days around the week, from the list and from the counts', async () => {
+    const outside = (over) => visit({ date: '2020-01-01', ...over });
+    siteVisitsApi.schedule.mockResolvedValue({
+      data: [
+        { agentId: 'u1', agentName: 'Meera', total: 2, upcoming: 1, completed: 1, visits: [onToday({ id: 'v1', visitCode: 'SV-IN' }), outside({ id: 'v2', visitCode: 'SV-OUT', status: 'completed' })] },
+        { agentId: 'u2', agentName: 'Rohan', total: 1, upcoming: 1, completed: 0, visits: [outside({ id: 'v3', visitCode: 'SV-OLD' })] },
+      ],
+      meta: { truncated: false },
+    });
+    renderWithProviders(<SiteVisitSchedulePage />);
+    const meera = await screen.findByLabelText('Schedule of Meera');
+    expect(within(meera).getByText(/1 visit · 1 open · 0 completed/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'SV-OUT' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Schedule of Rohan')).not.toBeInTheDocument();
+  });
+
   it('asks for the chosen agent and week only, and explains an empty week', async () => {
     renderWithProviders(<SiteVisitSchedulePage />);
     expect(await screen.findByText('No visits this week')).toBeInTheDocument();

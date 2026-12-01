@@ -124,6 +124,7 @@ export function MetricCards({ metrics, currency, loading, permissions }) {
       tone: 'success',
       delta: deltaFor(m.bookedValueMinor),
       hint: `${num(bookings)} booking${bookings === 1 ? '' : 's'}`,
+      onClick: () => navigate(ROUTES.bookings),
     });
   }
   cards.push({
@@ -134,6 +135,7 @@ export function MetricCards({ metrics, currency, loading, permissions }) {
     icon: <CashStack />,
     tone: 'accent',
     hint: `${num(withBudget)} with budget`,
+    onClick: () => navigate(`${ROUTES.leads}?stageCategory=open`),
   });
 
   // Only the cards this role may see. Site-visit and booking cards were already left out by the API.

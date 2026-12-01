@@ -6,6 +6,7 @@ import { User } from '../modules/users/user.model.js';
 import { Role } from '../modules/roles/role.model.js';
 import { checkSessionCached } from '../modules/auth/auth-session.service.js';
 import { resolveAccess } from '../modules/super-admin/effective-access.js';
+import { queryManagedTeams, setLeadership } from '../modules/teams/team-access.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -26,9 +27,10 @@ export const requireAuth = asyncHandler(async (req, res, next) => {
 
   // A revoked or expired session cuts off its access token at once. Tokens without a session id (issued before sessions existed) are still accepted until they expire.
   // The session check and the user load are independent, so they run together (one round-trip instead of two).
-  const [verdict, user] = await Promise.all([
+  const [verdict, user, managedTeams] = await Promise.all([
     payload.sid ? checkSessionCached(payload.sid) : { ok: true },
     User.findById(payload.sub).populate('roleId'),
+    queryManagedTeams(payload.companyId, payload.sub), // team leadership, one indexed read
   ]);
   if (!verdict.ok) {
     // One code for every way a session can end; `reason` (idle, absolute, revoked) lets the admin say why.
@@ -58,5 +60,6 @@ export const requireAuth = asyncHandler(async (req, res, next) => {
   req.dataScope = role?.dataScope ?? 'own';
   req.restrictedFields = role?.restrictedFields ?? [];
   req.companyId = user.companyId;
+  setLeadership(req, managedTeams);
   next();
 });

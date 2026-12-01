@@ -96,8 +96,9 @@ export function PropertyInventoryPage() {
               label={st[0].toUpperCase() + st.slice(1)}
               value={s?.byStatus[st].count ?? '—'}
               loading={summary.isLoading}
+              active={params.status === st}
               hint={s ? formatMoney(s.byStatus[st].valueMinor, currency) : undefined}
-              onClick={() => setParams((p) => ({ ...p, status: p.status === st ? '' : st, page: 1 }))}
+              onClick={() => setParams((p) => (p.status === st && p.page === 1 ? p : { ...p, status: st, page: 1 }))}
             />
         ))}
       </div>

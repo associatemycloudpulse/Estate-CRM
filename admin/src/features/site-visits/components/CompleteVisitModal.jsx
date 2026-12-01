@@ -4,6 +4,7 @@ import { FormField, Modal } from '@/components/ui';
 import { offered } from '@/features/settings/crmOptions';
 import { FOLLOW_UP_TYPES, defaultDueInput, fromLocalInput, nowInput, isBefore } from '@/features/follow-ups/followUpFormat';
 import { fieldErrorsFromApi } from '@/lib/api/query';
+import { formatDate } from '@/lib/utils/format';
 
 export const INTEREST_LEVELS = [
   ['high', 'High'],
@@ -29,6 +30,9 @@ export function CompleteVisitModal({ visit, mode = 'complete', onClose, onSubmit
   const [followUp, setFollowUp] = useState(false);
   const [fuType, setFuType] = useState('call');
   const [fuDue, setFuDue] = useState(defaultDueInput());
+  // The customer came before the booked time: ask when it really happened (the booked time is kept).
+  const [early] = useState(() => !editing && new Date(visit.scheduledAt) > new Date());
+  const [visitedAt, setVisitedAt] = useState(() => nowInput());
   const [errors, setErrors] = useState({});
   const set = (key) => (e) => setValues((v) => ({ ...v, [key]: e.target.value }));
 
@@ -39,6 +43,8 @@ export function CompleteVisitModal({ visit, mode = 'complete', onClose, onSubmit
     if (values.nextStep.trim().length < 2) found['outcome.nextStep'] = 'Record the next step';
     if (values.attendees !== '' && !(Number.isInteger(Number(values.attendees)) && Number(values.attendees) >= 0)) found['outcome.attendees'] = 'Whole number';
     if (followUp && !fromLocalInput(fuDue)) found.followUp = 'Choose a date and time';
+    if (early && !fromLocalInput(visitedAt)) found.visitedAt = 'Enter when the customer visited';
+    else if (early && visitedAt > nowInput()) found.visitedAt = 'The visit time cannot be in the future';
     setErrors(found);
     if (Object.keys(found).length) return;
 
@@ -52,6 +58,7 @@ export function CompleteVisitModal({ visit, mode = 'complete', onClose, onSubmit
     // Correcting feedback sends the outcome alone; completing a visit wraps it and may add a follow-up.
     const body = editing ? outcome : { outcome };
     if (followUp && !editing) body.followUp = { type: fuType, dueAt: fromLocalInput(fuDue) };
+    if (early) body.visitedAt = fromLocalInput(visitedAt);
     try {
       await onSubmit(body);
     } catch (error) {
@@ -74,6 +81,16 @@ export function CompleteVisitModal({ visit, mode = 'complete', onClose, onSubmit
         </div>
       ) : null}
       <div className="crm-grid">
+        {early ? (
+          <div className="crm-col-12">
+            <div className="alert alert-warning" role="status">
+              This visit is scheduled for {formatDate(visit.scheduledAt)}. If the customer has already visited, enter when it happened.
+            </div>
+            <FormField label="When did the visit happen?" required error={errors.visitedAt} className="crm-form-field--flush">
+              <Form.Control type="datetime-local" value={visitedAt} max={nowInput()} onChange={(e) => setVisitedAt(e.target.value)} />
+            </FormField>
+          </div>
+        ) : null}
         <div className="crm-col-sm-4">
           <FormField label="Attendees" optional error={errors['outcome.attendees']} className="crm-form-field--flush">
             <Form.Control value={values.attendees} onChange={set('attendees')} inputMode="numeric" />

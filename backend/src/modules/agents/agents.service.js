@@ -6,6 +6,8 @@ import { Lead } from '../leads/lead.model.js';
 import { LeadAssignment } from '../leads/lead-assignment.model.js';
 import { agentLoads, availabilityProblem } from '../leads/lead-assignment.service.js';
 import { Team } from '../teams/team.model.js';
+import { canOnTeam } from '../teams/team-access.js';
+import { agentRoleIds } from '../teams/team-eligibility.js';
 import { User } from '../users/user.model.js';
 import { hiddenFrom, withoutSuperAdmin } from '../users/hidden-users.js';
 import { serializeUser } from '../users/users.service.js';
@@ -84,8 +86,33 @@ function withWorkload(user, load) {
   };
 }
 
+/** Only people who work on leads are agents (see agentRoleIds); this is applied in the database query. */
+const operationalAgents = async (companyId) => ({ roleId: { $in: await agentRoleIds(companyId) } });
+
+/** For each listed agent: who leads their team, and which teams they lead themselves. Two queries for the whole page. */
+async function leadershipFor(req, users) {
+  const teamIds = users.map((u) => u.teamId?._id).filter(Boolean);
+  const userIds = users.map((u) => u._id);
+  const teams = await Team.find({ companyId: req.companyId, $or: [{ _id: { $in: teamIds } }, { managerId: { $in: userIds }, status: 'active' }] })
+    .select('name managerId status')
+    .lean();
+  const managers = await User.find({
+    $and: [{ companyId: req.companyId, _id: { $in: teams.map((t) => t.managerId).filter(Boolean) } }, await hiddenFrom(req.companyId, req.roleKey)],
+  })
+    .select('name')
+    .lean();
+  const nameOf = new Map(managers.map((m) => [String(m._id), m.name]));
+  const byId = new Map(teams.map((t) => [String(t._id), t]));
+  return (user) => ({
+    teamLeaderName: nameOf.get(String(byId.get(String(user.teamId?._id))?.managerId)) ?? null,
+    managesTeams: teams.filter((t) => t.status === 'active' && String(t.managerId) === String(user._id)).map((t) => t.name),
+  });
+}
+
 export async function listAgents({ req, query }) {
-  const filter = { $and: [agentScope(req), buildSearchFilter(query.search, ['name', 'email', 'phone']), await withoutSuperAdmin(req.companyId)] };
+  const filter = {
+    $and: [agentScope(req), buildSearchFilter(query.search, ['name', 'email', 'phone']), await operationalAgents(req.companyId)],
+  };
   for (const key of ['status', 'teamId', 'roleId']) if (query[key]) filter.$and.push({ [key]: query[key] });
   if (query.available === true) filter.$and.push({ 'assignment.available': { $ne: false } });
   if (query.available === false) filter.$and.push({ 'assignment.available': false });
@@ -97,13 +124,16 @@ export async function listAgents({ req, query }) {
     populate: POPULATE,
     lean: false,
   });
-  const loads = await workloadFor(req.companyId, result.data.map((u) => u._id));
-  return { data: result.data.map((u) => withWorkload(u, loads.get(u._id.toString()))), meta: result.meta };
+  const [loads, leadership] = await Promise.all([
+    workloadFor(req.companyId, result.data.map((u) => u._id)),
+    leadershipFor(req, result.data),
+  ]);
+  return { data: result.data.map((u) => ({ ...withWorkload(u, loads.get(u._id.toString())), ...leadership(u) })), meta: result.meta };
 }
 
 /** Every active agent (no paging) with workload: feeds the workload view and the assignment pickers. */
 export async function workloadOverview({ req }) {
-  const users = await User.find({ $and: [agentScope(req), { status: 'active' }, await withoutSuperAdmin(req.companyId)] }).populate(POPULATE).sort({ name: 1 }).limit(500);
+  const users = await User.find({ $and: [agentScope(req), { status: 'active' }, await operationalAgents(req.companyId)] }).populate(POPULATE).sort({ name: 1 }).limit(500);
   const loads = await workloadFor(req.companyId, users.map((u) => u._id));
   const agents = users.map((u) => withWorkload(u, loads.get(u._id.toString())));
   return {
@@ -228,14 +258,17 @@ export async function setAvailability({ req, id, body }) {
 /** Team page numbers: members with workload plus the team's combined workload and performance. */
 export async function teamInsights({ req, id, days }) {
   const team = await Team.findOne({ _id: id, companyId: req.companyId }).populate({ path: 'managerId', select: 'name' });
-  const mine = String(req.user.teamId ?? '');
-  // Team and own scope users may open only their own team; company scope may open any.
-  if (!team || (req.dataScope !== 'company' && mine !== team._id.toString())) {
+  // Team admins open any team, a leader the team they lead, a member holding team:view their own.
+  if (!team || !(await canOnTeam(req, 'viewWorkload', id))) {
     throw new AppError('Team not found', { status: 404, code: 'NOT_FOUND' });
   }
   const users = await User.find({ companyId: req.companyId, teamId: team._id, ...(await withoutSuperAdmin(req.companyId)) }).populate(POPULATE).sort({ name: 1 });
   const ids = users.map((u) => u._id);
-  const loads = await workloadFor(req.companyId, ids);
+  const [loads, unassignedLeads] = await Promise.all([
+    workloadFor(req.companyId, ids),
+    // The team's own queue: open leads placed with this team that nobody holds yet.
+    Lead.countDocuments({ companyId: req.companyId, teamId: team._id, ownerId: null, stageCategory: 'open', archivedAt: null, mergedAt: null }),
+  ]);
   const members = users.map((u) => withWorkload(u, loads.get(u._id.toString())));
   const active = members.filter((m) => m.status === 'active');
   const sum = (key) => members.reduce((n, m) => n + m.workload[key], 0);
@@ -260,6 +293,7 @@ export async function teamInsights({ req, id, days }) {
       hotLeads: sum('hotLeads'),
       totalLeads: sum('totalLeads'),
       overdueFollowUps: sum('overdueFollowUps'),
+      unassignedLeads,
       capacity,
     },
     performance: await performanceFor(req.companyId, ids, days),

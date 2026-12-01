@@ -12,7 +12,8 @@ import { useAuthStore } from '@/store/auth.store';
  * Route guard: waits for the session to load, sends anonymous users to /login, and sends users lacking the
  * permission to /403. This is for UX only; the API checks the same permission on every request.
  */
-export function ProtectedRoute({ permission, anyPermission, superAdminOnly = false, leadEntry = false, children }) {
+export function ProtectedRoute({ permission, anyPermission, superAdminOnly = false, leadEntry = false, teamLeader = false, children }) {
+  const leadsTeam = useAuthStore((s) => s.ledTeams.length > 0);
   const status = useAuthStore((s) => s.status);
   const permissions = useAuthStore((s) => s.permissions);
   const roleKey = useAuthStore((s) => s.user?.roleKey);
@@ -66,6 +67,7 @@ export function ProtectedRoute({ permission, anyPermission, superAdminOnly = fal
 
   if (superAdminOnly && roleKey !== 'super_admin') return <Navigate to={ROUTES.forbidden} replace />;
   if (leadEntry && leadEntryBlocked(roleKey, access)) return <Navigate to={ROUTES.forbidden} replace />;
+  if (teamLeader && !leadsTeam) return <Navigate to={ROUTES.forbidden} replace />;
 
   if ((permission && !can(permissions, permission)) || (anyPermission && !canAny(permissions, anyPermission))) {
     return <Navigate to={ROUTES.forbidden} replace />;

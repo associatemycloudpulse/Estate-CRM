@@ -36,9 +36,11 @@
   outline-offset: 2px;
 }
 
+/* The card whose list is on screen: tinted and ringed, so it cannot be mistaken for a card that is only hovered. */
 .crm-stat-card.is-active {
   border-color: var(--crm-tone-text);
-  box-shadow: 0 0 0 1px var(--crm-tone-text);
+  background: var(--crm-tone-bg);
+  box-shadow: 0 0 0 2px var(--crm-tone-text);
 }
 
 .crm-stat-card__label {

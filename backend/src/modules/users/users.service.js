@@ -2,6 +2,10 @@ import bcrypt from 'bcryptjs';
 import { SYSTEM_ROLES } from '../../constants/roles.js';
 import { Role } from '../roles/role.model.js';
 import { Team } from '../teams/team.model.js';
+import { canOnTeam, isTeamAdmin } from '../teams/team-access.js';
+import { moveOpenWork } from '../teams/team-workload.js';
+import { auditTeamChange } from '../teams/team-audit.js';
+import { expandPermissions } from '../super-admin/effective-access.js';
 import { User } from './user.model.js';
 import { hiddenFrom } from './hidden-users.js';
 import { AppError } from '../../utils/AppError.js';
@@ -35,6 +39,8 @@ export function serializeUser(user) {
     roleKey: role?.key ?? null,
     teamId: (team?._id ?? user.teamId)?.toString() ?? null,
     teamName: team?.name ?? null,
+    // What the role grants, for the Users list. Null when the role was loaded without its permissions.
+    permissionSummary: role?.permissions ? { all: role.permissions.includes('*'), count: expandPermissions(role.permissions).length } : null,
     available: user.assignment?.available !== false,
     maxOpenLeads: user.assignment?.maxOpenLeads ?? null,
     branch: user.profile?.branch ?? null,
@@ -88,6 +94,13 @@ async function resolveRole(companyId, roleId, actorRoleKey) {
   }
   if (role.key === SYSTEM_ROLES.SUPER_ADMIN && actorRoleKey !== SYSTEM_ROLES.SUPER_ADMIN) throw protectedError();
   return role;
+}
+
+/** Putting a person into a team, moving or removing them from the account screens is a transfer: team admins only. */
+async function assertCanSetTeam(req) {
+  if (!(await canOnTeam(req, 'transferMember'))) {
+    throw new AppError('Only an Admin can change which team a user belongs to', { status: 403, code: 'TRANSFER_FORBIDDEN' });
+  }
 }
 
 async function resolveTeam(companyId, teamId) {
@@ -161,7 +174,13 @@ export async function createUser({ req, body }) {
   const role = await resolveRole(req.companyId, body.roleId, req.roleKey);
   assertCanGrant(req.permissions, role.permissions);
   assertCanGrantScope(req, role.dataScope, role.restrictedFields ?? []);
-  if (body.teamId) await resolveTeam(req.companyId, body.teamId);
+  if (!isTeamAdmin(req.roleKey)) {
+    throw new AppError('Only an Admin or Super Admin can create accounts', { status: 403, code: 'ADMIN_ONLY' });
+  }
+  if (body.teamId) {
+    await assertCanSetTeam(req);
+    await resolveTeam(req.companyId, body.teamId);
+  }
   if (body.status !== 'inactive') await assertUserLimit(req.companyId);
 
   // Login looks users up by email alone, so an email must be unique across companies.
@@ -209,7 +228,9 @@ export async function updateUser({ req, id, body }) {
     await assertNotLastAdmin(req.companyId, user);
     user.roleId = role._id;
   }
-  if (body.teamId !== undefined) {
+  // The edit form sends the current team back unchanged, which is not a transfer.
+  if (body.teamId !== undefined && (body.teamId ?? null) !== before.teamId) {
+    await assertCanSetTeam(req);
     if (body.teamId) await resolveTeam(req.companyId, body.teamId);
     user.teamId = body.teamId ?? undefined;
   }
@@ -223,7 +244,12 @@ export async function updateUser({ req, id, body }) {
   }
 
   await user.save();
+  if (user.teamId && String(user.teamId._id ?? user.teamId) !== before.teamId) {
+    await moveOpenWork(req.companyId, [user._id], user.teamId._id ?? user.teamId);
+  }
   const saved = await loadUser(req.companyId, id);
+  const teamAfter = serializeUser(saved).teamId;
+  if (teamAfter !== before.teamId) await auditTeamChange({ req, user, from: before.teamId, to: teamAfter });
   await writeAudit({
     req,
     action: 'user.update',

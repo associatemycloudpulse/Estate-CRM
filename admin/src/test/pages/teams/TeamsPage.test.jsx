@@ -6,7 +6,7 @@ import { renderWithProviders } from '@/test/render';
 import { TeamsPage } from '@/pages/teams/TeamsPage';
 
 vi.mock('@/features/teams/api/teams.api', () => ({
-  teamsApi: { list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), addMembers: vi.fn(), removeMember: vi.fn() },
+  teamsApi: { list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), addMembers: vi.fn(), removeMember: vi.fn(), requests: vi.fn() },
 }));
 vi.mock('@/features/users/api/users.api', () => ({
   usersApi: { list: vi.fn(), create: vi.fn(), get: vi.fn(), update: vi.fn(), setStatus: vi.fn(), resetPassword: vi.fn() },
@@ -20,6 +20,7 @@ const team = { id: 't1', name: 'North Sales', description: 'Delhi', status: 'act
 beforeEach(() => {
   vi.clearAllMocks();
   usersApi.list.mockResolvedValue({ data: [{ id: 'u1', name: 'Meera', status: 'active' }], meta: meta(1) });
+  teamsApi.requests.mockResolvedValue({ data: [], meta: meta(0) });
 });
 
 describe('TeamsPage', () => {

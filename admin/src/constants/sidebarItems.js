@@ -1,4 +1,4 @@
-import { BarChart, Lightning, Bell, Bullseye, Buildings, Calendar3, CashStack, ClipboardData, CreditCard, FileEarmarkText, Gear, GeoAlt, Globe, GraphUp, House, Inbox, JournalCheck, Kanban, Megaphone, Palette, People, Person, PersonCheck, PersonCircle, ShieldCheck, ShieldLock, Speedometer2, TelephoneForward } from 'react-bootstrap-icons';
+import { BarChart, Lightning, Bell, Bullseye, Buildings, Calendar3, CashStack, ClipboardData, CreditCard, FileEarmarkText, Gear, GeoAlt, Globe, GraphUp, House, Inbox, JournalCheck, Kanban, Megaphone, Palette, People, Person, PersonCheck, PersonCircle, PersonLinesFill, ShieldCheck, ShieldLock, Speedometer2, TelephoneForward } from 'react-bootstrap-icons';
 import { ROUTES } from './routePaths';
 
 /** Sidebar groups for the staff dashboard. */
@@ -8,6 +8,7 @@ export const SIDEBAR_GROUPS = [
     label: 'Workspace',
     items: [
       { label: 'Dashboard', icon: Speedometer2, to: ROUTES.dashboard, end: true, permission: 'dashboard:view' },
+      { label: 'My Team', icon: PersonLinesFill, to: ROUTES.myTeam, leaderOnly: true },
       { label: 'Inbox', icon: Inbox, to: ROUTES.inbox, permission: 'communication:view' },
       // Leads stays active on detail/import/new, but not on Pipeline, Assignment or Ad Sources (own nav items).
       {

@@ -39,6 +39,7 @@ const UsersPage = lazyPage(() => import('@/pages/users/UsersPage'), 'UsersPage')
 const UserDetailPage = lazyPage(() => import('@/pages/users/UserDetailPage'), 'UserDetailPage');
 const TeamsPage = lazyPage(() => import('@/pages/teams/TeamsPage'), 'TeamsPage');
 const TeamDetailPage = lazyPage(() => import('@/pages/teams/TeamDetailPage'), 'TeamDetailPage');
+const MyTeamPage = lazyPage(() => import('@/pages/my-team/MyTeamPage'), 'MyTeamPage');
 const AgentsPage = lazyPage(() => import('@/pages/agents/AgentsPage'), 'AgentsPage');
 const AgentProfilePage = lazyPage(() => import('@/pages/agents/AgentProfilePage'), 'AgentProfilePage');
 const RolesAndPermissionsPage = lazyPage(() => import('@/pages/roles/RolesAndPermissionsPage'), 'RolesAndPermissionsPage');
@@ -140,6 +141,7 @@ export const router = createBrowserRouter([
           { path: ROUTES.userDetail, element: <ProtectedRoute permission="user:view"><UserDetailPage /></ProtectedRoute> },
           { path: ROUTES.teams, element: <ProtectedRoute anyPermission={['team:view', 'team:manage']}><TeamsPage /></ProtectedRoute> },
           { path: ROUTES.teamDetail, element: <ProtectedRoute anyPermission={['team:view', 'team:manage']}><TeamDetailPage /></ProtectedRoute> },
+          { path: ROUTES.myTeam, element: <ProtectedRoute teamLeader><MyTeamPage /></ProtectedRoute> },
           { path: ROUTES.agents, element: <ProtectedRoute permission="user:view"><AgentsPage /></ProtectedRoute> },
           { path: ROUTES.agentDetail, element: <ProtectedRoute permission="user:view"><AgentProfilePage /></ProtectedRoute> },
           { path: ROUTES.roles, element: <ProtectedRoute anyPermission={['role:view', 'role:manage']}><RolesAndPermissionsPage /></ProtectedRoute> },
