@@ -353,25 +353,28 @@ p {
 }
 .crm-grid--sm { gap: var(--crm-space-2); }
 
-/* Record details: the name of a field on the left and its value opposite it on the right. A value too long for the space
-   left drops to the next line, still on the right. */
+/* Record details read like a table: the name of a field on the left and its value opposite it on the right, on the same
+   line, with a rule under each row. A long value wraps inside its own side and never drops under the name. */
 .crm-fields {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
-  gap: var(--crm-space-3) var(--crm-space-8);
+  column-gap: var(--crm-space-8);
 }
-.crm-fields > * { min-width: 0; }
+.crm-fields > * {
+  min-width: 0;
+  padding: var(--crm-space-2) 0;
+  border-bottom: 1px dashed var(--crm-border);
+}
 .crm-fields > .crm-col-12 { grid-column: 1 / -1; }
 .crm-field-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--crm-space-1) var(--crm-space-3);
+  gap: var(--crm-space-3);
   min-width: 0;
 }
-.crm-field-row.crm-field-row > dt { flex: none; margin: 0; }
-.crm-field-row.crm-field-row > dd { min-width: 0; margin: 0 0 0 auto; text-align: right; overflow-wrap: anywhere; }
+.crm-field-row.crm-field-row > dt { flex: 0 0 auto; max-width: 45%; margin: 0; }
+.crm-field-row.crm-field-row > dd { flex: 1 1 0; min-width: 0; margin: 0; text-align: right; overflow-wrap: anywhere; }
 .crm-grid--lg { gap: var(--crm-space-4); }
 .crm-grid > * { grid-column: span 12; min-width: 0; }
 .crm-col-6 { grid-column: span 6; }

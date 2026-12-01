@@ -95,6 +95,27 @@ describe('ProjectsPage (Part 11)', () => {
     expect(await screen.findByText('Project created.')).toBeInTheDocument();
   });
 
+  it('warns about amenities typed without commas, and shows a server refusal on the field it names', async () => {
+    projectsApi.list.mockResolvedValue({ data: [project()], meta: pagedMeta(1) });
+    projectsApi.create.mockRejectedValueOnce(new ApiError('Validation failed', { status: 422, details: [{ path: 'amenities.0', message: 'Amenity refused' }] }));
+    renderWithProviders(<ProjectsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: /add project/i }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText(/project name/i), 'Blue Sky');
+    await userEvent.type(within(dialog).getByLabelText(/^city/i), 'Pune');
+    const amenities = within(dialog).getByLabelText(/^amenities/i);
+    await userEvent.type(amenities, 'Vertical Farming Gardens AI Based Energy Management Rainwater Harvesting');
+    expect(within(dialog).getByText(/put a comma between amenities/i)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: /create project/i }));
+    expect(projectsApi.create).not.toHaveBeenCalled();
+
+    await userEvent.clear(amenities);
+    await userEvent.type(amenities, 'Pool');
+    expect(within(dialog).queryByText(/put a comma between amenities/i)).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: /create project/i }));
+    expect(await within(dialog).findByText('Amenity refused')).toBeInTheDocument();
+  });
+
   it('hides Add project without project:manage', async () => {
     projectsApi.list.mockResolvedValue({ data: [project()], meta: pagedMeta(1) });
     renderWithProviders(<ProjectsPage />, { permissions: ['project:view'] });

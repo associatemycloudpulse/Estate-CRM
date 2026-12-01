@@ -1,0 +1,50 @@
+/* Details and About share a row; Location spans both. One column when there is not room for two. */
+.crm-project-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+  gap: var(--crm-space-4);
+}
+
+.crm-project-overview > * {
+  min-width: 0;
+}
+
+.crm-project-overview__location {
+  grid-column: 1 / -1;
+}
+
+.crm-project-overview__subtitle {
+  margin: var(--crm-space-4) 0 var(--crm-space-2);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--crm-text-muted);
+}
+
+.crm-project-overview__amenities {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
+  gap: var(--crm-space-2) var(--crm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-project-overview__amenities li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--crm-space-2);
+}
+
+.crm-project-overview__amenities svg {
+  flex: none;
+  color: var(--crm-success-text);
+}
+
+/* Address on the left, the map button on the right; the button drops below a long address on a phone. */
+.crm-project-overview__place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-3);
+}

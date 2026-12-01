@@ -6,7 +6,8 @@ import { Button, EmptyState, ErrorState, LoadingSkeleton, Modal, NoticeBanner, P
 import { PhotoGallery } from '@/features/media/components/PhotoGallery';
 import { ProjectDocuments } from '@/features/media/components/ProjectDocuments';
 import { useUserOptions } from '@/features/leads/hooks/useLeads';
-import { ProjectFormModal, projectStatusLabel, projectTypeLabel } from '@/features/projects/components/ProjectFormModal';
+import { ProjectFormModal, projectStatusLabel } from '@/features/projects/components/ProjectFormModal';
+import { ProjectOverview } from '@/features/projects/components/ProjectOverview';
 import { UnitStats } from '@/features/projects/components/UnitStats';
 import { useArchiveProject, useProject, useRestoreProject, useUpdateProject } from '@/features/projects/hooks/useProjects';
 import { PropertyFormModal } from '@/features/properties/components/PropertyFormModal';
@@ -15,17 +16,7 @@ import { useCreateProperty, useProperties } from '@/features/properties/hooks/us
 import { useLookups } from '@/features/settings/hooks/useSettings';
 import { useNotice } from '@/hooks/useNotice';
 import { can } from '@/lib/permissions/can';
-import { formatDate } from '@/lib/utils/format';
 import { useAuthStore } from '@/store/auth.store';
-
-function Field({ label, children }) {
-  return (
-    <div className="crm-field-row">
-      <dt className="crm-small crm-muted crm-normal">{label}</dt>
-      <dd className="crm-flush">{children || '—'}</dd>
-    </div>
-  );
-}
 
 /** One project with its units. A project with reserved, booked or sold units cannot be archived (the API refuses). */
 export function ProjectDetailPage() {
@@ -101,36 +92,7 @@ export function ProjectDetailPage() {
       />
       <NoticeBanner notice={notice} onClose={clear} />
 
-      <Card body>
-        <h2 className="crm-card-title crm-card-title--spaced">Details</h2>
-        <dl className="crm-fields crm-flush">
-          <Field label="Address">{[p.address.line1, p.address.locality, p.address.city, p.address.state, p.address.pincode].filter(Boolean).join(', ')}</Field>
-          <Field label="Project type">{projectTypeLabel(p.projectType)}</Field>
-          <Field label="Project manager">{p.managerName}</Field>
-          <Field label="Map location">
-            {p.coordinates ? (
-              <a href={`https://www.google.com/maps?q=${p.coordinates.lat},${p.coordinates.lng}`} target="_blank" rel="noopener noreferrer" className="crm-link">
-                {p.coordinates.lat}, {p.coordinates.lng}
-              </a>
-            ) : null}
-          </Field>
-          <Field label="RERA number">{p.rera.number}</Field>
-          <Field label="Expected completion">{p.expectedCompletionDate ? formatDate(p.expectedCompletionDate) : null}</Field>
-          <Field label="Website">{p.isPublished ? 'Published' : 'Not published'}</Field>
-          <div className="crm-col-12">
-            <dt className="crm-small crm-muted crm-normal">Amenities</dt>
-            <dd className="crm-flush">{p.amenities.length ? p.amenities.join(', ') : '—'}</dd>
-          </div>
-          {p.description ? (
-            <div className="crm-col-12">
-              <dt className="crm-small crm-muted crm-normal">About</dt>
-              <dd className="crm-flush crm-prewrap">
-                {p.description}
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-      </Card>
+      <ProjectOverview project={p} />
 
       <Card body>
         <h2 className="crm-card-title crm-card-title--spaced">Photos</h2>
